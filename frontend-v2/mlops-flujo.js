@@ -17,8 +17,7 @@ function pedirSesion(){const d=document.getElementById('mfDlg');if(!d)return;
 // Identificadores reales del motor (/health: modelos_pytorch_cargados) y etiqueta evaluada.
 const MODELOS=[
  {k:'ausentismo',motor:'permanencia',corto:'Faltas a clase',nombre:'Ausentismo recurrente',obj:'y_falta_en_ambos_meses',
-  pred:'Qué estudiantes volverán a faltar de forma recurrente en los dos meses posteriores al corte.',
-  nota:'Para permanencia, el motor usa el ausentismo recurrente como señal de alerta temprana. No se evaluó con retiros reales: la etiqueta evaluada es y_falta_en_ambos_meses.'},
+  pred:'Qué estudiantes volverán a faltar de forma recurrente en los dos meses posteriores al corte.'},
  {k:'academico_q2',motor:'academico_q2',corto:'Reprobar 2.º quimestre',nombre:'Reprobación del segundo quimestre',obj:'y_reprobacion_q2',
   pred:'Quién terminará el 2.º quimestre con nota media menor a 7,0.'},
  {k:'preingreso_educativo_m1',motor:'preingreso_educativo_m1',corto:'Admisión · académico',nombre:'Riesgo académico en admisión',obj:'y_reprobacion_q2',
