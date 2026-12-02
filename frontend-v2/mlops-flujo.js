@@ -1,0 +1,256 @@
+// Recorrido «Datos de entrada → PAKTY · red neuronal → Resultados y pruebas» (MLOps · Calidad del modelo).
+// Usa los ayudantes globales de index.html (esc, N, MODELO_INFO) y los datos de mlops-fichas.js.
+// Regla: solo se muestra lo que publica el motor o sus informes; lo demás dice «Sin dato documentado».
+(function(){
+const SD='Sin dato documentado';
+// En el demo público (sin sesión) el recorrido y los números se ven, pero el detalle técnico
+// (variables, arquitectura, métricas y pruebas) queda reservado al equipo de E-Pakty.
+const demo=()=>typeof live==='function'&&!live();
+function pedirSesion(){const d=document.getElementById('mfDlg');if(!d)return;
+ d.innerHTML=`<div class="mf-dlg-h"><h3>Detalle técnico del equipo</h3><button type="button" data-x aria-label="Cerrar">✕</button></div>
+ <div class="mf-dlg-b"><div class="mf-lock"><span class="mf-lock-ic" aria-hidden="true">🔒</span>
+  <p>Estás en la vista de demostración. El detalle técnico de los modelos —variables con su identificador, arquitectura de la red, métricas y pruebas— está reservado al equipo de E‑Pakty.</p>
+  <p class="mf-foot">Inicia sesión con tu usuario y contraseña para abrirlo.</p>
+  <button type="button" class="mf-login" data-login>Iniciar sesión</button></div></div>`;
+ if(!d.open)d.showModal();d.querySelector('.mf-login').focus()}
+
+// Identificadores reales del motor (/health: modelos_pytorch_cargados) y etiqueta evaluada.
+const MODELOS=[
+ {k:'ausentismo',motor:'permanencia',corto:'Faltas a clase',nombre:'Ausentismo recurrente',obj:'y_falta_en_ambos_meses',
+  pred:'Qué estudiantes volverán a faltar de forma recurrente en los dos meses posteriores al corte.',
+  nota:'Para permanencia, el motor usa el ausentismo recurrente como señal de alerta temprana. No se evaluó con retiros reales: la etiqueta evaluada es y_falta_en_ambos_meses.'},
+ {k:'academico_q2',motor:'academico_q2',corto:'Reprobar 2.º quimestre',nombre:'Reprobación del segundo quimestre',obj:'y_reprobacion_q2',
+  pred:'Quién terminará el 2.º quimestre con nota media menor a 7,0.'},
+ {k:'preingreso_educativo_m1',motor:'preingreso_educativo_m1',corto:'Admisión · académico',nombre:'Riesgo académico en admisión',obj:'y_reprobacion_q2',
+  pred:'A qué estudiante nuevo le costará alcanzar las notas, usando su libreta o prueba previa.'},
+ {k:'morosidad_cronica',motor:'morosidad_cronica',corto:'Mora 2+ meses',nombre:'Mora de dos meses o más',obj:'y_dos_incumpl_futuros',
+  pred:'Qué familias llegarán a deber dos meses de pensión o más.'},
+ {k:'preingreso_fin_cronica_m1',motor:'preingreso_fin_cronica_m1',corto:'Admisión · mora 2+',nombre:'Mora de dos meses o más en admisión',obj:'y_dos_incumpl_futuros',
+  pred:'Desde la matrícula, qué familia nueva podría llegar a deber dos meses o más.'},
+ {k:'morosidad_incumplimiento',motor:'morosidad_incumplimiento',corto:'Pagos tardíos',nombre:'Pagos tardíos recurrentes',obj:'y_incumplimiento_futuro',
+  pred:'Qué familias tendrán cuotas tardías o impagas después del corte.'},
+ {k:'preingreso_financiero_m1',motor:'preingreso_financiero_m1',corto:'Admisión · pagos tardíos',nombre:'Pagos tardíos en admisión',obj:'y_incumplimiento_futuro',
+  pred:'Desde la matrícula, qué familia nueva podría pagar tarde.'}];
+
+const FUENTES=[
+ {k:'asistencia',n:'Asistencia',s:'Datos internos del colegio',i:'🗓'},
+ {k:'notas',n:'Calificaciones',s:'Datos internos del colegio',i:'📘'},
+ {k:'nee',n:'DECE · NEE',s:'Datos internos del colegio',i:'🤝'},
+ {k:'pagos',n:'Pagos y pensiones',s:'Datos internos del colegio',i:'💳'},
+ {k:'censo',n:'INEC · Censo 2022',s:'Contexto de la parroquia',i:'🏘'},
+ {k:'enemdu',n:'INEC · ENEMDU',s:'Contexto socioeconómico',i:'📊'},
+ {k:'amie',n:'MINEDUC · AMIE',s:'Registro nacional de instituciones',i:'🏫'},
+ {k:'otras',n:'Otras: INEVAL',s:'Evaluación nacional',i:'🧪'}];
+
+const NOMBRE={frac_semanas_ausencia_total:'Semanas con al menos una falta',tasa_injustificada_historica:'Faltas sin justificar (historial)',
+ persistencia_injust_sep_oct:'Faltas sin justificar en septiembre y octubre',prop_materias_bajo_7_corte:'Materias bajo 7 al corte',
+ brecha_materia_critica_nee:'Brecha en la materia crítica por NEE',inter_ausencia_x_bajo7_ort:'Faltas combinadas con materias bajo 7',
+ inter_bajo7_x_brecha_digital_ort:'Materias bajo 7 × brecha digital',prior_macro_ortogonal:'Contexto territorial y socioeconómico',
+ cuotas_vencidas_pre:'Cuotas vencidas sin pagar',exceso_dia_pago_sobre_vencimiento:'Días de pago después del vencimiento',
+ hogar_tardios_hermanos_extra:'Pagos tardíos de hermanos',hogar_tasa_incumpl_eb:'Tasa de incumplimiento del hogar',
+ inter_friccion_pago_x_nbi_ort:'Pago tardío × pobreza de la parroquia (NBI)',n_materias_criticas_bajo_6_corte:'Materias críticas bajo 6',
+ deficit_mat_vs_umbral_7:'Déficit en Matemática bajo 7',deficit_len_vs_umbral_7:'Déficit en Lengua bajo 7',
+ tasa_ausencia_total_historica:'Ausencias totales acumuladas',prop_bajo7_diagnostico_p1:'Áreas bajo 7 en el diagnóstico de ingreso',
+ n_criticas_bajo6_diagnostico_p1:'Áreas críticas bajo 6 en el diagnóstico',brecha_mat_diagnostico_p1:'Déficit en Matemática al ingresar',
+ brecha_len_diagnostico_p1:'Déficit en Lengua al ingresar',brecha_nee_diagnostico_p1:'Brecha por NEE al ingresar',
+ inter_diag_x_brecha_digital_ort:'Diagnóstico bajo 7 × brecha digital',cuota_vencida_matricula_sep:'Matrícula vencida en septiembre',
+ pago_tardio_matricula_sep:'Matrícula pagada después del día 10',exceso_dia_pago_sep:'Días de atraso en septiembre',
+ hermanos_incumpl_sep_puro:'Hermanos que no pagaron la matrícula',inter_matricula_sep_x_nbi_ort:'Atraso de matrícula × pobreza (NBI)'};
+
+function fuentesDe(id){const f=[];
+ if(/ausencia|injustificada|persistencia_injust/.test(id))f.push('asistencia');
+ if(/materias|bajo7|bajo_7|deficit|diagnostico|inter_diag/.test(id)&&!/nee/.test(id))f.push('notas');
+ if(/nee/.test(id))f.push('nee');
+ if(/pago|cuota|hogar|hermanos|matricula|friccion/.test(id))f.push('pagos');
+ if(/brecha_digital|nbi/.test(id))f.push('censo');
+ if(id==='prior_macro_ortogonal')f.push('enemdu','otras');
+ return f}
+const nivelDe=id=>id==='prior_macro_ortogonal'?'Territorio (nivel exacto sin documentar)':/nbi/.test(id)?'Estudiante u hogar × parroquia':/brecha_digital/.test(id)?'Estudiante × zona (Censo)':/^hogar|hermanos/.test(id)?'Hogar (representante)':'Estudiante';
+const unidadDe=id=>/^(frac|tasa|prop)_|hogar_tasa/.test(id)?'Proporción':/^n_/.test(id)?'Número de materias o áreas':/deficit|brecha_(mat|len)_diag/.test(id)?'Puntos bajo 7,0 (escala 0–10)':/exceso_dia/.test(id)?'Días':/^cuotas_/.test(id)?'Número de cuotas':SD;
+const transDe=id=>/_ort$|ortogonal$/.test(id)?'Ortogonalizada (Aiken & West)':/_eb$/.test(id)?'Suavizado Empirical Bayes':SD;
+
+// Pruebas del motor cuyo nombre menciona expresamente un modelo o semáforo. El resto son generales.
+const VINCULO={'TEST-08':['ausentismo'],'TEST-22':['ausentismo'],'TEST-09':['academico_q2'],'TEST-10':['morosidad_cronica','morosidad_incumplimiento'],'TEST-11':['preingreso_educativo_m1','preingreso_financiero_m1']};
+
+const BLOQUES=[
+ {k:'in',n:'Entradas',t:'Variables del modelo',d:m=>MF_VARS[m.k]?`${MF_VARS[m.k].length} variables auditadas para este modelo.`:'El motor todavía no publica la lista de variables de este modelo.',doc:true},
+ {k:'esc',n:'Escalado robusto',t:'RobustScaler + recorte suave',d:()=>'Pone las variables en una escala comparable y limita los valores extremos. El informe técnico del motor lo describe; los parámetros no se publican.',doc:true},
+ {k:'film',n:'FiLM',t:'Condicionamiento por contexto',d:()=>'El contexto ajusta cómo la red lee las señales del estudiante. El motor se declara «mini‑FiLM»; las dimensiones no se publican.',doc:true},
+ {k:'tabm',n:'TabM mini',t:'Conjunto eficiente',d:()=>'Varias redes pequeñas que comparten parámetros (BatchEnsemble de rango 1) y combinan su respuesta. El informe indica k = 32 para el modelo operativo de ausentismo; para los demás no está documentado.',doc:true},
+ {k:'mono',n:'Signo restringido',t:'Softplus monótono',d:()=>'Impide que más faltas, peores notas o más atrasos bajen el riesgo.',doc:true},
+ {k:'out',n:'Salida',t:'Probabilidad',d:m=>m.k==='ausentismo'?'Cabeza bivariada Poisson (count‑hazard), según el informe del motor.':'Probabilidad del evento. El tipo exacto de cabeza de salida de este modelo no está documentado.',doc:true},
+ {k:'cal',n:'Calibración',t:'Fuera de muestra y semáforo',d:()=>'Ajusta las probabilidades con casos que la red no vio y las convierte en semáforo.',doc:true}];
+
+const METRICAS=[
+ {k:'auc',n:'AUC‑ROC',f:'n3',def:'Capacidad de ordenar los casos por riesgo: probabilidad de que un caso real quede por encima de uno que no lo es. 0,5 es azar y 1 es perfecto.',mejor:1},
+ {k:'ap',n:'AP',f:'n3',def:'Área bajo la curva precisión‑exhaustividad. Útil cuando los casos son pocos; compárala con la prevalencia.',mejor:1},
+ {k:'brier',n:'Brier',f:'n3',def:'Error cuadrático medio de la probabilidad. Más bajo es mejor.',mejor:-1},
+ {k:'calibracion_pp',n:'Calibración',f:'pp',def:'Diferencia entre lo que el modelo dice y lo que ocurre, en puntos porcentuales. Cerca de 0 es mejor.',mejor:0},
+ {k:'precision_20_global',n:'Precisión Top‑20',f:'pc',def:'De los 20 con más riesgo, cuántos de verdad tenían el problema.',mejor:1,k_:20},
+ {k:'precision_40_global',n:'Precisión Top‑40',f:'pc',def:'De los 40 con más riesgo, cuántos de verdad tenían el problema.',mejor:1,k_:40},
+ {k:'precision_60_global',n:'Precisión Top‑60',f:'pc',def:'De los 60 con más riesgo, cuántos de verdad tenían el problema.',mejor:1,k_:60},
+ {k:'recall_40_global',n:'Captura Top‑40',f:'pc',def:'Exhaustividad: de todos los casos reales, qué parte aparece entre los 40 primeros.',mejor:1,k_:40}];
+
+const num=v=>v==null||v===''||isNaN(+v)?null:+v;
+const dec=(v,d)=>v.toFixed(d).replace('.',',');
+const fmt=(f,v)=>num(v)==null?'—':f==='n3'?dec(+v,3):f==='pp'?(+v>0?'+':'')+dec(+v,2)+' pp':Math.round(+v*100)+' %';
+const valor=(mt,x)=>!x||num(x[mt.k])==null?'—':mt.k.startsWith('precision_')?`${x['tp_'+mt.k_+'_global']??Math.round(x[mt.k]*mt.k_)}/${mt.k_} · ${fmt('pc',x[mt.k])}`:fmt(mt.f,x[mt.k]);
+const cohorte=k=>{const c=MF_CAL[k];if(!c)return null;const n=c.reduce((s,r)=>s+r.n,0),p=c.reduce((s,r)=>s+r.casos,0);return{n,p}};
+const COLOR={VERDE:'#3fbf8f',AMARILLO:'#f5c84c',NARANJA:'#ff9f43',ROJO:'#ef5d6f'};
+
+let M={},SUITE={},SEL='ausentismo',RO=null;
+const actual=()=>MODELOS.find(x=>x.k===SEL);
+const dato=(t,v)=>`<div><dt>${esc(t)}</dt><dd class="${v===SD?'mf-sd':''}">${esc(v)}</dd></div>`;
+
+// ---------- Columnas ----------
+function colFuentes(){const V=MF_VARS[SEL]||[];
+ return FUENTES.map(f=>{const n=V.filter(v=>fuentesDe(v.id).includes(f.k)).length;
+  return `<button type="button" class="mf-card mf-src ${n?'on':'off'}" data-src="${f.k}"><span class="mf-ic" aria-hidden="true">${f.i}</span><span><b>${f.n}</b><small>${f.s}</small></span><em>${MF_VARS[SEL]?(n?n+(n>1?' variables':' variable'):'no usada'):'sin dato'}</em></button>`}).join('')}
+
+function miniCaptura(x){if(!x)return'<p class="mf-sd">Sin dato documentado</p>';const co=cohorte(SEL);
+ const P=[[0,0],...[20,40,60].map(k=>[k/(co?co.n:240),num(x['recall_'+k+'_global'])||0])],X=v=>6+v/0.25*188,Y=v=>66-v*60;
+ return `<svg viewBox="0 0 200 74" class="mf-mini" aria-hidden="true"><line x1="6" y1="66" x2="194" y2="${Y(0.25)}" stroke="#ffffff40" stroke-dasharray="3 3"/><path class="mf-draw" pathLength="1" d="${P.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#a898ff" stroke-width="2.4"/>${P.slice(1).map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.2" fill="#f5c84c"/>`).join('')}</svg>`}
+
+function miniCal(){const C=MF_CAL[SEL];if(!C)return'<p class="mf-sd">Sin dato documentado</p>';
+ return `<div class="mf-minicol" aria-hidden="true">${C.map((r,i)=>`<i style="height:${Math.max(4,r.obs)}%;background:${COLOR[r.c]};animation-delay:${i*90}ms"></i>`).join('')}</div>`}
+
+function colResultados(){const x=M[SEL],S=SUITE.pruebas||[],lig=S.filter(p=>(VINCULO[p.id]||[]).includes(SEL));
+ return `<button type="button" class="mf-card mf-res" data-met="auc"><b>AUC‑ROC <span>${valor(METRICAS[0],x)}</span></b><small>Capacidad de ordenar los casos por riesgo</small><span class="mf-bar" aria-hidden="true"><i style="width:${x&&num(x.auc)!=null?Math.max(0,x.auc*100):0}%"></i><u></u></span></button>
+ <button type="button" class="mf-card mf-res" data-met="recall_40_global"><b>Captura Top‑20/40/60 <span>${valor(METRICAS[7],x)}</span></b>${miniCaptura(x)}<small>Línea punteada: revisar al azar</small></button>
+ <button type="button" class="mf-card mf-res" data-met="calibracion_pp"><b>Calibración <span>${valor(METRICAS[3],x)}</span></b>${miniCal()}<small>Casos observados por color del semáforo</small></button>
+ <button type="button" class="mf-card mf-res" data-met="pruebas"><b>Pruebas del motor <span>${SUITE.pruebas_aprobadas??'—'}/${SUITE.total_pruebas_ejecutadas??'—'}</span></b><small>${S.length?lig.length+' vinculadas a este modelo; el resto son generales':'Sin dato documentado'}</small></button>`}
+
+function tablaMetricas(){const x=M[SEL];
+ return `<div class="mf-chips">${METRICAS.map(mt=>`<button type="button" data-met="${mt.k}"><small>${mt.n}</small><b>${valor(mt,x)}</b></button>`).join('')}</div>`}
+
+// ---------- Figura comparativa de los siete modelos ----------
+function figura(){
+ const celda=(mt,mo)=>{const x=M[mo.k],v=x?num(x[mt.k]):null;if(v==null)return `<td class="mf-na" title="${SD}">—</td>`;
+  const vals=MODELOS.map(a=>M[a.k]?num(M[a.k][mt.k]):null).filter(a=>a!=null),score=a=>mt.mejor===0?-Math.abs(a):a*mt.mejor;
+  const s=vals.map(score),mn=Math.min(...s),mx=Math.max(...s),t=mx>mn?(score(v)-mn)/(mx-mn):1;
+  return `<td><button type="button" data-cell="${mo.k}|${mt.k}" style="background:rgba(130,104,255,${(0.12+t*0.78).toFixed(2)});color:${t>0.5?'#fff':'#e9e6ff'}">${mt.k.startsWith('precision_')||mt.f==='pc'?fmt('pc',v):fmt(mt.f,v)}</button></td>`};
+ return `<div class="mf-fig"><div class="mf-h"><h3>Los siete modelos, lado a lado</h3><p>Cada columna es un modelo; el color más intenso es el mejor valor de esa fila. Toca una celda.</p></div>
+ <div class="mf-scroll"><table><thead><tr><th scope="col">Métrica</th>${MODELOS.map(m=>`<th scope="col" class="${m.k===SEL?'on':''}">${m.corto}</th>`).join('')}</tr></thead>
+ <tbody>${METRICAS.map(mt=>`<tr><th scope="row">${mt.n}</th>${MODELOS.map(mo=>celda(mt,mo)).join('')}</tr>`).join('')}</tbody></table></div>
+ <p class="mf-foot">Demo sintética, validación fuera de muestra (OOF). Fuente: motor E‑Pakti, endpoint de MLOps.</p></div>`}
+
+function cuerpo(){const m=actual(),co=cohorte(m.k);
+ return `${demo()?'<p class="mf-demo"><span aria-hidden="true">🔒</span><span><b>Vista de demostración.</b> Puedes recorrer los modelos y ver los resultados. El detalle técnico (variables, arquitectura y pruebas) pide iniciar sesión.</span></p>':''}
+ <div class="mf-sel" role="group" aria-label="Elegir modelo">${MODELOS.map(x=>`<button type="button" data-mod="${x.k}" aria-pressed="${x.k===SEL}">${x.corto}</button>`).join('')}</div>
+ <div class="mf-info"><div><h3>${esc(m.nombre)}</h3><p>${esc(m.pred)}</p>${m.nota?`<p class="mf-nota">${esc(m.nota)}</p>`:''}</div>
+  <dl>${dato('Identificador en el motor',m.motor)}${dato('Variable objetivo',m.obj)}${dato('Cohorte',co?`${co.n} estudiantes sintéticos · ${co.p} casos (${Math.round(co.p/co.n*100)} %)`:SD)}${dato('Evidencia','Demo sintética · OOF')}</dl></div>
+ <div class="mf-flow">
+  <svg class="mf-wires" aria-hidden="true"></svg>
+  <section class="mf-col mf-in" aria-label="Datos y variables de entrada"><h4>Datos de entrada</h4>${colFuentes()}</section>
+  <section class="mf-core" aria-label="PAKTY, red neuronal"><h4>PAKTY · red neuronal</h4>
+   <button type="button" class="mf-blob" data-core aria-label="Abrir la arquitectura del modelo ${esc(m.nombre)}"><span>PAK<em>TY</em></span><small>TabM mini‑FiLM v2.4</small></button>
+   <p>Toca el núcleo para recorrer la red</p></section>
+  <section class="mf-col mf-out" aria-label="Resultados y pruebas"><h4>Resultados y pruebas</h4>${colResultados()}</section>
+ </div>
+ <div class="mf-h"><h3>Todas las métricas de este modelo</h3></div>${tablaMetricas()}
+ ${figura()}
+ <div class="mf-val"><div class="ok"><b>Demo sintética (OOF)</b><p>240 estudiantes ficticios, 204 hogares. Los hermanos quedan en el mismo pliegue. Es la evidencia de estos siete modelos.</p></div>
+  <button type="button" data-ext><b>Validación externa</b><p>Experimentos con datos de Ecuador (AMIE), Chile y Portugal, con otros algoritmos y poblaciones. Ver detalle.</p></button>
+  <div class="no"><b>Datos institucionales · pendiente</b><p>Faltan notas fechadas, retiros reales y validación prospectiva antes de usarlo con estudiantes reales.</p></div></div>`}
+
+// ---------- Paneles (diálogo nativo: Esc, foco y teclado) ----------
+function abrir(titulo,html){const d=document.getElementById('mfDlg');if(!d)return;
+ d.innerHTML=`<div class="mf-dlg-h"><h3>${titulo}</h3><button type="button" data-x aria-label="Cerrar">✕</button></div><div class="mf-dlg-b">${html}</div>`;
+ if(!d.open)d.showModal();d.querySelector('.mf-dlg-b').scrollTop=0}
+
+function verFuente(k){const f=FUENTES.find(x=>x.k===k),m=actual(),V=MF_VARS[SEL];
+ if(!V)return abrir(f.n,`<p class="mf-sd">Sin dato documentado: el motor no publica las variables de «${esc(m.nombre)}».</p><p>Campo que debe publicar el motor: <code>variables[modelo=${m.motor}]</code>.</p>`);
+ const L=V.filter(v=>fuentesDe(v.id).includes(k)).sort((a,b)=>b.ime-a.ime),max=Math.max(...V.map(v=>v.ime),1);
+ if(!L.length)return abrir(f.n,`<p>Este modelo no usa variables de esta fuente.</p>${k==='amie'?'<p class="mf-nota">Ninguna de las 36 variables auditadas viene directamente de AMIE. AMIE aparece en la validación nacional, que es un experimento aparte.</p>':''}`);
+ abrir(`${f.n} · ${esc(m.corto)}`,`<p class="mf-nota">Efecto marginal: cuántos puntos porcentuales sube el riesgo estimado cuando la variable sube una desviación estándar. No es causalidad ni un peso del modelo.</p>
+ ${L.map(v=>`<article class="mf-var"><h5>${esc(NOMBRE[v.id]||v.id)} <code>${v.id}</code></h5><div class="mf-ime"><i style="width:${v.ime/max*100}%"></i><b>+${dec(v.ime,2)} pp</b></div><p class="mf-desc">${esc(v.d)}</p>
+  <dl>${dato('Fuente',fuentesDe(v.id).map(s=>FUENTES.find(x=>x.k===s).n).join(' + '))}${dato('Nivel de agregación',nivelDe(v.id))}${dato('Unidad',unidadDe(v.id))}${dato('Transformación',transDe(v.id))}
+  ${dato('Correlación r',dec(v.r,3)+(v.p<0.001?' (p < 0,001)':' (p = '+dec(v.p,3)+')'))}${dato('VIF',dec(v.vif,2)+(v.vif<=5.5?' · cumple ≤ 5,50':' · supera 5,50'))}</dl></article>`).join('')}
+ <p class="mf-foot">Fuente: auditoría de variables del motor v2.4 (25‑nov‑2026), cohorte sintética.</p>`)}
+
+function red(){const m=actual(),n=MF_VARS[m.k]?MF_VARS[m.k].length:6,capas=[n,6,6,6,2,1],W=620,H=260,col=['#a898ff','#5fd8c3','#f5c84c','#ef7fb0','#6fb7ff'];
+ const pos=capas.map((c,i)=>Array.from({length:c},(_,j)=>[40+i*(W-80)/(capas.length-1),H/2+(j-(c-1)/2)*Math.min(34,(H-30)/c)]));
+ let l='',k=0;for(let i=0;i<pos.length-1;i++)for(const a of pos[i])for(const b of pos[i+1]){k++;l+=`<line class="mf-syn${k%5===0?' live':''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col[k%col.length]}" style="animation-delay:${-(k%17)/6}s"/>`}
+ return `<svg viewBox="0 0 ${W} ${H}" class="mf-net" role="img" aria-label="Esquema ilustrativo de una red con ${n} entradas y una salida">${l}${pos.map((c,i)=>c.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===pos.length-1?11:7}" class="mf-neu" style="animation-delay:${i*0.25}s"/>`).join('')).join('')}</svg>`}
+
+function verNucleo(){const m=actual();
+ abrir(`PAKTY por dentro · ${esc(m.corto)}`,`<p class="mf-tag">Vista conceptual</p><p class="mf-nota">Las entradas (${MF_VARS[m.k]?MF_VARS[m.k].length:'sin dato'}) y la salida son reales. El número de capas y neuronas del dibujo es ilustrativo: el motor no publica dimensiones, pesos ni parámetros.</p>
+ <div class="mf-netw">${red()}</div>
+ <ol class="mf-blocks">${BLOQUES.map((b,i)=>`<li><button type="button" data-blk="${b.k}" aria-pressed="${i===0}"><b>${b.n}</b><small>${b.t}</small></button></li>`).join('')}</ol>
+ <p class="mf-expl" aria-live="polite">${BLOQUES[0].d(m)}</p>
+ <p class="mf-foot">Fuente de los bloques: README e informe técnico del motor (TabM mini‑FiLM v2.4, PyTorch).</p>`)}
+
+function grafCal(k){const C=MF_CAL[k];if(!C)return'';const W=420,H=250,P=42,X=i=>P+(i+0.5)*(W-P-10)/C.length,Y=v=>H-38-v/100*(H-58);
+ return `<svg viewBox="0 0 ${W} ${H}" class="mf-chart" role="img" aria-label="Probabilidad predicha frente a tasa observada por color">${[0,25,50,75,100].map(g=>`<line x1="${P}" x2="${W-10}" y1="${Y(g)}" y2="${Y(g)}" stroke="#ffffff1f"/><text x="${P-6}" y="${Y(g)+4}" text-anchor="end">${g}%</text>`).join('')}
+ ${C.map((r,i)=>`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(r.lo)}" y2="${Y(r.hi)}" stroke="${COLOR[r.c]}" stroke-width="2"/><circle cx="${X(i)-6}" cy="${Y(r.obs)}" r="6" fill="${COLOR[r.c]}"/><rect x="${X(i)+2}" y="${Y(r.pred)-5}" width="10" height="10" fill="none" stroke="#fff" stroke-width="2"/><text x="${X(i)}" y="${H-22}" text-anchor="middle">${r.c.toLowerCase()}</text><text x="${X(i)}" y="${H-8}" text-anchor="middle">n=${r.n}</text>`).join('')}</svg>
+ <p class="mf-leg">● observado (barra: IC 95 % de Wilson) · □ promedio predicho</p>
+ <div class="mf-scroll"><table class="mf-t"><tr><th>Color</th><th>Estudiantes</th><th>Casos</th><th>Predicho</th><th>Observado</th><th>IC 95 %</th></tr>${C.map(r=>`<tr><td>${r.c}</td><td>${r.n}</td><td>${r.casos}</td><td>${dec(r.pred,1)} %</td><td>${dec(r.obs,1)} %</td><td>${dec(r.lo,1)}–${dec(r.hi,1)}</td></tr>`).join('')}</table></div>`}
+
+function grafCaptura(k){const x=M[k],co=cohorte(k);if(!x||!co)return'';const W=420,H=240,P=42,X=v=>P+v/0.3*(W-P-12),Y=v=>H-34-v*(H-52);
+ const pts=[20,40,60].map(q=>({q,f:q/co.n,r:num(x['recall_'+q+'_global'])||0}));
+ return `<svg viewBox="0 0 ${W} ${H}" class="mf-chart" role="img" aria-label="Curva de captura">${[0,0.25,0.5,0.75,1].map(g=>`<line x1="${P}" x2="${W-12}" y1="${Y(g)}" y2="${Y(g)}" stroke="#ffffff1f"/><text x="${P-6}" y="${Y(g)+4}" text-anchor="end">${g*100}%</text>`).join('')}
+ <line x1="${X(0)}" y1="${Y(0)}" x2="${X(0.3)}" y2="${Y(0.3)}" stroke="#ffffff66" stroke-dasharray="4 4"/>
+ <path class="mf-draw" pathLength="1" d="M${X(0)},${Y(0)} ${pts.map(p=>'L'+X(p.f)+','+Y(p.r)).join(' ')}" fill="none" stroke="#a898ff" stroke-width="2.6"/>
+ ${pts.map(p=>`<circle cx="${X(p.f)}" cy="${Y(p.r)}" r="5" fill="#f5c84c"/><text x="${X(p.f)}" y="${Y(p.r)-10}" text-anchor="middle">${Math.round(p.r*100)}%</text><text x="${X(p.f)}" y="${H-18}" text-anchor="middle">Top‑${p.q}</text>`).join('')}
+ <text x="${W/2}" y="${H-3}" text-anchor="middle">Parte del colegio revisada (de mayor a menor riesgo)</text></svg>
+ <div class="mf-scroll"><table class="mf-t"><tr><th>Corte</th><th>Aciertos / revisados</th><th>Precisión</th><th>Captura (de ${co.p} casos)</th></tr>${pts.map(p=>`<tr><td>Top‑${p.q}</td><td>${x['tp_'+p.q+'_global']??'—'}/${p.q}</td><td>${fmt('pc',x['precision_'+p.q+'_global'])}</td><td>${fmt('pc',p.r)}</td></tr>`).join('')}</table></div>`}
+
+function verMetrica(k){if(k==='pruebas')return verPruebas();
+ const mt=METRICAS.find(a=>a.k===k),m=actual(),x=M[m.k],co=cohorte(m.k);
+ const graf=k==='calibracion_pp'?grafCal(m.k):/^(precision|recall)/.test(k)?grafCaptura(m.k):'';
+ abrir(`${mt.n} · ${esc(m.corto)}`,`<p class="mf-big">${valor(mt,x)}</p><p>${mt.def}</p>
+ <dl>${dato('Cohorte',co?'Sintética (UE ficticia)':SD)}${dato('Tamaño de muestra',co?`${co.n} estudiantes · ${co.p} casos`:SD)}${dato('Validación',x?'Fuera de muestra (OOF), pliegues agrupados por representante':SD)}${dato('Fuente',x?'Motor E‑Pakti · MLOps':SD)}${dato('Variable objetivo',m.obj)}${dato('Procedencia','Demo sintética OOF')}${k==='ap'?dato('Prevalencia (referencia)',co?Math.round(co.p/co.n*100)+' %':SD):''}</dl>
+ ${graf}${!x?`<p>Campo que debe publicar el motor: <code>metricas_validacion_oof_modelos.${m.k}.${k}</code></p>`:''}
+ ${k==='auc'||k==='ap'||k==='brier'?'<p class="mf-foot">El motor publica un solo valor, no los puntos de la curva; por eso no se dibuja una curva.</p>':''}`)}
+
+const vinculadas=p=>(VINCULO[p.id]||[]).includes(SEL);
+function verPruebas(){const S=SUITE.pruebas||[],m=actual();
+ const lista=(L,t)=>`<h4>${t} (${L.length})</h4>${L.length?`<div class="mf-tests">${L.map(p=>`<button type="button" data-test="${esc(p.id)}" class="${p.resultado?'ok':'no'}"><span>${p.resultado?'✓':'✕'}</span><b>${esc(p.id)}</b> ${esc(p.nombre)}</button>`).join('')}</div>`:'<p class="mf-sd">Ninguna prueba nombra a este modelo.</p>'}`;
+ abrir(`Pruebas del motor · ${SUITE.pruebas_aprobadas??'—'}/${SUITE.total_pruebas_ejecutadas??'—'}`,S.length?`<p class="mf-nota">La suite pertenece al motor completo. El vínculo con un modelo se asigna solo cuando el nombre de la prueba menciona ese modelo o su semáforo.</p>
+ ${lista(S.filter(vinculadas),'Vinculadas a «'+esc(m.corto)+'»')}${lista(S.filter(p=>!vinculadas(p)),'Generales del motor y de otros modelos')}
+ <p class="mf-foot">${esc(SUITE.nota_alcance_cientifico||'')}</p>`:'<p class="mf-sd">Sin dato documentado: el motor no devolvió la suite.</p>')}
+
+function verPrueba(id){const p=(SUITE.pruebas||[]).find(a=>a.id===id);if(!p)return;
+ const crit=(p.nombre.match(/\(([^()]*(?:<=|>=|<|>|Error|0 )[^()]*)\)/)||[])[1]||SD,v=VINCULO[p.id];
+ abrir(`${esc(p.id)}`,`<button type="button" class="mf-volver" data-met="pruebas">← Todas las pruebas</button><p class="mf-big ${p.resultado?'ok':'no'}">${p.resultado?'Aprobada':'Falla'}</p>
+ <dl>${dato('Qué se evaluó',p.nombre)}${dato('Valor observado',p.detalle||SD)}${dato('Criterio de aprobación',crit)}${dato('Método',/GroupKFold/.test(p.nombre)?'GroupKFold por representante':/SHAP/.test(p.nombre)?'Cierre de aditividad SHAP':/VIF/.test(p.nombre)?'Factor de inflación de varianza tras ortogonalización':SD)}
+ ${dato('Alcance',v?'Vinculada a: '+v.map(k=>MODELOS.find(a=>a.k===k).corto).join(', '):'General del motor')}${dato('Evidencia','Demo sintética (verificación automática del motor)')}${dato('Pendiente','Repetir con datos institucionales reales')}</dl>`)}
+
+function verExterna(){abrir('Validación externa',`<p class="mf-nota">Son experimentos de investigación con otros algoritmos (CatBoost, LightGBM) y otras poblaciones. No validan los siete modelos PAKTY.</p>
+ <div class="mf-scroll"><table class="mf-t"><tr><th>Conjunto</th><th>Tamaño de prueba</th><th>AUC‑ROC</th></tr><tr><td>Ecuador · AMIE 2025 (planteles)</td><td>1.616.492 estudiantes</td><td>0,736</td></tr><tr><td>Chile · MINEDUC 2025</td><td>1.299.423</td><td>0,834</td></tr><tr><td>Portugal · UCI (universidad)</td><td>4.424</td><td>0,902</td></tr></table></div>
+ <p class="mf-foot">Fuente: informe «Mejora de modelos SOTA GPU 2026» del motor. Cifras reportadas por el equipo del motor; no reproducidas aquí.</p>`)}
+
+// ---------- Conexiones animadas entre tarjetas y núcleo ----------
+function cables(){const flow=document.querySelector('.mf-flow'),svg=flow&&flow.querySelector('.mf-wires');if(!svg)return;
+ const R=flow.getBoundingClientRect(),B=flow.querySelector('.mf-blob').getBoundingClientRect();
+ if(getComputedStyle(svg).display==='none'||!R.width){svg.innerHTML='';return}
+ const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const cx=B.left-R.left+B.width/2,cy=B.top-R.top+B.height/2,r=B.width/2-4;svg.setAttribute('viewBox',`0 0 ${R.width} ${R.height}`);
+ let h='';const linea=(el,izq,i)=>{const c=el.getBoundingClientRect(),x=(izq?c.right:c.left)-R.left,y=c.top-R.top+c.height/2,ex=cx+(izq?-r:r),ey=cy+(y-cy)*0.16,mx=(x+ex)/2;
+  const d=izq?`M${x},${y} C${mx},${y} ${mx},${ey} ${ex},${ey}`:`M${ex},${ey} C${mx},${ey} ${mx},${y} ${x},${y}`,on=!el.classList.contains('off'),col=izq?'#6fb7ff':'#a898ff';
+  h+=`<path d="${d}" fill="none" stroke="${on?col:'#ffffff'}" stroke-opacity="${on?0.5:0.1}" stroke-width="1.4"/>`;
+  if(on&&!quieto)for(let j=0;j<3;j++)h+=`<circle r="${j?2:3}" fill="${j===1?'#ffd9a8':col}"><animateMotion dur="${2.6+(i%3)*0.4}s" begin="${-(j*0.9+i*0.23)}s" repeatCount="indefinite" path="${d}"/></circle>`};
+ flow.querySelectorAll('.mf-src').forEach((e,i)=>linea(e,true,i));flow.querySelectorAll('.mf-res').forEach((e,i)=>linea(e,false,i));
+ svg.innerHTML=h}
+
+function pintar(foco){const host=document.getElementById('mfBody');if(!host)return;host.innerHTML=cuerpo();
+ if(foco){const b=host.querySelector(`[data-mod="${SEL}"]`);if(b)b.focus({preventScroll:true})}
+ if(RO)RO.disconnect();RO=new ResizeObserver(()=>cables());RO.observe(host.querySelector('.mf-flow'));cables()}
+
+// ---------- API pública ----------
+window.mfHTML=function(){return '<div class="mf" id="mf"><div id="mfBody"></div><dialog id="mfDlg" class="mf-dlg" aria-label="Detalle del modelo"></dialog></div>'};
+window.mfMontar=function(m){const root=document.getElementById('mf');if(!root)return;M=m.metricas_validacion_oof_modelos||{};SUITE=m.suite_integridad||{};
+ root.addEventListener('click',e=>{const t=e.target.closest('button');const d=document.getElementById('mfDlg');
+  if(e.target===d)return d.close();if(!t)return;const a=t.dataset;
+  // Acciones libres: cerrar, ir a login, cambiar de modelo y navegar los bloques del diagrama ya abierto.
+  if('x' in a)return d.close();
+  if('login' in a){d.close();if(typeof login==='function')login();return}
+  if(a.mod){SEL=a.mod;pintar(true);return}
+  if(a.blk){const b=BLOQUES.find(z=>z.k===a.blk);d.querySelectorAll('[data-blk]').forEach(z=>z.setAttribute('aria-pressed',z===t));d.querySelector('.mf-expl').textContent=b.d(actual());return}
+  // De aquí en adelante es detalle técnico: protegido en el demo.
+  if(demo())return pedirSesion();
+  if(a.src)verFuente(a.src);else if('core' in a)verNucleo();
+  else if(a.test)verPrueba(a.test);else if(a.met)verMetrica(a.met);else if('ext' in a)verExterna();
+  else if(a.cell){const[k,mt]=a.cell.split('|');SEL=k;pintar();verMetrica(mt)}});
+ pintar()};
+})();

@@ -246,7 +246,9 @@ th{border-bottom:2px solid var(--sun)}.nav button.on:after{content:"";display:in
 .cal td i{display:inline-block;margin-top:6px;background:#2a1d8f;color:#fff;font:600 10px var(--sans);font-style:normal;border-radius:4px;padding:2px 6px}
 .agenda{display:grid;gap:12px;align-content:start}.agenda .ah{background:#2a1d8f;color:#fff;border-radius:14px;padding:14px;text-align:center;font:700 14px var(--sans);letter-spacing:.1em;text-transform:uppercase}
 .ag{background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:14px 16px;font-size:14px}.ag b{display:block;font-size:14px;margin-bottom:4px}.ag small{color:var(--muted);display:block;font-size:12px}.ag em{font:500 12px var(--sans);font-style:normal;color:var(--teal);display:block;margin-top:8px}
-@media(max-width:900px){.svcs,.demoband,.datasec,.contact,#foot .fg,.dmain,.dbot{grid-template-columns:1fr}.nums4{grid-template-columns:1fr 1fr}.contact{padding:26px}.contact form .two{grid-template-columns:1fr}.sbody{grid-template-columns:minmax(0,1fr)}.side{display:none}.scards{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.sbar .school{display:none}#foot{padding:36px 22px 22px;margin:60px 10px 0}.ddm{position:static;margin-top:8px}.mini{transform:none}}
+@media(max-width:900px){.svcs,.demoband,.datasec,.contact,#foot .fg,.dmain,.dbot{grid-template-columns:1fr}.nums4{grid-template-columns:1fr 1fr}.contact{padding:26px}.contact form .two{grid-template-columns:1fr}.sbody{grid-template-columns:minmax(0,1fr)}.side{display:none;position:fixed;top:56px;left:0;bottom:0;width:min(280px,84vw);z-index:160;box-shadow:12px 0 36px #180c2e33;overflow-y:auto}.side.open{display:block}.side-btn{display:inline-grid!important}.side-veil.on{display:block}.scards{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.sbar .school{display:none}#foot{padding:36px 22px 22px;margin:60px 10px 0}.ddm{position:static;margin-top:8px}.mini{transform:none}}
+.side-btn{display:none;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid #ffffff30;background:#ffffff14;color:#fff;cursor:pointer;flex:none;font:700 18px/1 var(--sans)}
+.side-btn:hover{background:#ffffff24}.side-veil{display:none;position:fixed;inset:56px 0 0 0;background:#140c2466;z-index:150}
 
 .files div small{display:block;color:var(--muted);font:500 11px var(--sans);margin-top:4px}.files div.ok{border-color:var(--teal);background:var(--wash)}.files div.ok:after{content:" ✓";color:var(--teal)}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink2);margin-top:14px}.chk input{margin-top:3px}
@@ -1473,27 +1475,31 @@ th.srt{cursor:pointer;user-select:none;white-space:nowrap}th.srt:hover{color:var
   <button id="out">Iniciar sesión</button><button class="cta-top" data-go="contacto">Agenda una reunión</button>
 </header>
 <div class="mm-veil" id="mmv"></div>
-<div class="ck" id="ck" role="region" aria-label="Aviso de cookies"><p><b>Tu privacidad.</b> Este sitio solo usa almacenamiento necesario para funcionar (por ejemplo, recordar tu sesión y esta elección). No usamos cookies de publicidad ni de seguimiento.</p>
+<div class="ck" id="ck" role="region" aria-label="Aviso de cookies" inert><p><b>Tu privacidad.</b> Este sitio solo usa almacenamiento necesario para funcionar (por ejemplo, recordar tu sesión y esta elección). No usamos cookies de publicidad ni de seguimiento.</p>
  <div class="bts"><button type="button" id="ckCfg">Configuración</button><button type="button" id="ckNo">Rechazar todo</button><button type="button" class="ok" id="ckOk">Aceptar todas</button></div>
  <div class="cfg"><label><input type="checkbox" checked disabled><span><b>Necesarias</b><small>Siempre activas: sesión, idioma y esta preferencia.</small></span></label><label><input type="checkbox" id="ckAn"><span><b>Medición</b><small>Hoy no usamos ninguna herramienta de medición. Si algún día la usamos, solo se activará si marcas esta casilla.</small></span></label><div class="bts" style="justify-content:flex-start"><button type="button" class="ok" id="ckSave">Guardar mi elección</button></div></div></div>
 <div id="landinghost"><main id="app"></main></div>
 <div id="shell" class="shell">
-  <div class="sbar"><a class="lg js-home" href="./" aria-label="Ir al inicio del sitio" style="color:inherit;text-decoration:none"><img src="epakty-logo.png" alt=""><span>E-PAKTY</span></a><div class="school">Unidad Educativa Andina</div>
-    <div class="sp"><span class="bellw"><button type="button" class="bellb" id="bellBtn" aria-label="Avisos" aria-haspopup="true" aria-expanded="false"><span class="dot" id="icoBell"></span></button><div class="bellpop" id="bellPop" role="dialog" aria-label="Avisos" hidden></div></span><span class="chip2">2025 – 2026</span><span id="roleBox"></span><a id="backSite" style="cursor:pointer;opacity:.85">Volver al sitio</a></div></div>
-  <div class="sbody"><aside class="side"><div class="lgcard"><img src="epakty-logo.png" alt=""><b>E-PAKTY</b></div><div id="sideItems"></div></aside><div id="shellmain"></div></div>
+  <div class="sbar"><button type="button" class="side-btn" id="sideToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="portalSide">☰</button><a class="lg js-home" href="./" aria-label="Ir al inicio del sitio" style="color:inherit;text-decoration:none"><img src="epakty-logo.png" alt="" width="30" height="30"><span>E-PAKTY</span></a><div class="school">Unidad Educativa Andina</div>
+    <div class="sp"><span class="bellw"><button type="button" class="bellb" id="bellBtn" aria-label="Avisos" aria-haspopup="true" aria-expanded="false"><span class="dot" id="icoBell"></span></button><div class="bellpop" id="bellPop" role="dialog" aria-label="Avisos" hidden></div></span><span class="chip2">2025 – 2026</span><span id="roleBox"></span><button type="button" id="backSite" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;opacity:.85;padding:4px 6px">Volver al sitio</button></div></div>
+  <div class="side-veil" id="sideVeil"></div>
+  <div class="sbody"><aside class="side" id="portalSide" aria-label="Navegación del portal"><div class="lgcard"><img src="epakty-logo.png" alt="" width="28" height="28"><b>E-PAKTY</b></div><div id="sideItems"></div></aside><div id="shellmain"></div></div>
 </div>
 <footer id="foot"><div class="fin">
- <div class="fgrid"><div class="fbrand"><a class="fl js-home" href="./"><img src="epakty-logo.png" alt=""><span>E-Pakty</span></a><p>Alerta temprana de retiro escolar para colegios del Ecuador. Detectar a tiempo también es acompañar.</p></div>
+ <div class="fgrid"><div class="fbrand"><a class="fl js-home" href="./"><img src="epakty-logo.png" alt="" width="28" height="28"><span>E-Pakty</span></a><p>Alerta temprana de retiro escolar para colegios del Ecuador. Detectar a tiempo también es acompañar.</p></div>
   <div class="fcols"><nav aria-label="Soluciones"><h4>Soluciones</h4><a data-det="alerta" href="#/alerta">Alerta temprana</a><a data-det="bienestar" href="#/bienestar">Bienestar y seguimiento</a><a data-det="explicacion" href="#/explicacion">Explicación de cada caso</a><a data-det="asistente" href="#/asistente">Asistente para familias</a></nav>
-   <nav aria-label="Enlaces rápidos"><h4>Enlaces rápidos</h4><a data-go="objetivos">De la señal a la acción</a><a data-go="como">Cómo funciona</a><a data-go="calculadora">Calculadora</a><a data-go="acceso">Entrar</a></nav>
-   <nav aria-label="Contáctanos"><h4>Contáctanos</h4><a data-go="contacto">Agenda una reunión</a><span id="footContact"></span></nav></div></div>
+   <nav aria-label="Enlaces rápidos"><h4>Enlaces rápidos</h4><a href="#objetivos" data-go="objetivos">De la señal a la acción</a><a href="#como" data-go="como">Cómo funciona</a><a href="#calculadora" data-go="calculadora">Calculadora</a><a href="#acceso" data-go="acceso">Entrar</a></nav>
+   <nav aria-label="Contáctanos"><h4>Contáctanos</h4><a href="#contacto" data-go="contacto">Agenda una reunión</a><span id="footContact"></span></nav></div></div>
  <div class="fband"><p class="fstat" role="status"><span class="dot" aria-hidden="true"><b></b><i></i></span><span>Piloto disponible para colegios del Ecuador</span></p><p class="fclk" aria-label="Hora en Quito">Quito <b id="clkQuito">--:--</b></p></div>
  <div class="flegal"><span>© 2026 E-Pakty</span><span>Acompañamiento académico de calidad.</span></div>
 </div></footer>
-<div id="drawer"></div>
+<div id="drawer" role="dialog" aria-modal="true" aria-label="Detalle del estudiante" inert></div>
 <div id="lgmHost"></div>
 
+<link rel="stylesheet" href="mlops-flujo.css">
 <script src="config.js"></script>
+<script src="mlops-fichas.js"></script>
+<script src="mlops-flujo.js"></script>
 <script>
 // ================= Configuración pública (config.js, generado desde env/frontend.env) =================
 const CFG=window.EPAKTI_CONFIG||{};
@@ -1501,9 +1507,12 @@ const CONTACT={email:CFG.contactEmail||'',whatsapp:CFG.whatsappNumber||''};
 if(!CONTACT.email||!CONTACT.whatsapp)console.warn('[E-Pakty] Faltan EPAKTI_CONTACT_EMAIL o EPAKTI_WHATSAPP_NUMBER en config.js: no publiques la web con el contacto vacío.');
 const $=q=>document.querySelector(q);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeStore=(st,k,fb='')=>{try{const v=st.getItem(k);return v==null?fb:v}catch{return fb}};
+const safeJSON=(st,k,fb)=>{try{const v=st.getItem(k);return v?JSON.parse(v):fb}catch{return fb}};
+const safeSet=(st,k,v)=>{try{st.setItem(k,v)}catch{}};
 // Solo en local: ?api=http://localhost:8010 apunta esta pestaña a otra API.
-if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){const a=new URLSearchParams(location.search).get('api');if(a&&/^http:\/\/localhost:\d+$/.test(a))sessionStorage.setItem('api_url',a)}
-const conn={url:sessionStorage.getItem('api_url')||CFG.apiUrl||'',token:sessionStorage.getItem('api_token')||'',mock:sessionStorage.getItem('api_mock')==='1'};
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){const a=new URLSearchParams(location.search).get('api');if(a&&/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(a))safeSet(sessionStorage,'api_url',a)}
+const conn={url:safeStore(sessionStorage,'api_url')||CFG.apiUrl||'',token:safeStore(sessionStorage,'api_token'),mock:safeStore(sessionStorage,'api_mock')==='1'};
 const live=()=>!!(conn.url&&conn.token)&&!conn.mock;
 let casesList=[];const caseIds={};
 const N=v=>v==null||v===''||isNaN(Number(v))?null:Number(v);
@@ -1547,27 +1556,36 @@ async function api(method,path,body,headers={}){
    const v=await hit.p;if(nav!==NAV)throw new Error(STALE);return structuredClone(v)}
   return apiFetch(method,path,body,headers)}
 async function apiFetch(method,path,body,headers={},checkNav=true){
-  const nav=checkNav?NAV:null;
-  const r=await fetch(conn.url.replace(/\/$/,'')+path,{method,headers:{Authorization:'Bearer '+conn.token,...(body?{'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined});
+  const nav=checkNav?NAV:null,ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),30000);
+  let r;
+  try{r=await fetch(conn.url.replace(/\/$/,'')+path,{method,signal:ctrl.signal,headers:{Authorization:'Bearer '+conn.token,...(body?{'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined})}
+  catch(e){if(e.name==='AbortError')throw new Error('La solicitud tardó demasiado. Intenta de nuevo.');throw e}
+  finally{clearTimeout(tm)}
   if(method==='GET'&&nav!==null&&nav!==NAV)throw new Error(STALE);
   if(r.status===401){sessionGone();throw new Error(STALE)}
   if(r.status===403)throw new Error('Tu rol no tiene permiso para esta acción.');
   if(r.status===503)throw new Error('El motor no está disponible en este momento. Intenta en unos minutos.');
   if(!r.ok){let m='Error '+r.status;try{const j=await r.json();m=errorES(j.detail)||m}catch{}throw new Error(String(m))}
+  if(r.status===204)return null;
   return r.json();
 }
 async function apiForm(path,form){
-  const r=await fetch(conn.url.replace(/\/$/,'')+path,{method:'POST',headers:{Authorization:'Bearer '+conn.token},body:form});
+  const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),60000);
+  let r;
+  try{r=await fetch(conn.url.replace(/\/$/,'')+path,{method:'POST',signal:ctrl.signal,headers:{Authorization:'Bearer '+conn.token},body:form})}
+  catch(e){if(e.name==='AbortError')throw new Error('La carga tardó demasiado. Intenta de nuevo.');throw e}
+  finally{clearTimeout(tm)}
   if(r.status===401){sessionGone();throw new Error(STALE)}
   if(r.status===403)throw new Error('Solo una persona con rol de administración puede cargar datos.');
+  if(r.status===503)throw new Error('El servicio no está disponible en este momento. Intenta en unos minutos.');
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(errorES(j.detail)||('Error '+r.status));
   return j}
 
 // ================= Demo: imita la API con respuestas reales del stub del motor =================
 // Mismos permisos por rol y mismo filtro de privacidad que el backend (backend/production/privacy.py).
-let BUNDLE=null;
-async function bundle(){if(!BUNDLE)BUNDLE=await (await fetch('data/demo-bundle.json')).json();return BUNDLE}
+let BUNDLE=null,BUNDLE_P=null;
+async function bundle(){if(BUNDLE)return BUNDLE;if(!BUNDLE_P)BUNDLE_P=fetch('data/demo-bundle.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar el demo ('+r.status+')');return r.json()}).then(d=>(BUNDLE=d)).catch(e=>{BUNDLE_P=null;throw e});return BUNDLE_P}
 const FIN_RE=/\bpagos?\b|pagar|\bmora\b|morosidad|cuota|deuda|\bpensi[oó]n|\bbecas?\b|cartera|convenio|colectur|financ|\bmontos?\b|matr[ií]cula|liquidez|cobranza|\busd\b|tard[ií]o/i;
 const isFin=t=>FIN_RE.test(String(t).replace(/_/g,' '));
 const POLICY=new Set(['politica_rbac','acceso_rbac','politica_privacidad_rbac']),REDACT='[reservado a Colecturía]';
@@ -1600,8 +1618,8 @@ const DEMO_ROUTES=[
  ['GET',/^\/admin\/n8n\/observability$/,['epakti_mlops','epakti_cs','epakti_ceo'],B=>({motor:B.n8n.motor||B.n8n,backend:null,n8n_configurado:false})]];
 // ================= Demo: los servicios se CALCULAN aquí, en el navegador, con el mismo modelo que la API =================
 // Misma matemática que backend/production/models.py. Datos: data/demo-modelo.json (240 estudiantes ficticios).
-let MODELO=null;
-async function modeloDemo(){if(!MODELO)MODELO=await (await fetch('data/demo-modelo.json',{cache:'no-cache'})).json();return MODELO}
+let MODELO=null,MODELO_P=null;
+async function modeloDemo(){if(MODELO)return MODELO;if(!MODELO_P)MODELO_P=fetch('data/demo-modelo.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar el modelo demo ('+r.status+')');return r.json()}).then(d=>(MODELO=d)).catch(e=>{MODELO_P=null;throw e});return MODELO_P}
 const sigm=x=>1/(1+Math.exp(-Math.max(-700,Math.min(700,x))));
 const FEATS=[['grade_gap','Notas bajas (menos de 7,5)','academico'],['grade_decline','Las notas le bajaron en el último corte','academico'],['age_lag','Tiene más edad que sus compañeros de curso','academico'],['transition','Está cambiando de ciclo','academico'],['nee','Necesita apoyos para aprender','academico'],['teacher_fail_fraction','Cuánto se reprueba en sus materias','academico'],['absence_fraction','Falta a clase sin justificar','conductual'],['absence_streak','Faltó varios días seguidos','conductual'],['wellbeing_gap','Se siente mal (bienestar bajo)','conductual'],['overdue_months','Pensiones atrasadas','financiero'],['payment_shock','La familia tuvo un apuro de dinero','financiero']];
 const GROUPS={academico:'Notas y aprendizaje',conductual:'Faltas y bienestar',financiero:'Pagos'};
@@ -1617,10 +1635,10 @@ const dNivel=(M,p)=>p>=M.modelo.umbrales.critical?'Crítico':p>=M.modelo.umbrale
 const dScope=r=>ROLE!=='tutor'||(normCourse(r.course)===DEMO_TUTOR.course&&r.parallel===DEMO_TUTOR.parallel);
 const DEMO_VIEW=['admin','rectoria','dece','tutor','inspeccion','colecturia'];
 async function demoModels(method,p,body,query){
- if(!DEMO_VIEW.includes(ROLE))throw new Error('Tu rol no tiene permiso para esta acción.');
  const M=await modeloDemo(),C=M.modelo.coeficientes,money=FIN_ROLES.includes(ROLE),all=M.estudiantes,mine=all.filter(dScope);
+ if(p==='/models/card'){if(!OPERATORS.includes(ROLE))throw new Error('Tu rol no tiene permiso para esta acción.');return M.modelo}
+ if(!DEMO_VIEW.includes(ROLE))throw new Error('Tu rol no tiene permiso para esta acción.');
  const find=id=>{const r=mine.find(x=>x.id===id.toUpperCase());if(!r)throw new Error('Estudiante no encontrado');return r};
- if(p==='/models/card')return M.modelo;
  if(p==='/models/provinces')return Object.keys(M.provincias);
  if(p==='/models/risk'){
   const thB=dBands(M,all.map(x=>dProb(M,x)));
@@ -1667,8 +1685,8 @@ async function demoApi(method,path,body){
   throw new Error('En el demo esta acción no está disponible: conéctate a la API.')}
 
 // ================= Casos (backend) y su versión de demo =================
-const mockCases=JSON.parse(localStorage.getItem('mockCases')||'{}');
-const saveMock=()=>localStorage.setItem('mockCases',JSON.stringify(mockCases));
+const mockCases=safeJSON(localStorage,'mockCases',{});
+const saveMock=()=>safeSet(localStorage,'mockCases',JSON.stringify(mockCases));
 async function load(){await getMe();if(live()&&can('casos'))await loadCases()}
 async function loadCases(){
   for(const k of Object.keys(caseIds))delete caseIds[k];
@@ -1689,7 +1707,7 @@ async function setState(id,estado){if(!live())return;return api('PATCH','/api/v1
 
 // ================= Roles, permisos de pantalla y formato =================
 let ROLE='rectoria',ME=null;
-const ROLE_NAME={admin:'Administración',rectoria:'Rectoría',dece:'DECE',tutor:'Docente tutor',inspeccion:'Inspección',colecturia:'Colecturía',admisiones:'Admisiones',
+const ROLE_NAME={admin:'E-Pakty Admin',rectoria:'Rectoría',dece:'DECE',tutor:'Docente tutor',inspeccion:'Inspección',colecturia:'Colecturía',admisiones:'Admisiones',
  epakti_ceo:'E-Pakty · Dirección',epakti_mlops:'E-Pakty · Modelos',epakti_ds:'E-Pakty · Ciencia de datos',epakti_cs:'E-Pakty · Éxito de clientes'};
 const DEMO_ROLES=['rectoria','dece','tutor','inspeccion','colecturia','admisiones','epakti_ceo'];
 const INTERNOS=['epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'];
@@ -1700,11 +1718,11 @@ const stubHidden=()=>live()&&!(ME&&ME.motor_vivo);   // con el motor de Wilo en 
 // Cada rol entra directo a su pantalla de trabajo (no a una lista de servicios).
 const HOME_ROL={tutor:'aula',dece:'dece',rectoria:'resumen',inspeccion:'vice',colecturia:'colecturia',admisiones:'admisiones'};
 const home=()=>HOME_ROL[ROLE]||'servicios';
-// Administración puede ver el portal exactamente como cada integrante (solo cambia la vista; los permisos reales no cambian).
+// E-Pakty Admin puede ver el portal exactamente como cada integrante (solo cambia la vista; los permisos reales no cambian).
 const VER_COMO_ROLES=['tutor','dece','rectoria','inspeccion','colecturia','admisiones'];
-let VER_COMO=sessionStorage.getItem('ver_como')||'';
-const ACCESS={modelos:['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],territorio:['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],territorios:['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],aula:['tutor','admin','rectoria'],informe:['admin','rectoria','dece','tutor','inspeccion'],informecurso:['admin','rectoria','dece'],evaluaciones:['admin','rectoria','tutor','inspeccion'],seguimiento:['admin','rectoria','dece','tutor','inspeccion'],servicios:'*',usuarios:['admin'],cuenta:['admin','rectoria','dece','tutor','inspeccion','colecturia','admisiones','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],panel:['admin'],resultados:VIEWERS,estado:OPERATORS,demo:'*',resumen:['admin','rectoria'],estudiantes:R.PED,dece:['dece','admin','rectoria'],colecturia:['colecturia','admin','rectoria'],
- vice:['admin','rectoria','inspeccion'],casos:['admin','dece','rectoria'],admisiones:['admisiones','dece','colecturia','admin','rectoria'],
+let VER_COMO=safeStore(sessionStorage,'ver_como');
+const ACCESS={modelos:['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],territorio:['admin','rectoria','dece'],territorios:['admin','rectoria'],aula:['tutor','admin','rectoria'],informe:['admin','rectoria','dece','tutor','inspeccion'],informecurso:['admin','rectoria','dece'],evaluaciones:['admin','rectoria','dece','tutor'],seguimiento:['admin','rectoria','dece','tutor','inspeccion'],servicios:'*',usuarios:['admin'],cuenta:['admin','rectoria','dece','tutor','inspeccion','colecturia','admisiones','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],panel:['admin'],resultados:VIEWERS,estado:OPERATORS,demo:'*',resumen:['admin','rectoria'],estudiantes:R.PED,dece:['dece','admin','rectoria'],colecturia:['colecturia','admin','rectoria'],
+ vice:['admin','rectoria','inspeccion'],casos:['admin','dece'],admisiones:['admisiones','dece','colecturia','admin','rectoria'],
  carga:['admin'],mlops:['admin','epakti_ceo','epakti_mlops','epakti_ds'],tenants:['admin','epakti_ceo','epakti_cs','epakti_mlops'],datalake:['admin','epakti_ds','epakti_mlops','epakti_ceo'],n8nobs:['admin','epakti_mlops','epakti_cs','epakti_ceo'],ceodash:['admin','epakti_ceo']};
 const can=v=>ACCESS[v]==='*'||(ACCESS[v]||[]).includes(ROLE);
 const SEMS=['ROJO','NARANJA','AMARILLO','VERDE'];
@@ -1725,7 +1743,9 @@ const getVice=()=>api('GET','/api/v1/dashboard/vicerrectorado/docentes-horarios'
 // ================= UI =================
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),4500)};
 const guard=f=>async(...a)=>{try{return await f(...a)}catch(e){if(e.message===STALE)return;toast(e.message==='Failed to fetch'?'No se pudo conectar con la API (¿URL, HTTPS o CORS?)':e.message)}};
-function login(){show('plataforma').then(()=>{$('#acceso')?.scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#u')?.focus(),500)})}
+function login(){show('plataforma').then(()=>openLogin())}
+function openDrawer(){const d=$('#drawer');if(!d)return;d.removeAttribute('inert');d.classList.add('open');d.querySelector('.close')?.focus()}
+function closeDrawer(){const d=$('#drawer');if(!d)return;d.classList.remove('open');d.setAttribute('inert','')}
 
 async function resumen(){
  // Los nombres solo se usan en un detalle: se piden en segundo plano para no demorar la pantalla.
@@ -1852,7 +1872,7 @@ async function detalle(id){
  const states=cs&&!closed?`<label class="caso-st">Estado del caso ${ayuda('Abierto: recién identificado. En seguimiento: ya se está acompañando. Se quedó en el colegio / Se retiró: cierra el caso con su resultado.')}<select id="st">${Object.entries(ESTADO_TXT).map(([s,l])=>`<option value="${s}" ${s===cs.estado_caso?'selected':''}>${l}</option>`).join('')}</select></label>`:'';
  const caso=can('casos')?`<h3 style="margin-top:22px">Intervención y mensaje a la familia</h3><p class="mini2" style="margin:0 0 6px">Mensaje para la familia${cs?.agent?' (borrador de la IA, puedes editarlo)':''}</p>${editable?`<textarea class="dm" id="dm" maxlength="3000">${esc(cs.agent.mensaje_representante)}</textarea><div style="margin:8px 0 4px"><button class="btn sec" id="sv" style="padding:9px 18px;font-size:13px">Guardar cambios</button></div>`:`<div class="draft">${cs?.agent?esc(cs.agent.mensaje_representante):'Se genera al crear la intervención.'}</div>`}
  ${cs?.agent?`<div class="accint"><b>Para el equipo del colegio</b><p>${esc(cs.agent.accion_interna_colegio)}</p></div>`:''}${action}${states}<p class="note">El borrador lo escribe la IA. Nada se envía a la familia sin que una persona lo apruebe.</p>`:'';
- $('#drawer').innerHTML=`<button class="close" onclick="$('#drawer').classList.remove('open')">×</button>
+ $('#drawer').innerHTML=`<button type="button" class="close" aria-label="Cerrar">×</button>
  ${sem(f.semaforo_docente_operativo_color,(PRIORIDAD[f.semaforo_docente_operativo_color]||'')+' · '+FOCO_TXT(f.foco_pedagogico_operativo)[0])}<div class="bigrisk">${Math.round(prob)}<small>%</small></div><p class="mini2" style="margin:0">riesgo de dejar el colegio ${ayuda('Qué tan probable es que se retire este año si nadie interviene.')} · el promedio del colegio es ${r0(f.prob_base_pedagogica_pct)}</p>
  <h2>${esc(nombreDe(NOM,f))}</h2><p class="sub" style="margin:0">${esc(f.curso)} ${esc(f.paralelo)} · ${esc(f.codigo_estudiante)}${neeTxt(f.necesidad_educativa)}</p>
  <div class="facts"><div>Riesgo de reprobar el quimestre ${ayuda('Qué tan probable es que termine el 2.º quimestre con nota menor a 7.')}<b>${sem(f.semaforo_academico_operativo_color,r0(f.prob_operativa_academico_q2_pct))}</b></div><div>Si se hacen las dos acciones ${ayuda('Cómo quedaría su riesgo de dejar el colegio con el plan de asistencia y la tutoría juntos.')}<b style="color:#146c4a">${r0(f.prob_post_sensibilidad_combinada_pct)}</b></div></div>
@@ -1861,7 +1881,8 @@ async function detalle(id){
  <h3 style="margin-top:18px">¿Qué pasaría si hacemos esto?</h3><div class="wi">${opts.map((o,i)=>`<button data-i="${i}" title="Cambio estimado: ${o[1].toLocaleString('es',{maximumFractionDigits:1})} puntos">${esc(o[0])}<b>queda en ${r0(Math.max(0,prob+o[1]))}</b></button>`).join('')}</div>
  <div class="res" id="res"></div><p class="note" style="margin-top:4px">Lo que recomendamos: <b>${esc(f.palanca_pedagogica_sugerida||'—')}</b> ${ayuda('Es una estimación de cuánto bajaría su riesgo si la acción funciona. No es una promesa: depende de cómo se acompañe al estudiante.')}</p>
  ${caso}`;
- $('#drawer').classList.add('open');$('#drawer').insertAdjacentHTML('beforeend','<div id="calSlot"></div><div id="segSlot"></div>');segInit(id,$('#segSlot'));if(segCan())asistenciaDias(id).then(d=>{const el=$('#calSlot');if(el)el.innerHTML='<h3 style="margin-top:22px">Calendario de asistencia</h3>'+calendarioAsistencia(d)}).catch(()=>{});
+ $('#drawer .close').onclick=closeDrawer;
+ openDrawer();$('#drawer').insertAdjacentHTML('beforeend','<div id="calSlot"></div><div id="segSlot"></div>');segInit(id,$('#segSlot'));if(segCan())asistenciaDias(id).then(d=>{const el=$('#calSlot');if(el)el.innerHTML='<h3 style="margin-top:22px">Calendario de asistencia</h3>'+calendarioAsistencia(d)}).catch(()=>{});
  const pick=i=>{document.querySelectorAll('.wi button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));$('#res').innerHTML=`<div class="antes"><span class="mini2">Hoy</span><b>${r0(prob)}</b></div><span class="flecha" aria-hidden="true">→</span><div class="despues"><span class="mini2">${esc(opts[i][0])}</span><b>${r0(Math.max(0,prob+opts[i][1]))}</b></div>`};
  document.querySelectorAll('.wi button').forEach(b=>b.onclick=()=>pick(+b.dataset.i));if(opts.length)pick(opts.length-1);
  const on=(i,fn)=>{const e=$(i);if(e)e.onclick=guard(fn)};
@@ -1919,7 +1940,7 @@ function homeFx(){
  const iv=$('#incView');if(iv&&'IntersectionObserver' in window){const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){if(!incUser)incSel(0);o.disconnect()}},{threshold:.3});o.observe(iv)}
  // Ruta del acompañamiento: un punto recorre la semana y enciende cada paso
  const ruta=$('#ruta');let rutaT=[],rutaAuto=null,rutaU=false;
- const rutaSel=(i,user)=>{if(!ruta)return;if(user)rutaU=true;const o=RUTAS[i],lk=RUTA_LOOK[i],path=$('#rutaPath'),draw=$('#rutaDraw'),dot=$('#rutaDot');
+ const rutaSel=(i,user)=>{if(!ruta||!document.body.contains(ruta))return;if(user)rutaU=true;const o=RUTAS[i],lk=RUTA_LOOK[i],path=$('#rutaPath'),draw=$('#rutaDraw'),dot=$('#rutaDot');
   path.setAttribute('d',lk.d);draw.setAttribute('d',lk.d);$('#rg0').setAttribute('stop-color',lk.c[0]);$('#rg1').setAttribute('stop-color',lk.c[1]);dot.setAttribute('fill',lk.c[1]);
   ruta.style.setProperty('--glow',lk.glow);ruta.style.setProperty('--c1',lk.c[1]);$('#rutaLee').textContent=lk.lee;$('#rutaEje').innerHTML=`<span>${lk.eje[0]}</span><i style="background:linear-gradient(90deg,${lk.c[0]},${lk.c[1]})"></i><small>${lk.eje[1]} → ${lk.eje[2]}</small>`;
   ruta.classList.remove('swap');void ruta.offsetWidth;ruta.classList.add('swap');const L=path.getTotalLength();
@@ -1950,7 +1971,7 @@ function homeFx(){
   src.forEach((el,i)=>{const b=box(el),d=curve(rel(b.r+6,b.m),rel(core.left-10,port(i,src.length)));h+=`<path class="in" d="${d}" marker-end="url(#arIn)"/><circle r="4" fill="#8E6CF0"><animateMotion dur="2.4s" begin="${(i*.45).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`});
   res.forEach((el,i)=>{const b=box(el),d=curve(rel(core.right+6,port(i,res.length)),rel(b.l-10,b.m));h+=`<path class="out" d="${d}" marker-end="url(#arOut)"/><circle r="4" fill="#F5C84C"><animateMotion dur="2.4s" begin="${(1.2+i*.45).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`});
   svg.innerHTML=h};
- if(sysBox){sysDraw();setTimeout(sysDraw,1400);addEventListener('resize',sysDraw);if(document.fonts)document.fonts.ready.then(sysDraw)}
+ if(sysBox){sysDraw();setTimeout(sysDraw,1400);if(window.__sysDraw)removeEventListener('resize',window.__sysDraw);window.__sysDraw=sysDraw;addEventListener('resize',sysDraw);if(document.fonts)document.fonts.ready.then(sysDraw)}
  // Núcleo de sistemas: pasos que se encienden en orden
  const cs=[...document.querySelectorAll('#coreSteps li')];if(cs.length&&!reduce){let k=0;const tick=()=>{if(!document.body.contains(cs[0]))return;cs.forEach((l,j)=>l.classList.toggle('on',j===k));k=(k+1)%cs.length;setTimeout(tick,1600)};tick()}
  // Calculadora con escenarios
@@ -2311,8 +2332,8 @@ function carga(){
   dzst.className='dzst'+(listos===6&&!sobran.length?' ok':listos?' partial':'');
   dzst.innerHTML=!names.length?'Todavía no has elegido archivos.'
    :listos===6&&!sobran.length?`<b>Los 6 archivos están listos.</b> Marca la casilla y pulsa «Cargar y analizar».`
-   :`<b>${listos} de 6 listos.</b> Falta${faltan.length>1?'n':''}: ${faltan.map(f=>f+'.csv').join(', ')}.`
-   +(sobran.length?`<br>Estos no los reconocemos y no se van a subir: ${sobran.join(', ')}.`:'');
+   :`<b>${listos} de 6 listos.</b> Falta${faltan.length>1?'n':''}: ${faltan.map(f=>esc(f)+'.csv').join(', ')}.`
+   +(sobran.length?`<br>Estos no los reconocemos y no se van a subir: ${sobran.map(esc).join(', ')}.`:'');
   up.disabled=!(live()&&syn.checked&&FILES6.every(f=>names.includes(f+'.csv'))&&names.length===6)};
  fi.onchange=refresh;syn.onchange=refresh;
  dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
@@ -2339,7 +2360,7 @@ ${etapasHtml(j)}
    ${bad?`${/Motor no disponible/.test(j.error_message||'')?'<button class="btn sec" id="rt" style="margin-left:8px;padding:6px 12px">Reintentar</button>':''}`:''}</div>`;
   $('#goPanel')?.addEventListener('click',()=>show(live()?'servicios':'demo'));
   $('#rt')?.addEventListener('click',guard(async()=>{await api('POST',`/api/v1/ingestion/jobs/${j.job_id}/retry`);poll(j.job_id)}))};
- const poll=async id=>{for(;;){const j=await api('GET',`/api/v1/ingestion/jobs/${id}`);showJob(j);if(['COMPLETED','DEAD_LETTER'].includes(j.status))return j;await new Promise(r=>setTimeout(r,2000))}};
+ const poll=async id=>{const nav=NAV;for(let k=0;k<180;k++){if(nav!==NAV)return;const j=await api('GET',`/api/v1/ingestion/jobs/${id}`);if(nav!==NAV)return;showJob(j);if(['COMPLETED','DEAD_LETTER'].includes(j.status))return j;await new Promise(r=>setTimeout(r,2000))}};
  up.onclick=async()=>{
   up.disabled=true;up.textContent='Enviando…';$('#upr').innerHTML='';
   try{const fd=new FormData();[...fi.files].forEach(f=>fd.append('files',f,f.name));fd.append('synthetic_declaration','true');
@@ -2350,18 +2371,19 @@ ${etapasHtml(j)}
 // ================= Demo: plataforma con menú lateral (estilo Runachay) =================
 let dSel=0;
 async function demo(){
- const tiles=[['bell','Rectoría','resumen','#fdd9d6','#a11f15'],['users','Semáforo pedagógico','estudiantes','#efebfb','#5a3de6'],['grid','DECE e inclusión','dece','#e7e1fb','#4a2fd1'],['chart','Colecturía','colecturia','#fdf0c9','#8a5a00'],['chart','Docentes y horarios','vice','#d6f3e7','#146c4a'],['chat','Intervenciones','casos','#fdf0c9','#8a5a00'],['users','Admisiones','admisiones','#efebfb','#5a3de6'],['grid','Consola E-Pakty','consola','#e7e1fb','#4a2fd1'],['upload','Carga de datos','carga','#d6f3e7','#146c4a']].filter(x=>can(x[2]));
+ const tiles=[['bell','Rectoría','resumen','#fdd9d6','#a11f15'],['users','Semáforo pedagógico','estudiantes','#efebfb','#5a3de6'],['grid','DECE e inclusión','dece','#e7e1fb','#4a2fd1'],['chart','Colecturía','colecturia','#fdf0c9','#8a5a00'],['chart','Docentes y horarios','vice','#d6f3e7','#146c4a'],['chat','Intervenciones','casos','#fdf0c9','#8a5a00'],['users','Admisiones','admisiones','#efebfb','#5a3de6'],['chart','Dirección E-Pakty','ceodash','#e7e1fb','#4a2fd1'],['chart','Modelos MLOps','mlops','#efebfb','#5a3de6'],['grid','Colegios','tenants','#d6f3e7','#146c4a'],['upload','Carga de datos','carga','#d6f3e7','#146c4a']].filter(x=>can(x[2]));
  const NOM=await nombresMap(),nom=s=>nombreDe(NOM,s);
  let top=[];if(can('estudiantes')){const order={ROJO:0,NARANJA:1,AMARILLO:2,VERDE:3};top=(await getTriage()).estudiantes.slice().sort((a,b)=>order[a.semaforo_docente_color]-order[b.semaforo_docente_color]||(riesgoPct(b,'permanencia')??0)-(riesgoPct(a,'permanencia')??0)).slice(0,3)}
  if(dSel>=top.length)dSel=0;const x=top[dSel];
- const agenda=top.map((s,i)=>`<div class="ag" style="border-left-color:var(--${s.semaforo_docente_color})"><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · ${esc(FOCO_TXT(s.foco_pedagogico)[0])}</small><em>${['08:30 – 09:00','10:30 – 11:00','11:30 – 12:00'][i]}</em></div>`).join('');
- $('#app').innerHTML=`<div class="dh"><div class="ttl">Inicio · <b>${esc(ROLE_NAME[ROLE]||ROLE)}</b></div>${top.length?`<p class="mini2" style="margin:-6px 0 0">Los 3 estudiantes que más urge acompañar hoy. Toca uno para ver su resumen.</p>`:''}
+ const agenda=top.map((s,i)=>`<div class="ag" style="border-left-color:var(--${esc(s.semaforo_docente_color)})"><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · ${esc(FOCO_TXT(s.foco_pedagogico)[0])}</small><em>${['08:30 – 09:00','10:30 – 11:00','11:30 – 12:00'][i]}</em></div>`).join('');
+ const tilesHtml=`<div class="tiles">${tiles.map(t2=>`<button type="button" class="tile" data-go2="${t2[2]}"><span class="ic" style="background:${t2[3]};color:${t2[4]}">${ico(t2[0],24)}</span>${t2[1]}</button>`).join('')}</div>`;
+ $('#app').innerHTML=`<div class="dh"><div class="ttl">Inicio · <b>${esc(ROLE_NAME[ROLE]||ROLE)}</b></div>${top.length?`<p class="mini2" style="margin:-6px 0 0">Los 3 estudiantes que más urge acompañar hoy. Toca uno para ver su resumen.</p>`:`<p class="mini2" style="margin:-6px 0 0">Accesos disponibles para este rol en la demostración.</p>`}
   ${top.length?`<div class="scards">${top.map((s,i)=>`<button class="sc ${i===dSel?'on':''}" data-i="${i}"><span class="av">${esc(nom(s).split(' ').filter(w=>/^[A-ZÁÉÍÓÚÑ]/.test(w)).map(w=>w[0]).slice(0,2).join('')||'E')}</span><span><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · riesgo de dejar el colegio ${riesgoPct(s,'permanencia')==null?'—':Math.round(riesgoPct(s,'permanencia'))+' %'}</small></span></button>`).join('')}</div>`:''}
   <div class="dmain">${x?`<div class="dcard"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px">${sem(x.semaforo_docente_color,(PRIORIDAD[x.semaforo_docente_color]||'')+' · '+FOCO_TXT(x.foco_pedagogico)[0])}${ayuda('La prioridad dice qué tan pronto actuar. Lo que sigue dice por qué: por sus faltas, por sus notas o por las dos.')}<button class="btn sec" id="openF" style="padding:8px 14px;font-size:13px;margin-left:auto">Ver ficha completa →</button></div>
    <div class="dl" style="margin-top:14px">${[['Riesgo de dejar el colegio',riesgoPct(x,'permanencia')==null?'':sem(x.semaforo_permanencia_color,Math.round(riesgoPct(x,'permanencia'))+' %')],['Riesgo de reprobar el quimestre',riesgoPct(x,'academico_q2')==null?'':sem(x.semaforo_academico_color,Math.round(riesgoPct(x,'academico_q2'))+' %')],['Necesidad educativa especial (NEE)',noNee(x.necesidad_educativa)?'':esc(x.necesidad_educativa)]].filter(d=>d[1]).map(d=>`<div><b>${d[0]}</b><span>${d[1]}</span></div>`).join('')}</div>
-   <div class="tiles">${tiles.map(t2=>`<button class="tile" data-go2="${t2[2]}"><span class="ic" style="background:${t2[3]};color:${t2[4]}">${ico(t2[0],24)}</span>${t2[1]}</button>`).join('')}</div></div>`:''}</div>
+   ${tilesHtml}</div>`:`<div class="dcard">${tilesHtml}</div>`}</div>
   ${top.length?`<div class="dbot">${calHTML()}<div class="agenda"><div class="ah">Seguimientos de hoy</div>${agenda}</div></div>`:''}
-  <p class="note">${live()?'':'Demostración con datos ficticios. Cambia de rol arriba para ver qué ve cada persona.'} ${live()?'':''}Prototipo auditado — listo para piloto controlado.</p></div>`;
+  <p class="note">${live()?'':'Demostración con datos ficticios. Cambia de rol arriba para ver qué ve cada persona. '}Prototipo auditado — listo para piloto controlado.</p></div>`;
  document.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{dSel=+b.dataset.i;demo()});
  $('#openF')?.addEventListener('click',guard(()=>detalle(x.codigo_estudiante)));
  document.querySelectorAll('.tile').forEach(b=>b.onclick=guard(()=>show(b.dataset.go2)))}
@@ -2370,7 +2392,7 @@ function calHTML(){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),start=(ne
  const MN=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];let cells=[];
  for(let i=0;i<start;i++)cells.push(`<td class="off">${prev-start+i+1}</td>`);
  for(let n=1;n<=days;n++){const wk=(start+n-1)%7<5,c=wk?(n*7)%5:0;cells.push(`<td class="${n===d.getDate()?'today':''}"><b>${n}</b>${c?`<br><i>${c}</i>`:''}</td>`)}
- while(cells.length%7)cells.push(`<td class="off">${cells.length%7}</td>`);
+ let next=1;while(cells.length%7)cells.push(`<td class="off">${next++}</td>`);
  let rows='';for(let i=0;i<cells.length;i+=7)rows+=`<tr>${cells.slice(i,i+7).join('')}</tr>`;
  return `<div class="cal"><div class="ch"><small>${y}</small>${MN[m]}</div><table><tr>${['LUN','MAR','MIE','JUE','VIE','SAB','DOM'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`}
 
@@ -2472,14 +2494,14 @@ async function colecturia(){
  draw()}
 
 async function vice(){
- const v=await getVice(),pctBajo=d=>N(d.tasa_notas_bajo_7_pct)??(N(d.tasa_notas_bajo_7)!=null?frac(d.tasa_notas_bajo_7)*100:null);
+ const v=await getVice(),pctBajo=d=>N(d.tasa_notas_bajo_7_pct)??(N(d.tasa_notas_bajo_7)!=null?frac(d.tasa_notas_bajo_7):null);
  const D=(v.docentes||[]).slice().sort((a,b)=>(pctBajo(b)??0)-(pctBajo(a)??0)),P=(v.primer_bloque_diario||[]).slice().sort((a,b)=>N(b.tasa_falta_injustificada)-N(a.tasa_falta_injustificada));
  const prom=D.length?D.reduce((a,d)=>a+(pctBajo(d)||0),0)/D.length:0,mx=Math.max(1,...D.map(d=>pctBajo(d)||0));
  const avg=P.reduce((a,b)=>a+(frac(b.tasa_falta_injustificada)||0),0)/Math.max(1,P.length);
  $('#app').innerHTML=`<span class="badge">Vicerrectorado · inspección</span><h1>Docentes y <em>horarios</em></h1><p class="sub">Dónde se concentran las notas bajo 7, para decidir dónde reforzar.${P.length?' Y qué clase de primera hora tiene más faltas y atrasos.':''}</p>
  <div class="k4b"><div class="kc"><span>Docentes</span><b>${D.length}</b></div><div class="kc"><span>Notas bajo 7 (promedio) ${ayuda('De todas las notas que puso cada docente, qué porcentaje quedó por debajo de 7. Aquí, el promedio entre docentes.')}</span><b>${prom.toLocaleString('es',{maximumFractionDigits:1})} %</b></div><div class="kc"><span>Por encima del promedio</span><b style="color:var(--ROJO)">${D.filter(d=>(pctBajo(d)||0)>prom).length}</b><small>docentes</small></div><div class="kc"><span>Estudiantes atendidos</span><b>${D.reduce((a,d)=>a+(N(d.estudiantes_atendidos)||0),0).toLocaleString('es')}</b><small>suma de todas sus clases</small></div></div>
  <div class="${P.length?'grid2':''}" style="margin-top:18px"><div class="card"><h3>Notas bajo 7 por docente ${ayuda('La línea marca el promedio del colegio. En rojo, los que están por encima.')}</h3>
- <div class="rk-bars">${D.map(d=>{const p=pctBajo(d)||0;return `<div class="rk-row vrow"><span><b>${esc(d.nombre_docente||d.nombre_ficticio||d.docente_codigo)}</b><small style="display:block;text-align:left">${esc(d.materia_principal||d.docente_codigo)}${N(d.promedio_notas)!=null?' · promedio '+N(d.promedio_notas).toLocaleString('es',{maximumFractionDigits:2}):''}</small></span><span class="rk-bar vbar"><i style="width:${p/mx*100}%;background:${p>prom?'var(--ROJO)':'#5a3de6'}"></i><u style="left:${prom/mx*100}%"></u></span><b>${p.toLocaleString('es',{maximumFractionDigits:1})} %</b><small>${N(d.estudiantes_atendidos)??''} est.</small></div>`}).join('')}</div></div>
+ <div class="rk-bars">${D.map(d=>{const p=pctBajo(d)||0,pn=N(d.promedio_notas)??N(d.promedio_general_notas);return `<div class="rk-row vrow"><span><b>${esc(d.nombre_docente||d.nombre_ficticio||d.docente_codigo)}</b><small style="display:block;text-align:left">${esc(d.materia_principal||d.docente_codigo)}${pn!=null?' · promedio '+pn.toLocaleString('es',{maximumFractionDigits:2}):''}</small></span><span class="rk-bar vbar"><i style="width:${p/mx*100}%;background:${p>prom?'var(--ROJO)':'#5a3de6'}"></i><u style="left:${prom/mx*100}%"></u></span><b>${p.toLocaleString('es',{maximumFractionDigits:1})} %</b><small>${N(d.estudiantes_atendidos)??''} est.</small></div>`}).join('')}</div></div>
  ${P.length?`<div class="card"><h3>Primer bloque con más faltas</h3><table class="tt"><tr><th>Día</th><th>Clase</th><th>Faltas</th><th>Atrasos</th></tr>${P.slice(0,12).map(b=>{const f=frac(b.tasa_falta_injustificada);return `<tr><td>${esc(b.dia_nombre)}</td><td>${esc(b.materia)}<div class="mini2">${esc(b.docente_codigo)}</div></td><td>${f>=2*avg?sem('ROJO',pct(f)):pct(f)}</td><td>${pct(frac(b.tasa_atraso_primera_hora))}</td></tr>`}).join('')}</table><p class="note">Promedio del primer bloque: ${pct(avg)}. En rojo, el doble o más.</p></div>`:''}</div>`}
 
 async function territorios(){
@@ -2540,25 +2562,6 @@ const MODELO_INFO={permanencia:['Dejar el colegio','Anticipa qué estudiantes po
  preingreso_educativo_m1:['Admisión · notas','Para estudiantes que recién entran: anticipa si le costará alcanzar las notas.'],
  preingreso_financiero_m1:['Admisión · pagos tarde','Para familias que recién entran: anticipa si pagarán la pensión tarde.'],
  preingreso_fin_cronica_m1:['Admisión · deuda de 2 meses','Para familias que recién entran: anticipa si llegarán a deber 2 meses o más.']};
-// Qué resuelve cada modelo y qué variables usa. Fuente: auditoría de variables del motor
-// (engine_stub/03_DATOS_REALES_PARA_MOCKS_Y_PROTOTIPOS/auditoria_limpieza_y_signos_economicos.csv, 39 variables).
-// El número es el efecto marginal: cuántos puntos sube el riesgo cuando esa variable sube una desviación estándar.
-const MODELO_USO={
- permanencia:['Que el colegio se entere antes de que un estudiante se vaya, y no cuando ya pidió el retiro.','Rectorado, DECE y tutor','Llamar a la familia, tutoría y plan de acompañamiento.'],
- ausentismo:['Detectar a tiempo al estudiante que empieza a faltar, que es la señal más temprana de abandono.','Tutor e inspección','Llamar a casa y acordar un plan de asistencia.'],
- academico_q2:['Saber con tiempo quién va a reprobar el 2.º quimestre y en qué materia, para reforzar antes del cierre.','Tutor, docentes y vicerrectorado','Refuerzo en la materia crítica y tutoría.'],
- morosidad_incumplimiento:['Anticipar qué familias empezarán a pagar tarde, antes de que se acumule la deuda.','Colecturía','Recordatorio amable o cambio de fecha de pago.'],
- morosidad_cronica:['Anticipar qué familias llegarán a deber 2 meses o más, que es cuando la deuda ya pesa y el estudiante puede irse.','Colecturía y rectorado','Convenio de pago antes de que la deuda crezca.'],
- preingreso_educativo_m1:['Preparar el apoyo académico desde el primer día de un estudiante nuevo.','Admisiones y DECE','Diagnóstico y refuerzo en las primeras semanas.'],
- preingreso_financiero_m1:['Saber desde la matrícula qué familia nueva podría pagar tarde.','Admisiones y colecturía','Acordar la fecha de pago desde la matrícula.'],
- preingreso_fin_cronica_m1:['Saber desde la matrícula qué familia nueva podría llegar a deber 2 meses o más.','Admisiones y colecturía','Plan de pagos desde el inicio.']};
-const MODELO_VARS={
- ausentismo:[['Faltas sin justificar (historial)',6.1],['Faltas justificadas (historial)',5.9],['Racha más larga de faltas sin justificar',4.4],['Atrasos en los últimos 10 días',2.9],['Materias bajo 7 al corte',2.6],['Faltas combinadas con materias bajo 7',2.0],['Materias bajo 7 combinadas con brecha digital de la zona (Censo)',1.4],['Contexto de la zona: INEVAL, PISA y ENEMDU',1.1],['Brecha en la materia crítica por su NEE',1.0]],
- morosidad_incumplimiento:[['Pagos hechos después del día 10',4.1],['Días de pago después del vencimiento',2.8],['Pagos tarde de sus hermanos en el colegio',2.4],['Atrasos en la llegada del estudiante',2.0],['Pago tarde combinado con pobreza de la parroquia (NBI)',1.8],['Cuotas vencidas sin pagar',1.3]],
- morosidad_cronica:[['Pagos hechos después del día 10',2.9],['Cuotas vencidas sin pagar',2.2],['Días de pago después del vencimiento',1.7],['Atrasos en la llegada del estudiante',1.3],['Pagos tarde de sus hermanos en el colegio',1.2],['Pago tarde combinado con pobreza de la parroquia (NBI)',0.9]],
- academico_q2:[['Materias bajo 7 al corte',9.8],['Materias críticas bajo 6',8.0],['Brecha en Lengua frente al estándar INEVAL',7.6],['Brecha en Matemática frente al estándar INEVAL',7.2],['Brecha en la materia crítica por su NEE',2.4],['Faltas combinadas con materias bajo 7',1.4],['Ausencias totales acumuladas',0.7]],
- preingreso_educativo_m1:[['Áreas bajo 7 en su libreta o prueba anterior',11.8],['Áreas críticas bajo 6 en su libreta o prueba anterior',7.7],['Áreas bajo 7 combinadas con brecha digital de la zona',7.1],['Brecha en Matemática frente al estándar INEVAL',4.3],['Brecha en la materia de su NEE',3.7],['Brecha en Lengua frente al estándar INEVAL',3.5]],
- preingreso_financiero_m1:[['Días de pago después del vencimiento en septiembre',2.7],['Pago tarde de la matrícula combinado con pobreza de la parroquia',2.3],['Pago de la matrícula después del día 10',2.3],['Hermanos que no pagaron la matrícula',2.0],['Cuota de matrícula vencida',1.2]]};
 const MODELO_TXT=Object.fromEntries(Object.entries(MODELO_INFO).map(([k,v])=>[k,v[0]]));
 const aucTxt=a=>a==null?sem('AMARILLO','Sin medir'):a>=0.8?sem('VERDE','Bueno'):a>=0.7?sem('AMARILLO','Aceptable'):sem('ROJO','Débil');
 const n3=v=>N(v)==null?'—':N(v).toFixed(2).replace('.',',');
@@ -2569,75 +2572,22 @@ function colegiosTxt(T,total){const r=reales(T).length,p=T.length-r;
  return T.length?{n:r,sub:p?`${p} de prueba con datos ficticios`:'',todo:p===T.length}:{n:N(total)??'—',sub:'',todo:false}}
 function opsModelos(m){const M=m.metricas_validacion_oof_modelos||{};
  return Object.entries(M).map(([k,x])=>({k,nombre:MODELO_TXT[k]||claro(k),tip:MODELO_INFO[k]?.[1]||'',auc:N(x.auc),cal:N(x.calibracion_pp),tp40:N(x.tp_40_global)})).sort((a,b)=>(b.auc??0)-(a.auc??0))}
-function opsTablaModelos(R){if(!R.length)return '';
- const fila=r=>{const a=r.auc??0.5,w=Math.max(0,Math.min(100,(a-0.5)/0.5*100));
-  const U=MODELO_USO[r.k],V=MODELO_VARS[r.k],max=V?Math.max(...V.map(x=>x[1])):1;
-  return `<details class="mdet"><summary class="mrow"><div class="mrow-n"><b>${esc(r.nombre)}</b>${r.tip?ayuda(r.tip):''}</div>
-   <div class="mrow-bar" aria-hidden="true"><i style="width:${w}%"></i></div>
-   <div class="mrow-v"><b>${r.auc==null?'—':Math.round(r.auc*100)+' de 100'}</b>${aucTxt(r.auc)}</div>
-   <div class="mrow-t mini2">${r.tp40==null?'':r.tp40+' de los 40 primeros'}</div><span class="mdet-ic" aria-hidden="true">▾</span></summary>
-   <div class="mdet-b">
-    ${U?`<div class="mdet-q"><p><b>Qué resuelve:</b> ${esc(U[0])}</p><p><b>Quién lo usa:</b> ${esc(U[1])}</p><p><b>Qué se hace:</b> ${esc(U[2])}</p></div>`:''}
-    <div><p style="margin:0 0 8px"><b>Variables que usa</b> ${ayuda('Cuántos puntos sube el riesgo cuando esa variable sube de lo normal a bastante más alto (una desviación estándar). Todas suben el riesgo, como se espera.')}</p>
-    ${V?`<ul class="mvars">${V.map(([n,p])=>`<li><span>${esc(n)}</span><i style="width:${Math.round(p/max*100)}%"></i><b>+${p.toFixed(1).replace('.',',')} pts</b></li>`).join('')}</ul>`
-      :'<p class="mini2">El motor todavía no publica la lista de variables de este modelo.</p>'}</div>
-   </div></details>`};
- return `<div class="card" style="margin-top:18px"><h3>Qué tan seguido acierta cada modelo ${ayuda('Acierto: si tomamos un estudiante que sí tuvo el problema y otro que no, cuántas veces de cada 100 el modelo le pone más riesgo al correcto. 50 es adivinar al azar; desde 80 es bueno.')}</h3>
-  <p class="mini2">Cada modelo anticipa un problema distinto. <b>Haz clic en uno</b> para ver qué resuelve y qué variables usa.</p>
-  <div class="mlist">${R.map(fila).join('')}</div></div>`}
-
-// Análisis técnico (MLOps): métricas estándar de validación fuera de muestra (OOF) que reporta el motor.
-function opsTecnico(m){const M=m.metricas_validacion_oof_modelos||{},K=Object.keys(M);if(!K.length)return '';
- const f2=v=>N(v)==null?'—':N(v).toFixed(3).replace('.',','),pc=v=>N(v)==null?'—':Math.round(N(v)*100)+' %';
- const fila=k=>{const x=M[k];return `<tr><td><b>${esc(MODELO_TXT[k]||k)}</b></td><td>${f2(x.auc)}</td><td>${f2(x.ap)}</td><td>${f2(x.brier)}</td><td>${N(x.calibracion_pp)==null?'—':(N(x.calibracion_pp)>0?'+':'')+N(x.calibracion_pp).toFixed(2).replace('.',',')+' pp'}</td><td>${pc(x.precision_20_global)} · ${pc(x.precision_40_global)} · ${pc(x.precision_60_global)}</td><td>${pc(x.recall_20_global)} · ${pc(x.recall_40_global)} · ${pc(x.recall_60_global)}</td></tr>`};
- return `<details class="card mt-tec" style="margin-top:18px" open><summary><b>Análisis técnico</b> <span class="mini2">medido con 240 estudiantes que el modelo no vio al aprender</span></summary>
-  <div class="mt-grid"><div class="mt-curva"><div class="tbar" style="margin-bottom:6px"><h4 style="margin:0">¿Cuántos casos encuentra? ${ayuda('Si el colegio revisa primero a los estudiantes que el modelo pone arriba de la lista, ¿qué parte de los casos reales encuentra? Abajo: qué parte del colegio se revisa. A la izquierda: qué parte de los casos se encuentra. La línea punteada es revisar al azar; mientras más arriba de ella esté la línea morada, mejor. Toca un punto.')}</h4><select id="mtSel" aria-label="Modelo">${K.map(k=>`<option value="${k}">${esc(MODELO_TXT[k]||k)}</option>`).join('')}</select></div><div id="mtSvg"></div></div>
-  <div style="overflow-x:auto"><table class="tt mt-t"><tr><th>Modelo</th><th>AUC-ROC ${ayuda('Capacidad de ordenar: 0,5 es azar y 1 es perfecto.')}</th><th>AP ${ayuda('Área bajo la curva precisión-exhaustividad. Útil cuando los casos son pocos.')}</th><th>Brier ${ayuda('Error cuadrático de la probabilidad: más bajo es mejor.')}</th><th>Calibración ${ayuda('Diferencia media entre el porcentaje que dice el modelo y lo que ocurre (puntos porcentuales). Cerca de 0 es mejor.')}</th><th>Precisión @20·40·60 ${ayuda('De los k primeros de la lista, qué porcentaje de verdad tenía el problema.')}</th><th>Exhaustividad @20·40·60 ${ayuda('De todos los casos reales, qué porcentaje aparece entre los k primeros.')}</th></tr>${K.map(fila).join('')}</table></div></div></details>`}
-function mtCurva(m,k){const x=(m.metricas_validacion_oof_modelos||{})[k];if(!x)return '';const n=240,W=300,H=200,P=30;
- const pts=[[0,0],...[20,40,60].map(q=>[q/n,N(x['recall_'+q+'_global'])||0])];
- const X=v=>P+v/0.3*(W-P-8),Y=v=>H-P-v*(H-P-10);
- const ruta=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
- return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva de captura de ${esc(MODELO_TXT[k]||k)}: revisando el 25 % del colegio encuentra el ${Math.round((N(x.recall_60_global)||0)*100)} % de los casos">
-  ${[0,0.25,0.5,0.75].map(g=>`<line x1="${P}" x2="${W-8}" y1="${Y(g)}" y2="${Y(g)}" stroke="#ece8f3"/><text x="${P-6}" y="${Y(g)+4}" font-size="10" text-anchor="end" fill="#8a83a0">${g*100}%</text>`).join('')}
-  ${[0,0.1,0.2,0.3].map(g=>`<text x="${X(g)}" y="${H-P+16}" font-size="10" text-anchor="middle" fill="#8a83a0">${Math.round(g*100)}%</text>`).join('')}
-  <line x1="${X(0)}" y1="${Y(0)}" x2="${X(0.3)}" y2="${Y(0.3)}" stroke="#b9b3c7" stroke-dasharray="4 4"/><text x="${X(0.3)-4}" y="${Y(0.3)-6}" font-size="10" text-anchor="end" fill="#8a83a0">azar</text>
-  <path d="${ruta}" fill="none" stroke="#5a3de6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-  ${pts.slice(1).map((p,i)=>{const rev=Math.round(p[0]*100),cap=Math.round(p[1]*100),cx=X(p[0]),cy=Y(p[1]),lx=Math.max(P+52,Math.min(cx,W-60));
-   return `<g class="cpt${i===2?' on':''}" tabindex="0" role="button" data-rev="${rev}" data-cap="${cap}" data-n="${[20,40,60][i]}" aria-label="Revisando el ${rev} % encuentra el ${cap} % de los casos">
-    <line class="cpt-g" x1="${cx}" x2="${cx}" y1="${cy}" y2="${Y(0)}" stroke="#5a3de6" stroke-dasharray="2 3"/>
-    <circle cx="${cx}" cy="${cy}" r="14" fill="transparent"/><circle class="cpt-c" cx="${cx}" cy="${cy}" r="4.5" fill="#5a3de6" stroke="#fff" stroke-width="2"/>
-    <g class="cpt-l"><rect x="${lx-56}" y="${cy-30}" width="112" height="20" rx="6" fill="#1f1733"/><text x="${lx}" y="${cy-16}" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">${cap} % de los casos</text></g></g>`}).join('')}
-  <text x="${P-24}" y="9" font-size="10" fill="#6b6478">% de casos encontrados</text>
-  <text x="${(P+W)/2}" y="${H-2}" font-size="10" text-anchor="middle" fill="#6b6478">% del colegio revisado (los de más riesgo primero)</text></svg>
-  <p class="mini2 mt-lee" aria-live="polite"></p>`}
-// Al tocar o pasar por un punto de la curva se ve cuánto encuentra el modelo frente a revisar al azar.
-function mtPuntos(host){const lee=host.querySelector('.mt-lee'),G=[...host.querySelectorAll('.cpt')];
- const marca=g=>{G.forEach(x=>x.classList.toggle('on',x===g));const r=+g.dataset.rev,c=+g.dataset.cap;
-  lee.innerHTML=`Revisando a los <b>${g.dataset.n} estudiantes</b> con más riesgo (${r} % del colegio), el modelo encuentra el <b>${c} % de los casos</b>. Al azar se encontraría solo el ${r} %: <b>${r?(c/r).toFixed(1).replace('.',','):'—'} veces mejor</b>.`};
- G.forEach(g=>{g.onmouseenter=g.onfocus=g.onclick=()=>marca(g)});if(G.length)marca(G.find(g=>g.classList.contains('on'))||G[G.length-1])}
 async function mlops(){
- let body='';
+ let body='',mlm=null;
  try{const[m,tt]=await Promise.all([api('GET','/api/v1/admin/mlops/overview-and-drift'),api('GET','/api/v1/admin/tenants').catch(e=>{if(e.message===STALE)throw e;return{}})]);
-  const S=m.suite_integridad||{},C=m.curva_flywheel_simulada||[],L=m.mlops_manifiesto?.candados_promocion_champion_challenger||[],V=m.estado_produccion_en_vivo||{},R=opsModelos(m),T=tt.tenants||[],ct=colegiosTxt(T,V.colegios_con_scoring);window.__mlm=m;
+  const S=m.suite_integridad||{},C=m.curva_flywheel_simulada||[],L=m.mlops_manifiesto?.candados_promocion_champion_challenger||[],V=m.estado_produccion_en_vivo||{},R=opsModelos(m),T=tt.tenants||[];mlm=m;
   const mejor=R[0],ok=S.pruebas_aprobadas!=null&&S.pruebas_aprobadas===S.total_pruebas_ejecutadas;
   const veces=a=>a==null?'—':Math.round(a*100)+' de cada 100 veces';
   body=`<div class="k4b"><div class="kc"><span>Pruebas de seguridad</span><b>${S.pruebas_aprobadas??'—'}/${S.total_pruebas_ejecutadas??'—'}</b><small>${ok?'pasó todas las revisiones':'hay revisiones que fallan'}</small></div>
    <div class="kc"><span>Mejor modelo</span><b>${n3(mejor?.auc)}</b><small>${esc(mejor?.nombre||'—')}${mejor?.tip?' '+ayuda(mejor.tip):''}: acierta ${veces(mejor?.auc)}</small></div>
    <div class="kc"><span>Estudiantes evaluados</span><b>${N(V.total_estudiantes_evaluados)?.toLocaleString('es')??'—'}</b><small>en ${N(V.colegios_con_scoring)??T.length??'—'} colegios</small></div>
    <div class="kc"><span>Versión del motor</span><b style="font-size:16px">${esc(m.version_motor_activo||'—')}</b><small>${m.generado_artefactos_utc?'entrenado el '+esc(new Date(m.generado_artefactos_utc).toLocaleDateString('es')):''}</small></div></div>
-   <div class="card" style="margin-top:18px"><h3>Cómo leer esta pantalla</h3><ul class="leer">
-    <li><b>Pruebas de seguridad:</b> revisiones automáticas que el motor tiene que pasar antes de usarse. Por ejemplo, que más faltas nunca bajen el riesgo, que dos hermanos no se mezclen al medir y que un docente nunca vea datos de pagos.</li>
-    <li><b>Acierto:</b> si tomamos un estudiante que sí tuvo el problema y otro que no, ¿a cuál le puso más riesgo el modelo? 0,5 es adivinar al azar y 1 es acertar siempre. Desde 0,8 lo consideramos bueno.</li>
-    <li><b>De los 40 con más riesgo:</b> de los 40 estudiantes que el modelo pondría primero en la lista, cuántos de verdad tenían el problema.</li>
-    <li><b>Lo que falta:</b> todavía no se ha probado con retiros de estudiantes de un colegio en funcionamiento. Ese es el siguiente paso para confiar del todo en las cifras.</li></ul></div>
-   ${opsTablaModelos(R)}
-   ${opsTecnico(m)}
-   <details class="card" style="margin-top:18px"><summary style="cursor:pointer;font-weight:600">Ver las ${S.total_pruebas_ejecutadas??''} pruebas técnicas</summary><table class="tt" style="margin-top:10px">${(S.pruebas||[]).map(p=>`<tr><td>${p.resultado?sem('VERDE','OK'):sem('ROJO','Falla')}</td><td><b>${esc(p.id)}</b> ${esc(p.nombre)}<div class="mini2">${esc(p.detalle||'')}</div></td></tr>`).join('')}</table></details>
+   ${mfHTML()}
    ${L.length?`<div class="card" style="margin-top:18px"><h3>Requisitos para cambiar el modelo por uno nuevo</h3><ul class="ticks">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
    ${C.length?`<div class="card" style="margin-top:18px"><h3>Cómo mejoraría con más colegios</h3><p class="mini2">Proyección, no medición.</p><table class="tt"><tr><th>Colegios</th><th>Estudiantes</th><th>Acierto</th></tr>${C.map(r=>`<tr><td>${esc(r.colegios_conectados_saas)}</td><td>${N(r.estudiantes_anonimizados_pool)?.toLocaleString('es')??'—'}</td><td>${n3(r.auc_colegios_nuevos_zero_shot)}</td></tr>`).join('')}</table></div>`:''}`}
  catch(e){if(e.message===STALE)throw e;body=`<div class="errbox">${esc(e.message)}</div>`}
- setTimeout(()=>{const s=$('#mtSel');if(!s||!window.__mlm)return;const d=()=>{$('#mtSvg').innerHTML=mtCurva(window.__mlm,s.value);mtPuntos($('#mtSvg'))};s.onchange=d;d()},0);
- $('#app').innerHTML=`<div class="planeb"><span class="badge">MLOps · Calidad del modelo</span><h1>¿El modelo sigue <em>sano</em>?</h1><p class="sub">Si el motor que calcula el riesgo funciona bien, qué tan seguido acierta y qué le falta para usarse con estudiantes reales.</p>${body}</div>`}
+ $('#app').innerHTML=`<div class="planeb"><span class="badge">MLOps · Calidad del modelo</span><h1>¿El modelo sigue <em>sano</em>?</h1><p class="sub">Explora qué datos usa cada modelo, cómo funciona y qué evidencia respalda sus resultados</p>${body}</div>`;
+ if(mlm)mfMontar(mlm)}
 
 async function tenants(){
  let body='';
@@ -2734,14 +2684,14 @@ async function fichaReal(id){
  const cs=can('casos')?await getCase(id):null,mx=Math.max(.01,...x.aportes.map(a=>Math.abs(a.valor_log_odds)));
  const bar=a=>`<div class="r"><span>${esc(a.factor)}</span><div class="bx"><i style="width:${Math.abs(a.valor_log_odds)/mx*100}%;${a.valor_log_odds<0?'background:var(--VERDE)':''}"></i></div><b title="${lo(a.valor_log_odds)}">${PESO(a.valor_log_odds,mx)}</b></div>`;
  const E=x.entradas,ent=[['Promedio',N(E.promedio)==null?null:N(E.promedio).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})+' / 10'],['Faltas sin justificar',N(E.faltas_injustificadas_pct)==null?null:pct(E.faltas_injustificadas_pct)+' de las clases'],['Días seguidos que faltó',E.racha_faltas],['Cómo se siente (1 a 5)',E.bienestar??'sin dato'],['Sus notas',N(E.caida_ultimo_corte)==null?null:(N(E.caida_ultimo_corte)<0?'bajaron '+Math.abs(N(E.caida_ultimo_corte)).toLocaleString('es',{maximumFractionDigits:2})+' puntos':N(E.caida_ultimo_corte)>0?'subieron '+N(E.caida_ultimo_corte).toLocaleString('es',{maximumFractionDigits:2})+' puntos':'se mantuvieron')],['Meses de pensión atrasados',E.meses_vencidos]].filter(r=>r[1]!==undefined&&r[1]!==null);
- const closed=cs&&!['ABIERTA','EN_SEGUIMIENTO'].includes(cs.estado_caso),sent=cs&&cs.delivery_state==='ENVIADA',queued=cs&&cs.entrega_en_cola,editable=!!(cs&&cs.agent&&!closed&&!sent&&!queued);
+ const closed=cs&&!['ABIERTA','EN_SEGUIMIENTO'].includes(cs.estado_caso),sent=cs&&cs.delivery_state==='ENVIADA',queued=cs&&(cs.entrega_en_cola||(!live()&&cs.delivery_state==='EN COLA')),editable=!!(cs&&cs.agent&&!closed&&!sent&&!queued);
  let action='';
  if(!cs)action='<button class="btn" id="mk">Crear intervención</button>';
  else if(!cs.agent)action='<span class="tag">Borrador en generación…</span> <button class="btn sec" id="rf">Actualizar</button>';
  else if(closed||sent||queued)action=`<span class="tag">${esc(closed?({RETENIDO:'Cerrado: se quedó en el colegio',RETIRO:'Cerrado: se retiró'}[cs.estado_caso]||cs.estado_caso):sent?'✓ Mensaje enviado':'En cola de envío')}</span>`;
  else action=`<div style="display:grid;gap:8px;margin-top:12px"><select id="ch"><option value="email">Correo</option><option value="whatsapp">WhatsApp</option></select><input id="rc" placeholder="correo@dominio.com o +593…"><button class="btn" id="ap">Aprobar envío</button></div>`;
  const caso=can('casos')?`<h3 style="margin-top:22px">Intervención y mensaje a la familia</h3><p class="mini2" style="margin:0 0 6px">Mensaje para la familia${cs?.agent?' (borrador de la IA, puedes editarlo)':''}</p>${editable?`<textarea class="dm" id="dm" maxlength="3000">${esc(cs.agent.mensaje_representante)}</textarea><div style="margin:8px 0 4px"><button class="btn sec" id="sv" style="padding:9px 18px;font-size:13px">Guardar cambios</button></div>`:`<div class="draft">${cs?.agent?esc(cs.agent.mensaje_representante):'Se genera al crear la intervención.'}</div>`}${cs?.agent?`<div class="accint"><b>Para el equipo del colegio</b><p>${esc(cs.agent.accion_interna_colegio)}</p></div>`:''}${action}<p class="note">Borrador generado por IA (Nova Lite en n8n). Solo se envía tras aprobación humana.</p>`:'';
- $('#drawer').innerHTML=`<button class="close" onclick="$('#drawer').classList.remove('open')">×</button>
+ $('#drawer').innerHTML=`<button type="button" class="close" aria-label="Cerrar">×</button>
  ${chip(x.semaforo,x.semaforo_etiqueta)}<div class="bigrisk">${Math.round(x.probabilidad*100)}<small>%</small></div><p class="mini2" style="margin:0">riesgo de este estudiante · el promedio del colegio es ${r0p(x.probabilidad_base_cohorte)}</p>
  <h2>${esc(x.nombre)}</h2><p class="sub" style="margin:0">${esc(x.curso)} ${esc(x.paralelo)} · ${esc(x.id)}</p>
  <div class="dl" style="margin-top:16px">${ent.map(r=>`<div><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join('')}</div>
@@ -2749,7 +2699,8 @@ async function fichaReal(id){
  <p class="note" style="margin-top:4px">En rojo, lo que lo pone peor que el promedio de su colegio; en verde, lo que lo pone mejor. ${esc(x.como_leerlo)}</p>
  <h3 style="margin-top:22px">¿Qué pasaría si hacemos esto?</h3><div class="wi" id="acts">${acts.map(a=>`<button data-k="${esc(a.clave)}" title="${esc(a.supuesto)}">${esc(a.nombre)}<b>${esc(a.responsable)}</b></button>`).join('')}</div>
  <div class="res" id="res"><span class="mini2">Elige una o varias acciones.</span></div><p class="note" id="supu" style="margin-top:4px"></p>${caso}`;
- $('#drawer').classList.add('open');$('#drawer').insertAdjacentHTML('beforeend','<div id="calSlot"></div><div id="segSlot"></div>');segInit(id,$('#segSlot'));if(segCan())asistenciaDias(id).then(d=>{const el=$('#calSlot');if(el)el.innerHTML='<h3 style="margin-top:22px">Calendario de asistencia</h3>'+calendarioAsistencia(d)}).catch(()=>{});
+ $('#drawer .close').onclick=closeDrawer;
+ openDrawer();$('#drawer').insertAdjacentHTML('beforeend','<div id="calSlot"></div><div id="segSlot"></div>');segInit(id,$('#segSlot'));if(segCan())asistenciaDias(id).then(d=>{const el=$('#calSlot');if(el)el.innerHTML='<h3 style="margin-top:22px">Calendario de asistencia</h3>'+calendarioAsistencia(d)}).catch(()=>{});
  const chosen=new Set(),run=guard(async()=>{if(!chosen.size){$('#res').innerHTML='<span class="mini2">Elige una o varias acciones.</span>';$('#supu').textContent='';return}
   const s=await api('POST','/api/v1/models/simulate/'+encodeURIComponent(id),{acciones:[...chosen]});
   $('#res').innerHTML=`<s>${r0p(s.antes.probabilidad)}</s><b>${r0p(s.despues.probabilidad)}</b><span class="mini2">${chip(s.antes.semaforo)} → ${chip(s.despues.semaforo)} · bajaría ${Math.round(s.reduccion_relativa*100)} %</span>`;
@@ -2758,8 +2709,8 @@ async function fichaReal(id){
  const on=(i,fn)=>{const e=$(i);if(e)e.onclick=guard(fn)};
  on('#mk',async()=>{await createCase(id);await fichaReal(id)});on('#rf',()=>fichaReal(id));
  on('#sv',async()=>{await saveDraft(id,$('#dm').value.trim());toast('Mensaje guardado');await fichaReal(id)});
- on('#ap',async()=>{const rc=$('#rc')?.value.trim();if(!rc)throw new Error('Escribe el destinatario');const dm=$('#dm');if(dm&&dm.value.trim()!==cs.agent.mensaje_representante)await saveDraft(id,dm.value.trim());
-  const res=await approve(id,$('#ch')?.value||'email',rc);toast('En cola ('+res.environment+')');await fichaReal(id)})}
+ on('#ap',async()=>{const rc=$('#rc')?.value.trim()||(live()?'':'demo@colegio.ec');if(live()&&!rc)throw new Error('Escribe el destinatario');const dm=$('#dm');if(dm&&dm.value.trim()!==cs.agent.mensaje_representante)await saveDraft(id,dm.value.trim());
+  const res=await approve(id,$('#ch')?.value||'email',rc);toast(live()&&res?.environment?'En cola ('+res.environment+')':'Aprobado (demo)');await fichaReal(id)})}
 
 let TERR_PROV='Pichincha';
 async function territorio(){
@@ -2844,7 +2795,7 @@ async function servicios(){
   const m=$('#hubMotor');if(m)m.innerHTML=motor()};
  $('#app').innerHTML=`<span class="badge">${live()?esc(ROLE_NAME[ROLE]||ROLE):'Demostración'}</span><h1>Todo lo que ofrece <em>E-Pakty</em>, por servicio.</h1>
   <p class="sub">Cada servicio muestra de dónde saca sus datos y si su conexión está lista.${live()?'':' Estás en la demostración, con datos sintéticos.'}</p>
-  ${op?`<div class="hub-top"><div><b>Motor E-Pakti · TabM mini‑FiLM v2.4</b><small id="hubDet">Comprobando la conexión…</small></div><div class="hs"><button class="hub-st" id="hubMotor" aria-expanded="false" title="Ver el detalle de la conexión"></button><button class="btn sec" id="hubTest">Volver a comprobar</button></div></div><div id="hubMas" hidden></div>`:''}
+  ${op?`<div class="hub-top"><div><b>Motor E-Pakty · TabM mini‑FiLM v2.4</b><small id="hubDet">Comprobando la conexión…</small></div><div class="hs"><button class="hub-st" id="hubMotor" aria-expanded="false" title="Ver el detalle de la conexión"></button><button class="btn sec" id="hubTest">Volver a comprobar</button></div></div><div id="hubMas" hidden></div>`:''}
   <div class="hub" id="hubCards"></div>`;
  draw();
  if(op){const run=guard(async()=>{const b=$('#hubTest');b.disabled=true;b.textContent='Probando…';try{await runEngineCheck();const pr=ENG.rutas.filter(r=>r.estado!=='no_probado'),ok=pr.filter(r=>r.estado==='ok').length;
@@ -2868,7 +2819,7 @@ async function engCardInit(){
 function engineTable(){
  if(!ENG)return '<p class="mini2">Pulsa «Probar conexiones».</p>';
  const por={};ENG.rutas.forEach(r=>(por[r.servicio]=por[r.servicio]||[]).push(r));
- return `<table class="tt eng"><tr><th>Servicio</th><th>Ruta del motor</th><th>Estado</th><th>Tiempo</th></tr>${Object.entries(por).map(([id,rs])=>rs.map((r,i)=>{const [c,t]=ENG_ST[r.estado]||['AMARILLO',r.estado];return `<tr><td>${i?'':`<b>${esc((SERVICIOS.find(x=>x.id===id)||{}).n||id)}</b>`}</td><td><code>${r.ep}</code> ${r.metodo} ${esc(r.ruta)}<small>${esc(r.detalle||'')}</small></td><td>${sem(c,t)}</td><td class="ms">${r.ms!=null?r.ms+' ms':'—'}</td></tr>`}).join('')).join('')}</table>`}
+ return `<table class="tt eng"><tr><th>Servicio</th><th>Ruta del motor</th><th>Estado</th><th>Tiempo</th></tr>${Object.entries(por).map(([id,rs])=>rs.map((r,i)=>{const [c,t]=ENG_ST[r.estado]||['AMARILLO',r.estado];return `<tr><td>${i?'':`<b>${esc((SERVICIOS.find(x=>x.id===id)||{}).n||id)}</b>`}</td><td><code>${esc(r.ep)}</code> ${esc(r.metodo)} ${esc(r.ruta)}<small>${esc(r.detalle||'')}</small></td><td>${sem(c,t)}</td><td class="ms">${r.ms!=null?r.ms+' ms':'—'}</td></tr>`}).join('')).join('')}</table>`}
 function injectBand(v){
  const sv=SVC_OF[v];if(!sv||v==='servicios'||!live())return;
  $('#app').insertAdjacentHTML('afterbegin',`<div class="svband"><span class="n">${ico(sv.ic,18)}${esc(sv.n)}</span><span class="f">${esc(sv.fuente)}</span><span>${svcChip(sv)}</span><a data-hub>← Servicios</a></div>`);
@@ -2880,7 +2831,7 @@ function injectBand(v){
 
 // ================= Etapas del seguimiento: Identificado → Docente avisado → Reunión con la familia → Cerrado =================
 const ETAPAS=[['IDENTIFICADO','Identificado','Alerta detectada'],['DOCENTE_AVISADO','Docente avisado','Aviso por correo'],['REUNION_FAMILIA','Reunión con la familia','El docente habló con los padres'],['CERRADO','Cerrado','Seguimiento terminado']];
-const mockEt=JSON.parse(localStorage.getItem('mockEt')||'{}');const saveEt=()=>localStorage.setItem('mockEt',JSON.stringify(mockEt));
+const mockEt=safeJSON(localStorage,'mockEt',{});const saveEt=()=>safeSet(localStorage,'mockEt',JSON.stringify(mockEt));
 const demoFecha=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return new Date(Date.now()-((h%28)+1)*86400000).toISOString()};
 const fmtF=v=>{const d=new Date(v);return isNaN(d)?'—':d.toLocaleDateString('es',{day:'2-digit',month:'short',year:'numeric'})};
 const haceDias=v=>{const n=Math.floor((Date.now()-new Date(v))/86400000);return n<=0?'hoy':n===1?'hace 1 día':'hace '+n+' días'};
@@ -2896,7 +2847,7 @@ async function setEtapa(id,etapa,doc){
 const SEG_ROLES=['admin','rectoria','dece','tutor','inspeccion'];
 const SEG_TIPOS={NOTA:'Nota',LLAMADA:'Llamada',REUNION:'Reunión',TUTORIA:'Tutoría',ACOMPANAMIENTO:'Acompañamiento'};
 const SEG_SIS={CASO_ABIERTO:'Caso abierto',BORRADOR:'Borrador de la IA',MENSAJE_ENVIADO:'Mensaje enviado',ESTADO:'Estado del caso',INTERVENCION:'Intervención registrada',ALERTA:'Alerta'};
-const mockSeg=JSON.parse(localStorage.getItem('mockSeg')||'{}');const saveSeg=()=>localStorage.setItem('mockSeg',JSON.stringify(mockSeg));
+const mockSeg=safeJSON(localStorage,'mockSeg',{});const saveSeg=()=>safeSet(localStorage,'mockSeg',JSON.stringify(mockSeg));
 const segCan=()=>SEG_ROLES.includes(ROLE);
 async function getSeg(id){
  if(!live())return [...(mockSeg[id]||[])].sort((a,b)=>new Date(b.cuando)-new Date(a.cuando));
@@ -2973,9 +2924,9 @@ async function seguimiento(){
 const EV_ROLES=['admin','rectoria','dece','tutor'];
 const EV_ST={PROCESANDO:['AMARILLO','Leyendo…'],POR_REVISAR:['NARANJA','Por revisar'],CONFIRMADA:['VERDE','Confirmada'],ERROR:['ROJO','No se pudo leer']};
 const pcColor=p=>p==null?'#C7C7CC':p<50?'#B9384A':p<70?'#E07B39':p<85?'#E9C25B':'#34C759';
-const mockEv=JSON.parse(localStorage.getItem('mockEv')||'null')||{id:'demo',evaluacion:{id:'demo',titulo:'Prueba de fracciones (ejemplo sintético)',materia:'Matemática',curso:'8vo EGB',paralelo:'A',estado:'POR_REVISAR',origen:'CSV',n_hojas:28,created_at:new Date().toISOString()},
+const mockEv=safeJSON(localStorage,'mockEv',null)||{id:'demo',evaluacion:{id:'demo',titulo:'Prueba de fracciones (ejemplo sintético)',materia:'Matemática',curso:'8vo EGB',paralelo:'A',estado:'POR_REVISAR',origen:'CSV',n_hojas:28,created_at:new Date().toISOString()},
  preguntas:[[1,'Suma de fracciones',92],[2,'Suma de fracciones',88],[3,'Fracciones equivalentes',41],[4,'Fracciones equivalentes',36],[5,'Simplificar',74],[6,'Simplificar',69],[7,'Fracción de un número',52],[8,'Fracción de un número',48],[9,'Problemas con fracciones',33],[10,'Problemas con fracciones',29]].map(([n,t,p])=>({numero:n,tema:t,total:28,aciertos:Math.round(28*p/100),pct:Math.round(1000*Math.round(28*p/100)/28)/10}))};
-const saveMockEv=()=>localStorage.setItem('mockEv',JSON.stringify(mockEv));
+const saveMockEv=()=>safeSet(localStorage,'mockEv',JSON.stringify(mockEv));
 function temasDe(pr){const m={};pr.forEach(p=>{if(!p.total)return;const k=p.tema||'Sin tema asignado',t=m[k]=m[k]||{tema:k,total:0,aciertos:0,preguntas:[]};t.total+=p.total;t.aciertos+=p.aciertos;t.preguntas.push(p.numero)});return Object.values(m).map(t=>({...t,pct:Math.round(1000*t.aciertos/t.total)/10})).sort((a,b)=>a.pct-b.pct)}
 async function reducirFoto(file,max=1600){const bmp=await createImageBitmap(file),k=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
  return new Promise(res=>c.toBlob(b=>res(new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'})),'image/jpeg',.85))}
@@ -3029,7 +2980,7 @@ async function aula(){
 
   <h3 class="paso"><span>2</span>¿Qué les pasa?</h3>
   <p class="q">Motivo principal de los estudiantes de mi aula.</p>
-  <div class="ic-motivos">${Object.entries(motivos).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const [cls,col]=TAG[k]||['tp-ot','#4A4358'];const pct=Math.round(n/totMot*100);return `<div class="mv"><div class="mv-h"><span class="tagp ${cls}">${k}</span><b>${n}</b><small>de ${totMot} · ${pct} %</small></div><div class="mv-bar"><i style="width:${pct}%;background:${col}"></i></div></div>`}).join('')}</div>
+  <div class="ic-motivos">${Object.entries(motivos).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const [cls,col]=TAG[k]||['tp-ot','#4A4358'];const pct=Math.round(n/totMot*100);return `<div class="mv"><div class="mv-h"><span class="tagp ${cls}">${esc(k)}</span><b>${n}</b><small>de ${totMot} · ${pct} %</small></div><div class="mv-bar"><i style="width:${pct}%;background:${col}"></i></div></div>`}).join('')}</div>
 
   <h3 class="paso"><span>3</span>A quién acompañar primero</h3>
   <p class="q">Los seis estudiantes con más riesgo de mi aula. Toca uno para abrir su ficha.</p>
@@ -3048,7 +2999,7 @@ async function aula(){
  $('#aulaSel')&&($('#aulaSel').onchange=guard(e=>{AULA_SEL=e.target.value;return show('aula')}))}
 async function evaluaciones(){
  if(!EV_ROLES.includes(ROLE)){$('#app').innerHTML='<h1>Evaluaciones</h1><div class="errbox">Tu rol no tiene acceso a esta pantalla.</div>';return}
- let sel=null,tab='fotos',poll=null;const tutor=ROLE==='tutor';
+ let sel=null,tab='fotos',poll=null,prevUrls=[];const tutor=ROLE==='tutor',evNav=NAV;
  const cargar=async()=>live()?(await api('GET','/api/v1/evaluaciones')).evaluaciones:[mockEv.evaluacion];
  $('#app').innerHTML=`<span class="badge">${esc(ROLE_NAME[ROLE]||ROLE)}</span><h1>Dónde hay más dificultad, <em>para reforzar</em>.</h1>
   <p class="sub">Sube las fotos de un examen ya calificado. Una IA lee cada pregunta, tú revisas, y E-Pakty te dice en qué temas reforzar. La foto original no se guarda.${live()?'':' Estás en la demostración: el ejemplo es sintético.'}</p>
@@ -3067,7 +3018,7 @@ async function evaluaciones(){
    :`<input id="evFile" type="file" accept=".csv,text/csv"><p class="hint">Columnas: <code>codigo_estudiante, pregunta, correcta</code> (1/0), o bien <code>puntaje, puntaje_max</code>. <a id="evTpl" style="cursor:pointer;text-decoration:underline">Descargar plantilla</a></p>`;
   document.querySelectorAll('.ev-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   $('#evTpl')?.addEventListener('click',()=>{const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(EV_CSV);a.download='plantilla_evaluacion.csv';a.click()});
-  $('#evFiles')?.addEventListener('change',e=>{const fs=[...e.target.files].slice(0,4);$('#evPrev').innerHTML=fs.map(f=>`<img alt="Foto ${esc(f.name)}" src="${URL.createObjectURL(f)}">`).join('')})};
+  $('#evFiles')?.addEventListener('change',e=>{prevUrls.forEach(u=>URL.revokeObjectURL(u));const fs=[...e.target.files].slice(0,4);prevUrls=fs.map(f=>URL.createObjectURL(f));$('#evPrev').innerHTML=fs.map((f,i)=>`<img alt="Foto ${esc(f.name)}" src="${prevUrls[i]}">`).join('')})};
  document.querySelectorAll('.ev-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;pintaIn()});pintaIn();
  const pintaLista=async()=>{let l=[];try{l=await cargar()}catch(e){if(e.message===STALE)throw e;$('#evLista').innerHTML=`<div class="errbox">${esc(e.message)}</div>`;return}
   $('#evLista').innerHTML=l.length?l.map(e=>{const [c,t]=EV_ST[e.estado]||['AMARILLO',e.estado];return `<div class="ev-item ${sel===e.id?'on':''}" data-ev="${esc(e.id)}" tabindex="0" role="button"><div><b>${esc(e.titulo)}</b><small>${esc(e.materia)} · ${esc(e.curso)} ${esc(e.paralelo)} · ${e.n_hojas||0} hojas</small></div>${sem(c,t)}</div>`}).join(''):'<p class="mini2">Aún no hay evaluaciones. Sube la primera con el formulario.</p>';
@@ -3075,7 +3026,7 @@ async function evaluaciones(){
  const getDet=async id=>live()?api('GET','/api/v1/evaluaciones/'+id):{evaluacion:mockEv.evaluacion,preguntas:mockEv.preguntas,temas:temasDe(mockEv.preguntas)};
  const abrir=async id=>{sel=id;clearTimeout(poll);let d;try{d=await getDet(id)}catch(e){if(e.message===STALE)throw e;$('#evDet').innerHTML=`<div class="card"><div class="errbox">${esc(e.message)}</div></div>`;return}
   const ev=d.evaluacion,[c,t]=EV_ST[ev.estado]||['AMARILLO',ev.estado],ro=ev.estado==='CONFIRMADA';
-  if(ev.estado==='PROCESANDO'){$('#evDet').innerHTML=`<div class="card ev-det"><h3>${esc(ev.titulo)}</h3><div class="ev-prog"><i></i>Leyendo las hojas con IA… suele tardar menos de un minuto.</div></div>`;poll=setTimeout(()=>{if(sel===id){abrir(id);pintaLista()}},3000);return}
+  if(ev.estado==='PROCESANDO'){$('#evDet').innerHTML=`<div class="card ev-det"><h3>${esc(ev.titulo)}</h3><div class="ev-prog"><i></i>Leyendo las hojas con IA… suele tardar menos de un minuto.</div></div>`;poll=setTimeout(()=>{if(sel===id&&evNav===NAV){abrir(id);pintaLista()}},3000);return}
   if(ev.estado==='ERROR'){$('#evDet').innerHTML=`<div class="card ev-det"><h3>${esc(ev.titulo)}</h3><div class="errbox"><b>No se pudo leer.</b> ${esc(ev.error||'')}<br>Prueba con fotos más nítidas o carga los resultados por CSV.</div></div>`;pintaLista();return}
   const pr=d.preguntas,temas=live()?d.temas:temasDe(pr),debiles=temas.filter(x=>x.pct<70&&x.tema!=='Sin tema asignado').slice(0,3);
   $('#evDet').innerHTML=`<div class="card ev-det"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(ev.titulo)}</h3><p class="mini2" style="margin:4px 0 0">${esc(ev.materia)} · ${esc(ev.curso)} ${esc(ev.paralelo)} · ${ev.n_hojas} hojas leídas</p></div>${sem(c,t)}</div>
@@ -3265,7 +3216,7 @@ async function usuarios(){
   PARALELOS=[...new Map((R.estudiantes||[]).map(e=>[`${e.curso}||${e.paralelo}`,{curso:e.curso,paralelo:e.paralelo}])).values()]
    .sort((x,y)=>`${x.curso} ${x.paralelo}`.localeCompare(`${y.curso} ${y.paralelo}`,'es',{numeric:true}))}catch(e){}
  $('#app').innerHTML=`<span class="badge">Usuarios</span><h1>Quién puede <em>entrar</em></h1>
- <p class="sub">Administración crea las cuentas del colegio. Cada persona entra con su usuario y su contraseña, y solo ve lo que su rol permite.</p>
+ <p class="sub">E-Pakty Admin crea las cuentas del colegio. Cada persona entra con su usuario y su contraseña, y solo ve lo que su rol permite.</p>
  <div class="grid2"><div class="card" style="grid-column:1/-1"><h3>Cuentas</h3><table class="tt"><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th></th></tr>
  ${L.map(u=>`<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.display_name||'')}${u.role==='tutor'?`<div class="mini2">${esc(u.course||'')} ${esc(u.parallel||'')}</div>`:''}</td><td>${esc(ROLE_NAME[u.role]||u.role)}</td><td>${u.active?sem('VERDE','Activo'):sem('ROJO','Desactivado')}${u.must_change_password?' <span class="mini2">cambiará su clave</span>':''}</td><td class="mini2">${u.last_login_at?date(u.last_login_at):'Nunca'}</td>
  <td style="white-space:nowrap"><button class="btn sec" data-reset="${esc(u.username)}" style="padding:6px 12px;font-size:12px">Restablecer clave</button> <button class="btn sec" data-toggle="${esc(u.username)}" data-active="${u.active}" style="padding:6px 12px;font-size:12px">${u.active?'Desactivar':'Activar'}</button>${u.username===ME?.usuario?'':` <button class="btn sec btn-del" data-del="${esc(u.username)}" style="padding:6px 12px;font-size:12px">Eliminar</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="mini2">Aún no hay cuentas creadas desde aquí.</td></tr>'}</table>
@@ -3341,7 +3292,7 @@ const SIDE=[['Inicio'],['grid','Servicios','servicios'],['home','Resumen','demo'
  ['Estudiantes'],['home','Mi aula','aula'],['bell','A quién acompañar','resultados'],['users','Semáforo pedagógico','estudiantes'],['grid','DECE e inclusión','dece'],['chat','Intervenciones','casos'],['users','Seguimiento','seguimiento'],['chart','Evaluaciones','evaluaciones'],['grid','Informe del curso','informecurso'],
  ['Colegio'],['bell','Resumen de Rectoría','resumen'],['chart','Colecturía','colecturia'],['chart','Docentes y horarios','vice'],['users','Admisiones','admisiones'],
  ['Modelos'],['chart','Modelos y negocio','@mod'],
- ['Administración'],['upload','Carga de datos','carga'],['grid','Integraciones','estado'],['users','Usuarios','usuarios'],['grid','Mi cuenta','cuenta']];
+ ['E-Pakty Admin'],['upload','Carga de datos','carga'],['grid','Integraciones','estado'],['users','Usuarios','usuarios'],['grid','Mi cuenta','cuenta']];
 const MOD_TABS=[['ceodash','CEO'],['mlops','MLOps'],['tenants','Colegios'],['datalake','Datos sin nombres'],['n8nobs','Avisos'],['modelos','Cómo se calcula'],['territorio','Zona del colegio'],['territorios','Comparar zonas']];
 const modFirst=()=>MOD_TABS.find(x=>can(x[0]))?.[0];
 // La vitrina general (Servicios y Resumen) es para administración; cada rol entra directo a su trabajo.
@@ -3362,7 +3313,7 @@ function buildSide(){
  // Redibujar el menú en cada clic lo devolvía arriba y los botones se movían bajo el dedo: solo se rehace si cambió.
  if(side.dataset.h!==html){const sc=side.parentElement?side.parentElement.scrollTop:0;side.innerHTML=html;side.dataset.h=html;if(side.parentElement)side.parentElement.scrollTop=sc}
  document.querySelectorAll('.side button[data-v]').forEach(b=>b.onclick=guard(()=>show(b.dataset.v)));$('#exitApp').onclick=exitApp;
- $('#roleBox').innerHTML=live()?(ME?.role==='admin'?`<select class="rolesel" id="vc" aria-label="Ver el portal como">${['',...VER_COMO_ROLES].map(r=>`<option value="${r}" ${r===VER_COMO?'selected':''}>${r?'Ver como: '+ROLE_NAME[r]:'Administración (tu vista)'}</option>`).join('')}</select>`:`<span class="chip2">${esc(ROLE_NAME[ROLE]||ROLE)}</span>`):`<select class="rolesel" id="rs" aria-label="Rol del demo">${DEMO_ROLES.map(r=>`<option value="${r}" ${r===ROLE?'selected':''}>Ver como: ${ROLE_NAME[r]}${r==='tutor'?' (8vo A)':''}</option>`).join('')}</select>`;
+ $('#roleBox').innerHTML=live()?(ME?.role==='admin'?`<select class="rolesel" id="vc" aria-label="Ver el portal como">${['',...VER_COMO_ROLES].map(r=>`<option value="${r}" ${r===VER_COMO?'selected':''}>${r?'Ver como: '+ROLE_NAME[r]:'E-Pakty Admin (tu vista)'}</option>`).join('')}</select>`:`<span class="chip2">${esc(ROLE_NAME[ROLE]||ROLE)}</span>`):`<select class="rolesel" id="rs" aria-label="Rol del demo">${DEMO_ROLES.map(r=>`<option value="${r}" ${r===ROLE?'selected':''}>Ver como: ${ROLE_NAME[r]}${r==='tutor'?' (8vo A)':''}</option>`).join('')}</select>`;
  $('#rs')&&($('#rs').onchange=e=>{ROLE=e.target.value;dSel=0;show('demo')});
  $('#vc')&&($('#vc').onchange=guard(e=>{VER_COMO=e.target.value;try{VER_COMO?sessionStorage.setItem('ver_como',VER_COMO):sessionStorage.removeItem('ver_como')}catch(_){}
   ROLE=VER_COMO||'admin';MEMO.clear();AULA_SEL='';dSel=0;return show(home())}))}
@@ -3386,14 +3337,19 @@ $('#bellBtn').onclick=guard(async e=>{e.stopPropagation();const p=$('#bellPop');
  p.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{bellCerrar();show(b.dataset.v)})});
 document.addEventListener('click',e=>{const p=$('#bellPop');if(p&&!p.hidden&&!p.contains(e.target))bellCerrar()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#bellPop').hidden){bellCerrar();$('#bellBtn').focus()}});
+function sideClose(){const s=$('#portalSide'),v=$('#sideVeil'),b=$('#sideToggle');if(s)s.classList.remove('open');if(v)v.classList.remove('on');if(b)b.setAttribute('aria-expanded','false')}
+$('#sideToggle')?.addEventListener('click',()=>{const s=$('#portalSide'),v=$('#sideVeil'),b=$('#sideToggle');if(!s)return;const open=!s.classList.contains('open');s.classList.toggle('open',open);v?.classList.toggle('on',open);b?.setAttribute('aria-expanded',String(open))});
+$('#sideVeil')?.addEventListener('click',sideClose);
+function syncOutBtn(){const b=$('#out');if(!b)return;b.textContent=live()?'Ir al portal':'Iniciar sesión'}
 async function show(v){
  const nav=++NAV;
- if(v!=='plataforma'&&!live()&&!conn.mock){conn.mock=true;sessionStorage.setItem('api_mock','1');await load()}
+ sideClose();
+ if(APP.includes(v)&&!live()&&!conn.mock){conn.mock=true;safeSet(sessionStorage,'api_mock','1');await load()}
  if(APP.includes(v)){if(!ME)await getMe();if(!live()&&LIVE_ONLY.includes(v))v='demo';if(stubHidden()&&(STUB.includes(v)||v==='demo'))v=home();if(!can(v))v=live()?home():'demo';buildSide()}
- const app=APP.includes(v);document.body.classList.toggle('appmode',app);
+ const app=APP.includes(v);document.body.classList.toggle('appmode',app);syncOutBtn();
  document.querySelectorAll('.nav button[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
  const enMod=MOD_TABS.some(x=>x[0]===v);document.querySelectorAll('.side button[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.mod?enMod:x.dataset.v===v));
- const swap=async()=>{if(nav!==NAV)return;(app?$('#shellmain'):$('#landinghost')).appendChild($('#app'));$('#drawer').classList.remove('open');window.scrollTo(0,0);if(app)$('#app').innerHTML=`<div class="vw-load" role="status">Cargando ${esc((SIDE.find(s=>s[2]===v)||[])[1]||'la pantalla')}…</div>`;
+ const swap=async()=>{if(nav!==NAV)return;(app?$('#shellmain'):$('#landinghost')).appendChild($('#app'));closeDrawer();window.scrollTo(0,0);if(app)$('#app').innerHTML=`<div class="vw-load" role="status">Cargando ${esc((SIDE.find(s=>s[2]===v)||[])[1]||'la pantalla')}…</div>`;
   try{await views[v]()}catch(e){
    if(e.message===STALE||nav!==NAV||!app)throw e;
    const msg=e.message==='Failed to fetch'?'No se pudo conectar con el servidor.':e.message;
@@ -3429,7 +3385,7 @@ let lgmPrev=null;
 function openLogin(){const m=document.getElementById('acceso');if(!m)return;document.body.appendChild(m);m.hidden=false;lgmPrev=document.activeElement;document.body.style.overflow='hidden';setTimeout(()=>$('#u')?.focus(),60);
  $('#lgmX').onclick=closeLogin;$('#lgmBg').onclick=closeLogin;$('#lgmContact').onclick=e=>{e.preventDefault();closeLogin();goTo('contacto')}}
 function closeLogin(){const m=document.getElementById('acceso');if(!m||m.hidden)return;m.hidden=true;document.body.style.overflow='';lgmPrev&&lgmPrev.focus&&lgmPrev.focus()}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLogin()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLogin();closeDrawer();sideClose()}});
 // Menú desplegable de Soluciones
 (()=>{const w=$('#mmw'),b=$('#mmb'),v=$('#mmv');let t;const set=o=>{w.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o));v.classList.toggle('on',o)};
  b.onclick=e=>{e.stopPropagation();set(!w.classList.contains('open'))};
@@ -3438,13 +3394,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLogin()});
 document.querySelectorAll('.mega [data-det],#foot [data-det]').forEach(a=>a.onclick=e=>{e.preventDefault();openDet(a.dataset.det)});
 // Aviso de cookies: la elección se guarda en este navegador
 (()=>{const ck=$('#ck'),K='epakty_cookies';let v=null;try{v=localStorage.getItem(K)}catch(e){}
- if(v)return;setTimeout(()=>ck.classList.add('on'),900);
- const save=x=>{try{localStorage.setItem(K,x)}catch(e){}ck.classList.remove('on');toast(x==='todas'?'Preferencias guardadas.':'Solo usaremos lo necesario.')};
+ if(v)return;setTimeout(()=>{ck.removeAttribute('inert');ck.classList.add('on')},900);
+ const save=x=>{try{localStorage.setItem(K,x)}catch(e){}ck.classList.remove('on');ck.setAttribute('inert','');toast(x==='todas'?'Preferencias guardadas.':'Solo usaremos lo necesario.')};
  $('#ckOk').onclick=()=>save('todas');$('#ckNo').onclick=()=>save('necesarias');$('#ckCfg').onclick=()=>ck.classList.toggle('cfg-on');$('#ckSave').onclick=()=>save($('#ckAn').checked?'todas':'necesarias')})();
 
-const exitApp=()=>{VER_COMO='';MEMO.clear();sessionStorage.clear();conn.token='';conn.mock=false;ME=null;ROLE='rectoria';show('plataforma')};
+const exitApp=()=>{VER_COMO='';MEMO.clear();try{sessionStorage.clear()}catch{}conn.token='';conn.mock=false;ME=null;ROLE='rectoria';syncOutBtn();show('plataforma')};
 $('#backSite').onclick=()=>show('plataforma');
-$('#out').onclick=()=>{if(document.body.classList.contains('appmode')){sessionStorage.clear();conn.token='';conn.mock=false;ME=null;ROLE='rectoria'}goTo('acceso')};   // goTo vuelve a la portada y luego abre la ventana
+$('#out').onclick=()=>{if(live()&&!document.body.classList.contains('appmode')){return show(home())}if(document.body.classList.contains('appmode')){try{sessionStorage.clear()}catch{}conn.token='';conn.mock=false;ME=null;ROLE='rectoria';syncOutBtn()}goTo('acceso')};   // con sesión activa vuelve directo al portal; si no, abre la ventana de acceso
 // La portada se vuelve a pintar: re-enganchar los enlaces del menú a la pestaña de servicios
 
 $('#footContact').innerHTML=[CONTACT.whatsapp&&['https://wa.me/'+encodeURIComponent(CONTACT.whatsapp),'WhatsApp'],CONTACT.email&&['mailto:'+CONTACT.email,CONTACT.email]].filter(Boolean).map(c=>`<a href="${esc(c[0])}" target="_blank" rel="noopener">${esc(c[1])}</a>`).join('');
