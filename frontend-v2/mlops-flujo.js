@@ -126,9 +126,15 @@ const valor=(mt,x)=>!x||num(x[mt.k])==null?'—':mt.k.startsWith('precision_')?`
 const cohorte=k=>{const c=MF_CAL[k];if(!c)return null;const n=c.reduce((s,r)=>s+r.n,0),p=c.reduce((s,r)=>s+r.casos,0);return{n,p}};
 const COLOR={VERDE:'#3fbf8f',AMARILLO:'#f5c84c',NARANJA:'#ff9f43',ROJO:'#ef5d6f'};
 
-let M={},SUITE={},SEL='ausentismo',RO=null,VERSION='';
+let M={},SUITE={},SEL='ausentismo',RO=null,VERSION='',VISTA='flujo',WORK=false;
 const actual=()=>MODELOS.find(x=>x.k===SEL);
 const dato=(t,v)=>`<div><dt>${esc(t)}</dt><dd class="${v===SD?'mf-sd':''}">${esc(v)}</dd></div>`;
+// Tamaño de cada columna de la red. Si el motor autenticado publica la topología real de este modelo
+// y versión (m.topologia_red[modelo].capas), se usa tal cual; si no, cada capa oculta se colapsa a un
+// solo nodo (representa el bloque funcional completo) y solo las entradas y la salida son reales.
+function tamCapas(m){const topo=m.topologia_red&&m.topologia_red[m.k];
+ if(topo&&Array.isArray(topo.capas)&&topo.capas.length===CAPAS_RED.length)return topo.capas;
+ const n=MF_VARS[m.k]?MF_VARS[m.k].length:6;return [n,1,1,1,1]}
 
 // ---------- Columnas ----------
 function colFuentes(){const V=MF_VARS[SEL]||[];
@@ -182,83 +188,123 @@ function cuerpo(){const m=actual(),co=cohorte(m.k);
   <div class="no"><b>Datos institucionales · pendiente</b><p>Faltan notas fechadas, retiros reales y validación prospectiva antes de usarlo con estudiantes reales.</p></div></div>`}
 
 // ---------- Paneles (diálogo nativo: Esc, foco y teclado) ----------
-function abrir(titulo,html){const d=document.getElementById('mfDlg');if(!d)return;
+function abrir(titulo,html,ancho){const d=document.getElementById('mfDlg');if(!d)return;
+ d.classList.toggle('mf-work-dlg',!!ancho);
  d.innerHTML=`<div class="mf-dlg-h"><h3>${titulo}</h3><button type="button" data-x aria-label="Cerrar">✕</button></div><div class="mf-dlg-b">${html}</div>`;
  if(!d.open)d.showModal();d.querySelector('.mf-dlg-b').scrollTop=0}
 
-// Ficha de una variable (se reutiliza tanto para "ver fuente" como para pulsar una entrada del dibujo).
+// Ficha de una variable (se reutiliza para "ver fuente", el panel de entradas y el nodo del grafo).
+// Campos siempre visibles: nombre, ID técnico, fuente, qué mide, unidad, transformación y efecto marginal.
+// El resto (nivel de agregación, correlación, VIF) queda bajo «Ver detalle».
 function fichaVariable(v){const V=MF_VARS[SEL]||[],max=Math.max(...V.map(x=>x.ime),1);
  return `<article class="mf-var"><h5>${esc(NOMBRE[v.id]||v.id)} <code>${v.id}</code></h5><div class="mf-ime"><i style="width:${v.ime/max*100}%"></i><b>+${dec(v.ime,2)} pp</b></div><p class="mf-desc">${esc(v.d)}</p>
-  <dl>${dato('Fuente',fuentesDe(v.id).map(s=>FUENTES.find(x=>x.k===s).n).join(' + '))}${dato('Nivel de agregación',nivelDe(v.id))}${dato('Unidad',unidadDe(v.id))}${dato('Transformación',transDe(v.id))}
-  ${dato('Correlación r',dec(v.r,3)+(v.p<0.001?' (p < 0,001)':' (p = '+dec(v.p,3)+')'))}${dato('VIF',dec(v.vif,2)+(v.vif<=5.5?' · cumple ≤ 5,50':' · supera 5,50'))}</dl></article>`}
+  <dl>${dato('Fuente',fuentesDe(v.id).map(s=>FUENTES.find(x=>x.k===s).n).join(' + '))}${dato('Unidad',unidadDe(v.id))}${dato('Transformación',transDe(v.id))}
+  ${dato('Cambio estimado del riesgo al aumentar esta variable una desviación estándar','+'+dec(v.ime,2)+' pp')}</dl>
+  <details><summary>Ver detalle</summary><dl>${dato('Nivel de agregación',nivelDe(v.id))}
+  ${dato('Correlación r',dec(v.r,3)+(v.p<0.001?' (p < 0,001)':' (p = '+dec(v.p,3)+')'))}${dato('VIF',dec(v.vif,2)+(v.vif<=5.5?' · cumple ≤ 5,50':' · supera 5,50'))}</dl></details></article>`}
 
-function verFuente(k){const f=FUENTES.find(x=>x.k===k),m=actual(),V=MF_VARS[SEL];
- if(!V)return abrir(f.n,`<p class="mf-sd">Sin dato documentado: el motor no publica las variables de «${esc(m.nombre)}».</p><p>Campo que debe publicar el motor: <code>variables[modelo=${m.motor}]</code>.</p>`);
+function verFuente(k,mostrar=abrir){const f=FUENTES.find(x=>x.k===k),m=actual(),V=MF_VARS[SEL];
+ if(!V)return mostrar(f.n,`<p class="mf-sd">Sin dato documentado: el motor no publica las variables de «${esc(m.nombre)}».</p><details><summary>Ver detalle</summary><p>Campo que debe publicar el motor: <code>variables[modelo=${m.motor}]</code>.</p></details>`);
  const L=V.filter(v=>fuentesDe(v.id).includes(k)).sort((a,b)=>b.ime-a.ime);
- if(!L.length)return abrir(f.n,`<p>Este modelo no usa variables de esta fuente.</p>${k==='amie'?'<p class="mf-nota">Ninguna de las 36 variables auditadas viene directamente de AMIE. AMIE aparece en la validación nacional, que es un experimento aparte.</p>':''}`);
- abrir(`${f.n} · ${esc(m.corto)}`,`<p class="mf-nota">Efecto marginal: cuántos puntos porcentuales sube el riesgo estimado cuando la variable sube una desviación estándar. No es causalidad ni un peso del modelo.</p>
- ${L.map(fichaVariable).join('')}
+ if(!L.length)return mostrar(f.n,`<p>Este modelo no usa variables de esta fuente.</p>${k==='amie'?'<p class="mf-nota">Ninguna de las 36 variables auditadas viene directamente de AMIE. AMIE aparece en la validación nacional, que es un experimento aparte.</p>':''}`);
+ mostrar(`${f.n} · ${esc(m.corto)}`,`${L.map(fichaVariable).join('')}
  <p class="mf-foot">Fuente: auditoría de variables del motor v2.4 (25‑nov‑2026), cohorte sintética.</p>`)}
 
-// Nombre legible de un nodo, para su aria-label: la entrada real si está documentada, o "capa · neurona N".
-function etiquetaExtremo(key,idx){if(key==='in'){const v=(MF_VARS[SEL]||[])[idx];return v?(NOMBRE[v.id]||v.id):`Entrada ${idx+1} (sin dato documentado)`}
- const b=BLOQUES.find(x=>x.k===key);return `${b?b.n:key} · neurona ${idx+1}`}
+// Nombre legible de un extremo, para su aria-label y sus fichas: la entrada real si está documentada,
+// el bloque completo cuando esa capa se colapsa a un solo nodo (hoy, salvo que el motor publique más),
+// o "capa · neurona N" cuando el motor sí publica varias neuronas reales para esa capa.
+function etiquetaExtremo(key,idx,tam){if(key==='in'){const v=(MF_VARS[SEL]||[])[idx];return v?(NOMBRE[v.id]||v.id):`Entrada ${idx+1} (sin dato documentado)`}
+ const b=BLOQUES.find(x=>x.k===key);return tam>1?`${b?b.n:key} · neurona ${idx+1}`:(b?b.n:key)}
 
-// Dibuja la red con cada entrada, nodo y conexión como elemento interactivo (data-nd / data-cx), accesible
-// por ratón, toque y teclado. Las posiciones y el número de neuronas internas son ilustrativos; las 'in'
-// entradas y la 'out' (una sola) sí corresponden a datos reales del modelo seleccionado.
-function red(){const m=actual(),V=MF_VARS[m.k],n=V?V.length:6,tam=[n,6,6,6,1],W=640,H=270,col=['#a898ff','#5fd8c3','#f5c84c','#ef7fb0','#6fb7ff'];
+// Busca el elemento del dibujo para un extremo "clave|índice": puede ser una entrada/neurona real (data-nd)
+// o, cuando esa capa se colapsa a un solo nodo, el bloque entero (data-blk).
+function elementoExtremo(h,ext){const[key]=ext.split('|');return h.querySelector(`[data-nd="${ext}"]`)||h.querySelector(`[data-blk="${key}"]`)}
+
+// Dibuja la red con cada entrada, bloque (o neurona real) y conexión como elemento interactivo
+// (data-nd / data-blk / data-cx), accesible por ratón, toque y teclado. Las entradas y la salida
+// siempre corresponden a datos reales; las capas intermedias se colapsan a un nodo por bloque mientras
+// el motor no publique su topología real (tamCapas usa esa topología en cuanto esté disponible).
+function red(){const m=actual(),topo=m.topologia_red&&m.topologia_red[m.k],tam=tamCapas(m),W=640,H=270,col=['#a898ff','#5fd8c3','#f5c84c','#ef7fb0','#6fb7ff'];
  const pos=tam.map((c,i)=>Array.from({length:c},(_,j)=>[46+i*(W-92)/(tam.length-1),H/2+(j-(c-1)/2)*Math.min(32,(H-34)/c)]));
  let conex='',nodos='',k=0;
  for(let i=0;i<pos.length-1;i++)for(let ai=0;ai<pos[i].length;ai++)for(let bi=0;bi<pos[i+1].length;bi++){k++;
-  const a=pos[i][ai],b=pos[i+1][bi],viva=k%5===0,cxId=`${CAPAS_RED[i]}|${ai}>${CAPAS_RED[i+1]}|${bi}`;
-  conex+=`<g class="mf-cx" tabindex="0" role="button" data-cx="${cxId}" aria-label="Conexión de ${esc(etiquetaExtremo(CAPAS_RED[i],ai))} a ${esc(etiquetaExtremo(CAPAS_RED[i+1],bi))}">
+  const a=pos[i][ai],b=pos[i+1][bi],cxId=`${CAPAS_RED[i]}|${ai}>${CAPAS_RED[i+1]}|${bi}`,peso=topo&&topo.pesos&&topo.pesos[cxId],viva=peso!=null||k%5===0;
+  conex+=`<g class="mf-cx" tabindex="0" role="button" data-cx="${cxId}" aria-label="Conexión de ${esc(etiquetaExtremo(CAPAS_RED[i],ai,tam[i]))} a ${esc(etiquetaExtremo(CAPAS_RED[i+1],bi,tam[i+1]))}">
    <line class="mf-hit" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>
    <line class="mf-syn${viva?' live':''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col[k%col.length]}" style="animation-delay:${-(k%17)/6}s"/></g>`}
- pos.forEach((capa,i)=>capa.forEach((p,j)=>{
-  nodos+=`<g class="mf-nd" data-nd="${CAPAS_RED[i]}|${j}" tabindex="0" role="button" aria-label="${esc(etiquetaExtremo(CAPAS_RED[i],j))}">
-   <circle class="mf-hit" cx="${p[0]}" cy="${p[1]}" r="14"/>
-   <circle cx="${p[0]}" cy="${p[1]}" r="${i===pos.length-1?11:7}" class="mf-neu" style="animation-delay:${i*0.25}s"/></g>`}));
- return `<svg viewBox="0 0 ${W} ${H}" class="mf-net" role="group" aria-label="Diagrama interactivo de ${n} entradas y una salida. Toca una entrada, un nodo o una conexión para ver su ficha.">${conex}${nodos}</svg>`}
+ pos.forEach((capa,i)=>capa.forEach((p,j)=>{const key=CAPAS_RED[i],esBloque=key!=='in'&&tam[i]===1,attr=esBloque?`data-blk="${key}"`:`data-nd="${key}|${j}"`;
+  nodos+=`<g class="mf-nd${esBloque?' mf-nd-blk':''}" ${attr} tabindex="0" role="button" aria-label="${esc(etiquetaExtremo(key,j,tam[i]))}">
+   <circle class="mf-hit" cx="${p[0]}" cy="${p[1]}" r="${esBloque?20:14}"/>
+   <circle cx="${p[0]}" cy="${p[1]}" r="${esBloque?15:(i===pos.length-1?11:7)}" class="mf-neu" style="animation-delay:${i*0.25}s"/></g>`}));
+ return `<svg viewBox="0 0 ${W} ${H}" class="mf-net" role="group" aria-label="Grafo interactivo de ${tam[0]} entradas y una salida. Toca una entrada, un bloque o una conexión para ver su ficha.">${conex}${nodos}</svg>`}
 
-// Quita el resaltado anterior del dibujo (nodo, conexión o columna) antes de marcar uno nuevo.
+// Quita el resaltado anterior del dibujo (nodo, bloque, conexión o columna) antes de marcar uno nuevo.
 function limpiarResaltado(){document.querySelectorAll('#mfDlg .mf-netw .on,#mfDlg .mf-netw .on-edge,#mfDlg .mf-netw .on-col').forEach(x=>x.classList.remove('on','on-edge','on-col'))}
 function resaltarNodo(key,idx){limpiarResaltado();const h=document.querySelector('#mfDlg .mf-netw');if(!h)return;
  h.querySelector(`[data-nd="${key}|${idx}"]`)?.classList.add('on');
  h.querySelectorAll(`[data-cx^="${key}|${idx}>"],[data-cx$=">${key}|${idx}"]`).forEach(x=>x.classList.add('on-edge'))}
 function resaltarConexion(cx){limpiarResaltado();const h=document.querySelector('#mfDlg .mf-netw');if(!h)return;
  h.querySelector(`[data-cx="${cx}"]`)?.classList.add('on');
- const[o,d]=cx.split('>');h.querySelector(`[data-nd="${o}"]`)?.classList.add('on-edge');h.querySelector(`[data-nd="${d}"]`)?.classList.add('on-edge')}
+ const[o,d]=cx.split('>');elementoExtremo(h,o)?.classList.add('on-edge');elementoExtremo(h,d)?.classList.add('on-edge')}
 function resaltarColumna(key){limpiarResaltado();const h=document.querySelector('#mfDlg .mf-netw');if(!h)return;
- h.querySelectorAll(`[data-nd^="${key}|"]`).forEach(x=>x.classList.add('on-col'))}
+ h.querySelectorAll(`[data-nd^="${key}|"],[data-blk="${key}"]`).forEach(x=>x.classList.add('on-col'))}
 
-// Ficha de un nodo: la entrada real (variable auditada) si es la primera columna; «pendiente» en las demás,
-// porque el motor no publica neuronas, funciones de activación por nodo ni sesgos individuales todavía.
+// Ficha de un nodo: la entrada real (variable auditada) si es la primera columna. Si la capa es una
+// neurona real publicada por el motor (hoy no ocurre: tamCapas la colapsaría a bloque), se documentan
+// sus campos cuando el motor los exponga; si no, quedan en SD. Siempre dentro del inspector, sin cerrar el panel.
 function verNodo(key,idx){const m=actual();
  if(key==='in'){const v=(MF_VARS[SEL]||[])[idx];
-  if(!v)return abrir('Entrada',`<p class="mf-sd">Sin dato documentado: el motor no publica esta variable para «${esc(m.nombre)}».</p>`);
-  return abrir(`${esc(NOMBRE[v.id]||v.id)} · ${esc(m.corto)}`,`<p class="mf-nota">Efecto marginal: cuántos puntos porcentuales sube el riesgo estimado cuando la variable sube una desviación estándar. No es causalidad ni un peso del modelo.</p>${fichaVariable(v)}<p class="mf-foot">Fuente: auditoría de variables del motor v2.4 (25‑nov‑2026), cohorte sintética.</p>`)}
- const b=BLOQUES.find(x=>x.k===key),f=b?b.ficha(m):null,esSalida=key==='out';
- abrir(`${esc(b?b.n:key)} · nodo ${idx+1}`,`<p class="mf-tag">${esSalida?'Nodo de salida':'Nodo interno'} · Vista conceptual</p>
- <dl>${dato('ID del nodo',`${key}-${idx+1}`)}${dato('Capa',b?b.n:key)}${dato('Función',esSalida?(f?.opera||SD):SD)}${dato('Entradas',SD)}${dato('Salidas',SD)}${dato('Sesgo',SD)}${dato('Conexiones publicadas por el motor',SD)}</dl>
- <p class="mf-foot">Pendiente de Wilo: la topología real (capas, nodos y conexiones) y los pesos/sesgos de ${esc(m.motor)}${VERSION?' '+esc(VERSION):''}, si se autoriza compartirlos.</p>`)}
+  if(!v)return insp('Entrada',`<p class="mf-sd">Sin dato documentado: el motor no publica esta variable para «${esc(m.nombre)}».</p>`);
+  return insp(`${esc(NOMBRE[v.id]||v.id)} · ${esc(m.corto)}`,fichaVariable(v))}
+ const b=BLOQUES.find(x=>x.k===key),topo=m.topologia_red&&m.topologia_red[m.k],neurona=topo&&topo.neuronas&&topo.neuronas[`${key}|${idx}`];
+ insp(`${esc(b?b.n:key)} · neurona ${idx+1}`,`<dl>${dato('ID del nodo',`${key}-${idx+1}`)}${dato('Capa',b?b.n:key)}${dato('Función',neurona?.funcion||SD)}${dato('Entradas',neurona?.entradas??SD)}${dato('Salidas',neurona?.salidas??SD)}${dato('Sesgo',neurona?.sesgo??SD)}</dl>
+ <details><summary>Ver detalle</summary><p class="mf-foot">Pendiente de Wilo: los campos de esta neurona que el motor aún no publica para ${esc(m.motor)}${VERSION?' '+esc(VERSION):''}, si se autoriza compartirlos.</p></details>`)}
 
-// Ficha de una conexión: peso, efecto marginal y SHAP son medidas distintas y se etiquetan por separado.
+// Ficha de una conexión: origen, destino y peso publicado cuando esté disponible para la versión activa.
 function verConexion(cxId){const[o,d]=cxId.split('>'),[ok,oiS]=o.split('|'),[dk,diS]=d.split('|'),oi=+oiS,di=+diS;
- const m=actual(),origenVar=ok==='in'?(MF_VARS[SEL]||[])[oi]:null;
- abrir('Conexión',`<p class="mf-tag">Vista conceptual</p>
- <dl>${dato('Origen',etiquetaExtremo(ok,oi))}${dato('Destino',etiquetaExtremo(dk,di))}
- ${dato('Peso aprendido de esta conexión',SD)}
- ${dato('Efecto marginal de la variable de origen (no es el peso de esta conexión)',origenVar?'+'+dec(origenVar.ime,2)+' pp':'No aplica: el origen no es una variable de entrada')}
- ${dato('Valores de SHAP','No se publican por conexión: el motor los expone por caso individual, no por arista de la red.')}</dl>
- <p class="mf-foot">Pendiente de Wilo: el peso aprendido de esta conexión para ${esc(m.motor)}${VERSION?' '+esc(VERSION):''}, si se autoriza compartirlo.</p>`)}
+ const m=actual(),topo=m.topologia_red&&m.topologia_red[m.k],peso=topo&&topo.pesos&&topo.pesos[cxId],tam=tamCapas(m),
+ oTam=tam[CAPAS_RED.indexOf(ok)],dTam=tam[CAPAS_RED.indexOf(dk)],origenVar=ok==='in'?(MF_VARS[SEL]||[])[oi]:null;
+ insp('Conexión',`<dl>${dato('Origen',etiquetaExtremo(ok,oi,oTam))}${dato('Destino',etiquetaExtremo(dk,di,dTam))}
+ ${dato('Peso de la conexión',peso!=null?dec(peso,4):SD)}
+ ${origenVar?dato('Cambio estimado del riesgo al aumentar esta variable una desviación estándar','+'+dec(origenVar.ime,2)+' pp'):''}</dl>
+ <details><summary>Ver detalle</summary><p class="mf-foot">${peso!=null?`Peso publicado por el motor para ${esc(m.motor)}${VERSION?' '+esc(VERSION):''}.`:`Pendiente de Wilo: el peso de esta conexión para ${esc(m.motor)}${VERSION?' '+esc(VERSION):''}, si se autoriza compartirlo.`}</p></details>`)}
 
-function verNucleo(){const m=actual();
- abrir(`PAKTY por dentro · ${esc(m.corto)}`,`<p class="mf-tag">Vista conceptual</p><p class="mf-nota">Las entradas (${MF_VARS[m.k]?MF_VARS[m.k].length:'sin dato'}) y la salida son reales. El número de capas y neuronas del dibujo es ilustrativo: el motor no publica dimensiones, pesos ni parámetros. Toca una entrada, un nodo o una conexión para ver su ficha; toca un bloque de la lista para entender qué hace.</p>
- <div class="mf-netw">${red()}</div>
- <ol class="mf-blocks">${BLOQUES.map((b,i)=>`<li><button type="button" data-blk="${b.k}" aria-pressed="${i===0}"><b>${b.n}</b><small>${b.t}</small></button></li>`).join('')}</ol>
- <div class="mf-expl" aria-live="polite">${renderBloque(BLOQUES[0],m)}</div>
- <p class="mf-foot">Fuente de los bloques: README e informe técnico del motor (TabM mini‑FiLM v2.4, PyTorch). Pendiente de publicar por Wilo, por modelo y versión: capas, nodos y conexiones reales, con sus pesos y sesgos, si se autoriza compartirlos.</p>`)}
+// ---------- Inspector (panel derecho de la consola: se actualiza sin cerrar el diálogo) ----------
+function insp(titulo,html){const el=document.getElementById('mfInsp');if(!el)return;
+ el.innerHTML=`<h4>${esc(titulo)}</h4>${html}`;el.scrollTop=0}
+function mostrarBloque(b){insp(`${b.n} · ${actual().corto}`,renderBloque(b,actual()))}
+// Marca como activa la entrada tocada en la lista de la izquierda (si está visible) para que el usuario
+// vea qué entrada corresponde a la ficha abierta en el inspector.
+function marcarEntradaIzq(key,idx){document.querySelectorAll('#mfDlg .mf-w-var').forEach(z=>z.classList.toggle('on',z.dataset.nd===`${key}|${idx}`))}
+
+// ---------- Columna izquierda: variables de entrada agrupadas por fuente ----------
+function panelEntradas(m){const V=MF_VARS[m.k];
+ if(!V||!V.length)return `<p class="mf-sd">Sin dato documentado: el motor no publica las variables de «${esc(m.nombre)}».</p>`;
+ const grupos={};V.forEach((v,idx)=>{const f=fuentesDe(v.id)[0]||'otras';(grupos[f]=grupos[f]||[]).push({v,idx})});
+ return Object.keys(grupos).map(fk=>{const f=FUENTES.find(x=>x.k===fk);
+  return `<div class="mf-w-grp"><h5>${f?esc(f.i+' '+f.n):esc(fk)}</h5>${grupos[fk].map(({v,idx})=>`<button type="button" class="mf-w-var" data-nd="in|${idx}"><b>${esc(NOMBRE[v.id]||v.id)}</b><small>${esc(v.d)}</small></button>`).join('')}</div>`}).join('')}
+
+// ---------- Centro: "Flujo del modelo" (bloques) o "Grafo de la red" (entradas, bloques y conexiones) ----------
+function flujoBloques(){return `<div class="mf-flowchart" role="list">${BLOQUES.map((b,i)=>`<button type="button" class="mf-fb" role="listitem" data-blk="${b.k}" aria-pressed="${i===0}"><b>${esc(b.n)}</b><small>${esc(b.t)}</small></button>${i<BLOQUES.length-1?'<span class="mf-fb-arrow" aria-hidden="true">→</span>':''}`).join('')}</div>`}
+function panelDiagrama(){return VISTA==='grafo'?`<div class="mf-netw">${red()}</div>`:flujoBloques()}
+
+function verNucleo(){const m=actual();WORK=true;VISTA='flujo';
+ abrir(`PAKTY por dentro · ${esc(m.corto)}`,`<p class="mf-w-intro">Explora cómo PAKTY transforma los datos en una predicción.</p>
+ <div class="mf-sel" role="group" aria-label="Elegir modelo">${MODELOS.map(x=>`<button type="button" data-mod="${x.k}" aria-pressed="${x.k===SEL}">${x.corto}</button>`).join('')}</div>
+ <div class="mf-w-meta"><b>${esc(m.nombre)}</b><span>${esc(m.motor)}${VERSION?' · '+esc(VERSION):''}</span><p>${esc(m.pred)}</p></div>
+ <div class="mf-w-body">
+  <aside class="mf-w-left" aria-label="Variables de entrada">${panelEntradas(m)}</aside>
+  <div class="mf-w-center">
+   <div class="mf-tabs" role="tablist">
+    <button type="button" role="tab" data-view="flujo" aria-selected="${VISTA==='flujo'}">Flujo del modelo</button>
+    <button type="button" role="tab" data-view="grafo" aria-selected="${VISTA==='grafo'}">Grafo de la red</button>
+   </div>
+   <div class="mf-w-diagram">${panelDiagrama()}</div>
+  </div>
+  <aside class="mf-w-right" id="mfInsp" aria-live="polite" aria-label="Ficha del elemento seleccionado"></aside>
+ </div>
+ <div class="mf-w-bottom" aria-label="Resultados y pruebas">${colResultados()}</div>`,true);
+ mostrarBloque(BLOQUES[0])}
 
 function grafCal(k){const C=MF_CAL[k];if(!C)return'';const W=420,H=250,P=42,X=i=>P+(i+0.5)*(W-P-10)/C.length,Y=v=>H-38-v/100*(H-58);
  return `<svg viewBox="0 0 ${W} ${H}" class="mf-chart" role="img" aria-label="Probabilidad predicha frente a tasa observada por color">${[0,25,50,75,100].map(g=>`<line x1="${P}" x2="${W-10}" y1="${Y(g)}" y2="${Y(g)}" stroke="#ffffff1f"/><text x="${P-6}" y="${Y(g)+4}" text-anchor="end">${g}%</text>`).join('')}
@@ -275,30 +321,28 @@ function grafCaptura(k){const x=M[k],co=cohorte(k);if(!x||!co)return'';const W=4
  <text x="${W/2}" y="${H-3}" text-anchor="middle">Parte del colegio revisada (de mayor a menor riesgo)</text></svg>
  <div class="mf-scroll"><table class="mf-t"><tr><th>Corte</th><th>Aciertos / revisados</th><th>Precisión</th><th>Captura (de ${co.p} casos)</th></tr>${pts.map(p=>`<tr><td>Top‑${p.q}</td><td>${x['tp_'+p.q+'_global']??'—'}/${p.q}</td><td>${fmt('pc',x['precision_'+p.q+'_global'])}</td><td>${fmt('pc',p.r)}</td></tr>`).join('')}</table></div>`}
 
-function verMetrica(k){if(k==='pruebas')return verPruebas();
+function verMetrica(k,mostrar=abrir){if(k==='pruebas')return verPruebas(mostrar);
  const mt=METRICAS.find(a=>a.k===k),m=actual(),x=M[m.k],co=cohorte(m.k);
  const graf=k==='calibracion_pp'?grafCal(m.k):/^(precision|recall)/.test(k)?grafCaptura(m.k):'';
- abrir(`${mt.n} · ${esc(m.corto)}`,`<p class="mf-big">${valor(mt,x)}</p><p>${mt.def}</p>
- <dl>${dato('Cohorte',co?'Sintética (UE ficticia)':SD)}${dato('Tamaño de muestra',co?`${co.n} estudiantes · ${co.p} casos`:SD)}${dato('Validación',x?'Fuera de muestra (OOF), pliegues agrupados por representante':SD)}${dato('Fuente',x?'Motor E‑Pakti · MLOps':SD)}${dato('Variable objetivo',m.obj)}${dato('Procedencia','Demo sintética OOF')}${k==='ap'?dato('Prevalencia (referencia)',co?Math.round(co.p/co.n*100)+' %':SD):''}</dl>
- ${graf}${!x?`<p>Campo que debe publicar el motor: <code>metricas_validacion_oof_modelos.${m.k}.${k}</code></p>`:''}
- ${k==='auc'||k==='ap'||k==='brier'?'<p class="mf-foot">El motor publica un solo valor, no los puntos de la curva; por eso no se dibuja una curva.</p>':''}`)}
+ mostrar(`${mt.n} · ${esc(m.corto)}`,`<p class="mf-big">${valor(mt,x)}</p><p>${mt.def}</p>${graf}
+ <details><summary>Ver detalle</summary><dl>${dato('Cohorte',co?'Sintética (UE ficticia)':SD)}${dato('Tamaño de muestra',co?`${co.n} estudiantes · ${co.p} casos`:SD)}${dato('Validación',x?'Fuera de muestra (OOF), pliegues agrupados por representante':SD)}${dato('Fuente',x?'Motor E‑Pakti · MLOps':SD)}${dato('Variable objetivo',m.obj)}${dato('Procedencia','Demo sintética OOF')}${k==='ap'?dato('Prevalencia (referencia)',co?Math.round(co.p/co.n*100)+' %':SD):''}</dl>
+ ${!x?`<p>Campo que debe publicar el motor: <code>metricas_validacion_oof_modelos.${m.k}.${k}</code></p>`:''}
+ ${k==='auc'||k==='ap'||k==='brier'?'<p class="mf-foot">El motor publica un solo valor, no los puntos de la curva; por eso no se dibuja una curva.</p>':''}</details>`)}
 
 const vinculadas=p=>(VINCULO[p.id]||[]).includes(SEL);
-function verPruebas(){const S=SUITE.pruebas||[],m=actual();
+function verPruebas(mostrar=abrir){const S=SUITE.pruebas||[],m=actual();
  const lista=(L,t)=>`<h4>${t} (${L.length})</h4>${L.length?`<div class="mf-tests">${L.map(p=>`<button type="button" data-test="${esc(p.id)}" class="${p.resultado?'ok':'no'}"><span>${p.resultado?'✓':'✕'}</span><b>${esc(p.id)}</b> ${esc(p.nombre)}</button>`).join('')}</div>`:'<p class="mf-sd">Ninguna prueba nombra a este modelo.</p>'}`;
- abrir(`Pruebas del motor · ${SUITE.pruebas_aprobadas??'—'}/${SUITE.total_pruebas_ejecutadas??'—'}`,S.length?`<p class="mf-nota">La suite pertenece al motor completo. El vínculo con un modelo se asigna solo cuando el nombre de la prueba menciona ese modelo o su semáforo.</p>
- ${lista(S.filter(vinculadas),'Vinculadas a «'+esc(m.corto)+'»')}${lista(S.filter(p=>!vinculadas(p)),'Generales del motor y de otros modelos')}
- <p class="mf-foot">${esc(SUITE.nota_alcance_cientifico||'')}</p>`:'<p class="mf-sd">Sin dato documentado: el motor no devolvió la suite.</p>')}
+ mostrar(`Pruebas del motor · ${SUITE.pruebas_aprobadas??'—'}/${SUITE.total_pruebas_ejecutadas??'—'}`,S.length?`${lista(S.filter(vinculadas),'Vinculadas a «'+esc(m.corto)+'»')}${lista(S.filter(p=>!vinculadas(p)),'Generales del motor y de otros modelos')}
+ <details><summary>Ver detalle</summary><p class="mf-foot">La suite pertenece al motor completo. El vínculo con un modelo se asigna solo cuando el nombre de la prueba lo menciona. ${esc(SUITE.nota_alcance_cientifico||'')}</p></details>`:'<p class="mf-sd">Sin dato documentado: el motor no devolvió la suite.</p>')}
 
-function verPrueba(id){const p=(SUITE.pruebas||[]).find(a=>a.id===id);if(!p)return;
+function verPrueba(id,mostrar=abrir){const p=(SUITE.pruebas||[]).find(a=>a.id===id);if(!p)return;
  const crit=(p.nombre.match(/\(([^()]*(?:<=|>=|<|>|Error|0 )[^()]*)\)/)||[])[1]||SD,v=VINCULO[p.id];
- abrir(`${esc(p.id)}`,`<button type="button" class="mf-volver" data-met="pruebas">← Todas las pruebas</button><p class="mf-big ${p.resultado?'ok':'no'}">${p.resultado?'Aprobada':'Falla'}</p>
- <dl>${dato('Qué se evaluó',p.nombre)}${dato('Valor observado',p.detalle||SD)}${dato('Criterio de aprobación',crit)}${dato('Método',/GroupKFold/.test(p.nombre)?'GroupKFold por representante':/SHAP/.test(p.nombre)?'Cierre de aditividad SHAP':/VIF/.test(p.nombre)?'Factor de inflación de varianza tras ortogonalización':SD)}
- ${dato('Alcance',v?'Vinculada a: '+v.map(k=>MODELOS.find(a=>a.k===k).corto).join(', '):'General del motor')}${dato('Evidencia','Demo sintética (verificación automática del motor)')}${dato('Pendiente','Repetir con datos institucionales reales')}</dl>`)}
+ mostrar(`${esc(p.id)}`,`<button type="button" class="mf-volver" data-met="pruebas">← Todas las pruebas</button><p class="mf-big ${p.resultado?'ok':'no'}">${p.resultado?'Aprobada':'Falla'}</p><p>${esc(p.nombre)}</p>
+ <details><summary>Ver detalle</summary><dl>${dato('Valor observado',p.detalle||SD)}${dato('Criterio de aprobación',crit)}${dato('Método',/GroupKFold/.test(p.nombre)?'GroupKFold por representante':/SHAP/.test(p.nombre)?'Cierre de aditividad SHAP':/VIF/.test(p.nombre)?'Factor de inflación de varianza tras ortogonalización':SD)}
+ ${dato('Alcance',v?'Vinculada a: '+v.map(k=>MODELOS.find(a=>a.k===k).corto).join(', '):'General del motor')}${dato('Evidencia','Demo sintética (verificación automática del motor)')}${dato('Pendiente','Repetir con datos institucionales reales')}</dl></details>`)}
 
-function verExterna(){abrir('Validación externa',`<p class="mf-nota">Son experimentos de investigación con otros algoritmos (CatBoost, LightGBM) y otras poblaciones. No validan los siete modelos PAKTY.</p>
- <div class="mf-scroll"><table class="mf-t"><tr><th>Conjunto</th><th>Tamaño de prueba</th><th>AUC‑ROC</th></tr><tr><td>Ecuador · AMIE 2025 (planteles)</td><td>1.616.492 estudiantes</td><td>0,736</td></tr><tr><td>Chile · MINEDUC 2025</td><td>1.299.423</td><td>0,834</td></tr><tr><td>Portugal · UCI (universidad)</td><td>4.424</td><td>0,902</td></tr></table></div>
- <p class="mf-foot">Fuente: informe «Mejora de modelos SOTA GPU 2026» del motor. Cifras reportadas por el equipo del motor; no reproducidas aquí.</p>`)}
+function verExterna(mostrar=abrir){mostrar('Validación externa',`<div class="mf-scroll"><table class="mf-t"><tr><th>Conjunto</th><th>Tamaño de prueba</th><th>AUC‑ROC</th></tr><tr><td>Ecuador · AMIE 2025 (planteles)</td><td>1.616.492 estudiantes</td><td>0,736</td></tr><tr><td>Chile · MINEDUC 2025</td><td>1.299.423</td><td>0,834</td></tr><tr><td>Portugal · UCI (universidad)</td><td>4.424</td><td>0,902</td></tr></table></div>
+ <details><summary>Ver detalle</summary><p class="mf-foot">Son experimentos de investigación con otros algoritmos (CatBoost, LightGBM) y otras poblaciones. No validan los siete modelos PAKTY. Fuente: informe «Mejora de modelos SOTA GPU 2026» del motor. Cifras reportadas por el equipo del motor; no reproducidas aquí.</p></details>`)}
 
 // ---------- Conexiones animadas entre tarjetas y núcleo ----------
 function cables(){const flow=document.querySelector('.mf-flow'),svg=flow&&flow.querySelector('.mf-wires');if(!svg)return;
@@ -321,23 +365,28 @@ function pintar(foco){const host=document.getElementById('mfBody');if(!host)retu
 window.mfHTML=function(){return '<div class="mf" id="mf"><div id="mfBody"></div><dialog id="mfDlg" class="mf-dlg" aria-label="Detalle del modelo"></dialog></div>'};
 window.mfMontar=function(m){const root=document.getElementById('mf');if(!root)return;M=m.metricas_validacion_oof_modelos||{};SUITE=m.suite_integridad||{};VERSION=m.version_motor_activo||'';
  function activar(t,d){const a=t.dataset;
-  // Acciones libres: cerrar, ir a login, cambiar de modelo y navegar los bloques del diagrama ya abierto.
-  if('x' in a)return d.close();
-  if('login' in a){d.close();if(typeof login==='function')login();return}
-  if(a.mod){SEL=a.mod;pintar(true);return}
-  if(a.blk){const b=BLOQUES.find(z=>z.k===a.blk);d.querySelectorAll('[data-blk]').forEach(z=>z.setAttribute('aria-pressed',z===t));
-   d.querySelector('.mf-expl').innerHTML=renderBloque(b,actual());
-   if(CAPAS_RED.includes(a.blk))resaltarColumna(a.blk);else limpiarResaltado();return}
-  // De aquí en adelante es detalle técnico: protegido en el demo.
+  // Acciones libres: cerrar, ir a login, cambiar de modelo, cambiar de vista y los bloques del diagrama.
+  if('x' in a){WORK=false;return d.close()}
+  if('login' in a){WORK=false;d.close();if(typeof login==='function')login();return}
+  if(a.mod){SEL=a.mod;if(WORK)verNucleo();else pintar(true);return}
+  if(a.view){VISTA=a.view;const dg=d.querySelector('.mf-w-diagram');if(dg)dg.innerHTML=panelDiagrama();
+   d.querySelectorAll('[data-view]').forEach(z=>z.setAttribute('aria-selected',z===t?'true':'false'));return}
+  if(a.blk){const b=BLOQUES.find(z=>z.k===a.blk);
+   d.querySelectorAll('.mf-fb').forEach(z=>z.setAttribute('aria-pressed',z===t?'true':'false'));
+   if(VISTA==='grafo')resaltarColumna(a.blk);
+   mostrarBloque(b);return}
+  // De aquí en adelante es detalle técnico: protegido en el demo (conserva los permisos actuales de MLOps).
   if(demo())return pedirSesion();
-  if(a.nd){const[k,idx]=a.nd.split('|');resaltarNodo(k,+idx);verNodo(k,+idx);return}
+  const mostrar=WORK?insp:abrir;
+  if(a.nd){const[k,idx]=a.nd.split('|');resaltarNodo(k,+idx);marcarEntradaIzq(k,+idx);verNodo(k,+idx);return}
   if(a.cx){resaltarConexion(a.cx);verConexion(a.cx);return}
-  if(a.src)verFuente(a.src);else if('core' in a)verNucleo();
-  else if(a.test)verPrueba(a.test);else if(a.met)verMetrica(a.met);else if('ext' in a)verExterna();
+  if(a.src)verFuente(a.src,mostrar);else if('core' in a)verNucleo();
+  else if(a.test)verPrueba(a.test,mostrar);else if(a.met)verMetrica(a.met,mostrar);else if('ext' in a)verExterna(mostrar);
   else if(a.cell){const[k,mt]=a.cell.split('|');SEL=k;pintar();verMetrica(mt)}}
- root.addEventListener('click',e=>{const t=e.target.closest('button,[data-nd],[data-cx]');const d=document.getElementById('mfDlg');
+ root.addEventListener('click',e=>{const t=e.target.closest('button,[data-nd],[data-cx],[data-blk]');const d=document.getElementById('mfDlg');
   if(e.target===d)return d.close();if(!t)return;activar(t,d)});
- root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest('[data-nd],[data-cx]');
-  if(!t)return;e.preventDefault();const d=document.getElementById('mfDlg');activar(t,d)});
+ root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest('[data-nd],[data-cx],[data-blk]');
+  if(!t||t.tagName==='BUTTON')return;e.preventDefault();const d=document.getElementById('mfDlg');activar(t,d)});
+ document.getElementById('mfDlg')?.addEventListener('close',()=>{WORK=false});
  pintar()};
 })();
