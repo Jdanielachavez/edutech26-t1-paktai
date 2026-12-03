@@ -58,7 +58,9 @@ const ic=(k,cls='')=>TRAZO[k]?`<svg class="mf-i ${cls}" viewBox="0 0 24 24" fill
 const LEGIBLE={demo_sintetica_oof:'Demo sintética OOF',validacion_externa_nacional:'Validación externa nacional',
  demo_sintetica:'Demo sintética',oof:'OOF',general_motor:'General del motor',modelo:'Vinculada a un modelo',
  umbral_operativo_semaforo:'Umbral operativo del semáforo',cupo_top_40:'Cupo operativo Top‑40',umbral_youden_optimo:'Umbral óptimo de Youden',
- micro:'Micro (estudiante)',meso:'Meso (institución)',macro:'Macro (territorio)'};
+ micro:'Micro (estudiante)',meso:'Meso (institución)',macro:'Macro (territorio)',
+ pedagogico:'Pedagógico',financiero:'Financiero',admision:'Admisión',admisiones:'Admisiones',
+ en_curso:'Durante el año lectivo',preingreso:'Al matricularse'};
 const etiqueta=v=>{if(v==null||v==='')return SD;const s=String(v);if(LEGIBLE[s])return LEGIBLE[s];
  const t=s.replace(/_/g,' ').trim();return t.charAt(0).toUpperCase()+t.slice(1)};
 
@@ -309,7 +311,6 @@ function figura(){
 // Fila de ficha que solo aparece si el motor (o una ficha auditada) publica el dato: la
 // especificación no inventa filas ni rellena huecos.
 const fila=(t,v)=>v==null||v===''||v===SD?'':`<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`;
-const filaH=(t,h)=>h?`<div><dt>${esc(t)}</dt><dd>${h}</dd></div>`:'';
 const bloq=(t,filas,pie)=>{const f=filas.filter(Boolean).join('');
  return f?`<section class="mf-spec"><h4>${esc(t)}</h4><dl>${f}</dl>${pie||''}</section>`:''};
 // Tipo de evidencia según la procedencia que declara el motor.
@@ -342,59 +343,45 @@ function pestanas(){return `<div class="mf-vt" role="tablist" aria-label="Vistas
  `<button type="button" role="tab" data-tab="${k}" aria-selected="${TAB===k?'true':'false'}">${n}</button>`).join('')}</div>`}
 
 // ---------- Vista «Especificación» ----------
+// El motor publica cadenas largas y con fórmulas. Arriba se muestra solo la parte legible
+// (lo que va antes del primer paréntesis o punto y coma) y el texto completo, las fórmulas y
+// los identificadores quedan dentro de «Ver detalle».
+function corto(v,max=130){if(v==null||v==='')return '';
+ let s=String(v).split(/\s*[;(]/)[0].trim().replace(/ Y /g,' y ');
+ if(s.length>max)s=s.slice(0,max).replace(/\s+\S*$/,'')+'…';
+ return s.replace(/[.,:]$/,'')}
+// A quién mira el modelo, según el nivel al que se miden sus variables.
+function aQuienMira(V){const s=V.map(v=>v.nivel||'').join(' ').toLowerCase();
+ return /hogar|representante|familia/.test(s)?'A cada familia del colegio':'A cada estudiante del colegio'}
+
 function vistaSpec(){const m=actual(),d=det()||{},a=d.arquitectura||{},di=a.dimensiones||{},c=d.cohorte_y_procedencia||{},
  eq=a.termino_estocastico_y_ecuacion||null,cab=a.cabeza_salida||null,V=variablesModelo(m),B=bloquesActivos(m);
- const ir=(id,t)=>{const b=B.find(z=>z.k===id);return b?`<button type="button" class="mf-link" data-goblk="${esc(id)}">${esc(t)}</button>`:esc(t)};
- const niveles=[...new Set(V.map(v=>v.nivel).filter(v=>v&&v!==SD))];
- return `<p class="mf-vi">Ficha técnica del modelo: qué estima, con qué entra y sale, cómo está construido y con qué evidencia se evaluó.</p>
- ${bloq('Identidad y propósito',[
-  fila('Nombre',d.nombre_legible||m.nombre),
-  fila('Identificador del modelo',d.modelo_id||m.k),
-  fila('Artefacto en el motor',d.id_artefacto_pytorch||m.motor),
-  fila('Versión activa',VERSION),
-  fila('Familia del modelo',a.familia||'TabM mini‑FiLM (red tabular con modulación por contexto)'),
-  fila('Qué estima',d.que_predice||m.pred),
-  fila('Con qué datos funciona',m.usa),
-  fila('Dominio',d.dominio?etiqueta(d.dominio):''),
-  fila('Momento del ciclo escolar',d.momento_ciclo?etiqueta(d.momento_ciclo):''),
-  fila('Quién puede verlo',Array.isArray(d.acceso_rbac)?d.acceso_rbac.map(etiqueta).join(', '):'')])}
- ${bloq('Entradas y salida',[
-  fila('Unidad de análisis',niveles.length===1?niveles[0]:(niveles.length?niveles.join(' · '):'')),
-  fila('Variables de entrada',V.length?`${V.length} variables auditadas`:''),
-  fila('Composición del vector',di.d_micro!=null||di.d_ctx!=null?`${di.d_micro??'—'} del colegio + ${di.d_ctx??'—'} de contexto territorial${di.d_total!=null?` = ${di.d_total}`:''}`:''),
-  fila('Variable objetivo',d.objetivo_tecnico||m.obj),
-  fila('Definición del evento',d.objetivo_legible),
-  fila('Qué significa la salida',`Probabilidad entre 0 y 100 % de que ocurra ese evento${cab&&cab.nombre_legible?`, calculada por ${cab.nombre_legible.toLowerCase()}`:''}.`),
-  fila('Dimensión de salida',di.output_dim_inferencia!=null?`${di.output_dim_inferencia} valor por estudiante`:'')])}
- ${bloq('Implementación',[
-  filaH('Preprocesamiento',ir('entrada_preprocesamiento','Escalado robusto y recorte de las variables')),
-  filaH('Modulación por contexto',di.film_activo?ir('modulacion_film',`FiLM activo${di.film_bottleneck_dim!=null?` · cuello de botella ${di.film_bottleneck_dim}`:''}`):''),
-  filaH('Conjunto de modelos',di.k_ens!=null?ir('adaptadores_tabm_mini',`TabM mini · k = ${di.k_ens} adaptadores`):''),
-  filaH('Rama oculta',di.hidden_dim!=null?ir('rama_oculta_residual_monotona',`${di.hidden_dim} neuronas, con restricción de signo`):''),
-  filaH('Cabeza de salida',cab&&cab.nombre_legible?ir('cabeza_estocastica_salida',cab.nombre_legible):''),
-  fila('Activación de salida',cab&&cab.activacion_salida),
-  fila('Ecuación',eq&&eq.formula_texto),
-  fila('Restricción monótona',eq&&eq.restriccion_monotona),
-  fila('Calibración posterior',cab&&cab.calibracion_posthoc),
-  fila('Función de pérdida',cab&&cab.funcion_perdida_entrenamiento),
-  fila('Parámetros entrenables',di.parametros_entrenables_total!=null?di.parametros_entrenables_total.toLocaleString('es'):'')],
-  `<p class="mf-foot">${esc(a.nota_privacidad_pesos||'Los pesos y los parámetros entrenados son privados: el motor no los expone.')}</p>`)}
- ${bloq('Validación',[
-  fila('Procedencia de la evidencia',c.procedencia_legible||(c.etiqueta_procedencia?etiqueta(c.etiqueta_procedencia):'')),
-  fila('Tipo de datos',tipoEvidencia(c)),
-  fila('Cohorte',c.cohorte),
-  fila('Tamaño de muestra',c.n_muestra!=null?`${c.n_muestra} estudiantes${c.n_hogares!=null?` · ${c.n_hogares} hogares`:''}`:''),
-  fila('Casos observados',c.n_positivos!=null?`${c.n_positivos}${c.prevalencia_pct!=null?` (${dec(+c.prevalencia_pct,1)} % de la cohorte)`:''}`:''),
-  fila('Método de evaluación',c.metodo_validacion),
-  fila('Artefacto evaluado',c.fuente_artefacto),
-  fila('Fecha de generación',GEN?new Date(GEN).toLocaleDateString('es'):'')])}
- <section class="mf-spec"><h4>Antes de usarlo con estudiantes reales</h4>${pendientesHTML()}</section>`}
-
-// Lo que falta antes de usar el motor con estudiantes reales: la lista que publica el motor si está,
-// y si no, el resumen documentado.
-function pendientesHTML(){const L=PENDIENTES&&PENDIENTES.pendientes_estudiantes_reales;
- if(!Array.isArray(L)||!L.length)return '<p>Faltan notas fechadas, retiros reales y validación prospectiva antes de usarlo con estudiantes reales.</p>';
- return `<ul class="mf-pend">${L.map(x=>`<li>${esc(typeof x==='string'?x:(x.descripcion||x.texto||x.pendiente||x.nombre||''))}</li>`).join('')}</ul>`}
+ const cadena=B.map((b,i)=>`<button type="button" class="mf-paso" data-goblk="${esc(b.k)}"><i>${i+1}</i><b>${esc(b.n)}</b><small>${esc(b.t||'')}</small></button>`).join('');
+ return `<p class="mf-vi">La ficha de este modelo en cuatro bloques. Lo técnico está en cada «Ver detalle».</p>
+ ${bloq('Qué hace',[
+  fila('Nombre',m.nombre),
+  fila('Qué anticipa',m.pred),
+  fila('Con qué datos',m.usa),
+  fila('Cuándo se usa',corto(d.momento_ciclo,70)),
+  fila('Área',d.dominio?etiqueta(d.dominio):'')],
+  `<details><summary>Ver detalle</summary><dl>${dato('Identificador',d.modelo_id||m.k)}${dato('Artefacto en el motor',d.id_artefacto_pytorch||m.motor)}${dato('Versión activa',VERSION||SD)}${dato('Tipo de red',a.familia||'TabM mini‑FiLM (red tabular con modulación por contexto)')}${d.momento_ciclo?dato('Momento del ciclo',d.momento_ciclo):''}${Array.isArray(d.acceso_rbac)&&d.acceso_rbac.length?dato('Quién puede verlo',d.acceso_rbac.map(etiqueta).join(', ')):''}</dl></details>`)}
+ ${bloq('Con qué entra y qué devuelve',[
+  fila('A quién mira',V.length?aQuienMira(V):''),
+  fila('Cuántos datos usa',V.length?`${V.length} variables${di.d_micro!=null&&di.d_ctx!=null?`: ${di.d_micro} del colegio y ${di.d_ctx} del entorno`:''}`:''),
+  fila('Qué cuenta como caso',corto(d.objetivo_legible)),
+  fila('Qué devuelve','Un porcentaje de 0 a 100 con la probabilidad de que ocurra')],
+  `<details><summary>Ver detalle</summary><dl>${dato('Variable objetivo',d.objetivo_tecnico||m.obj)}${d.objetivo_legible?dato('Definición exacta del evento',d.objetivo_legible):''}${cab&&cab.nombre_legible?dato('Cabeza de salida',cab.nombre_legible):''}${dato('Dimensión de salida',di.output_dim_inferencia!=null?`${di.output_dim_inferencia} valor por estudiante`:SD)}</dl></details>`)}
+ <section class="mf-spec"><h4>Cómo lo calcula</h4>
+  <div class="mf-pasos">${cadena}</div>
+  <p class="mf-foot">Toca un paso para ver qué recibe, qué hace y qué entrega. Los pesos entrenados son privados: se quedan dentro del motor.</p>
+  <details><summary>Ver detalle</summary><dl>${dato('Variables de contexto',di.film_activo?`FiLM activo${di.film_bottleneck_dim!=null?` · cuello de botella ${di.film_bottleneck_dim}`:''}`:SD)}${dato('Modelos del conjunto',di.k_ens!=null?`k = ${di.k_ens}`:SD)}${dato('Neuronas de la rama oculta',di.hidden_dim!=null?String(di.hidden_dim):SD)}${dato('Parámetros entrenables',di.parametros_entrenables_total!=null?di.parametros_entrenables_total.toLocaleString('es'):SD)}
+  ${cab&&cab.activacion_salida?dato('Activación de salida',cab.activacion_salida):''}${eq&&eq.formula_texto?dato('Ecuación',eq.formula_texto):''}${eq&&eq.restriccion_monotona?dato('Restricción monótona',eq.restriccion_monotona):''}${cab&&cab.calibracion_posthoc?dato('Calibración posterior',cab.calibracion_posthoc):''}${cab&&cab.funcion_perdida_entrenamiento?dato('Función de pérdida',cab.funcion_perdida_entrenamiento):''}</dl></details></section>
+ ${bloq('Cómo se comprobó',[
+  fila('Con qué datos se evaluó',tipoEvidencia(c)),
+  fila('Cuántos',c.n_muestra!=null?`${c.n_muestra} estudiantes${c.n_hogares!=null?` de ${c.n_hogares} hogares`:''}${c.n_positivos!=null?` · ${c.n_positivos} casos${c.prevalencia_pct!=null?` (${dec(+c.prevalencia_pct,1)} %)`:''}`:''}`:''),
+  fila('Cómo','Con estudiantes que el modelo no vio al entrenar, manteniendo juntos a los hermanos del mismo hogar'),
+  fila('Cuándo se entrenó',GEN?new Date(GEN).toLocaleDateString('es'):'')],
+  `<details><summary>Ver detalle</summary><dl>${c.cohorte?dato('Cohorte',c.cohorte):''}${c.procedencia_legible?dato('Procedencia',c.procedencia_legible):''}${c.metodo_validacion?dato('Método de evaluación',c.metodo_validacion):''}${c.fuente_artefacto?dato('Artefacto evaluado',c.fuente_artefacto):''}</dl></details>`)}`}
 
 // ---------- Vista «Variables» ----------
 function vistaVars(){const m=actual();

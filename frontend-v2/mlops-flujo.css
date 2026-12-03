@@ -64,8 +64,15 @@
 .mf-spec h4{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--s);margin-bottom:10px}
 .mf-link{border:0;background:none;padding:0;color:var(--acc);text-align:left;text-decoration:underline;text-underline-offset:3px;font-weight:600;font-size:13px}
 .mf-link:hover{color:#c9bcff}
-.mf-pend{margin:6px 0 0;padding-left:16px;font-size:12.5px;line-height:1.45;color:#b9b2d6}
-.mf-pend li{margin:3px 0}
+/* Cadena de pasos de «Cómo lo calcula»: cada uno lleva a su ficha en el diagrama. */
+.mf-pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:8px;margin-top:4px}
+.mf-paso{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 8px;align-items:center;text-align:left;
+ background:var(--n2);border:1px solid var(--l);border-radius:10px;padding:9px 11px;transition:border-color .15s,background .15s}
+.mf-paso:hover{border-color:#a898ff88;background:#241c40}
+.mf-paso i{grid-row:1/3;align-self:start;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;
+ background:#a898ff26;color:var(--acc);font-style:normal;font-size:11.5px;font-weight:700}
+.mf-paso b{font-size:12.5px}
+.mf-paso small{color:var(--s);font-size:11px;line-height:1.35}
 
 /* ---------- Vista «Variables» y tablas ---------- */
 .mf-grp{margin-bottom:16px}
