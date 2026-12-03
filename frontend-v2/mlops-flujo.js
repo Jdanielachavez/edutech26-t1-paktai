@@ -60,7 +60,9 @@ const LEGIBLE={demo_sintetica_oof:'Demo sintética OOF',validacion_externa_nacio
  umbral_operativo_semaforo:'Umbral operativo del semáforo',cupo_top_40:'Cupo operativo Top‑40',umbral_youden_optimo:'Umbral óptimo de Youden',
  micro:'Micro (estudiante)',meso:'Meso (institución)',macro:'Macro (territorio)',
  pedagogico:'Pedagógico',financiero:'Financiero',admision:'Admisión',admisiones:'Admisiones',
- en_curso:'Durante el año lectivo',preingreso:'Al matricularse'};
+ en_curso:'Durante el año lectivo',preingreso:'Al matricularse',
+ admin:'Administración',epakti_ceo:'Dirección de E-Pakty',epakti_mlops:'Equipo MLOps',epakti_ds:'Ciencia de datos',
+ rector:'Rectorado',dece:'DECE',colecturia:'Colecturía',docente:'Docentes'};
 const etiqueta=v=>{if(v==null||v==='')return SD;const s=String(v);if(LEGIBLE[s])return LEGIBLE[s];
  const t=s.replace(/_/g,' ').trim();return t.charAt(0).toUpperCase()+t.slice(1)};
 
@@ -107,40 +109,40 @@ const VINCULO={'TEST-08':['ausentismo'],'TEST-22':['ausentismo'],'TEST-09':['aca
 // 'tipo' distingue entrada / preprocesamiento / capa de la red / salida / calibración (lo pide el detalle de "capa o bloque").
 // 'ficha' trae lo que documentan el README y el informe técnico del motor; lo no publicado queda en SD.
 const BLOQUES=[
- {k:'in',n:'Entradas',t:'Los datos del estudiante',ficha:m=>({tipo:'Entrada (todavía no es la red)',
+ {k:'in',n:'Recibe los datos',t:'La ficha del estudiante, tal como llega',tn:'Vector de entrada',ficha:m=>({tipo:'Entrada (todavía no es la red)',
    recibe:'Los datos de este estudiante tal como llegan del colegio y de las fuentes nacionales.',
    hace:'Nada: aquí solo entran los valores, sin modificarlos.',
    entrega:variablesModelo(m).length?`Las ${variablesModelo(m).length} variables de este modelo pasan a la siguiente etapa.`:SD,
    tecnica:'Vector de entrada del modelo',activacion:SD,
    dim:variablesModelo(m).length?`${variablesModelo(m).length} entradas`:SD})},
- {k:'esc',n:'Escalado robusto',t:'Pone todo en la misma escala',ficha:()=>({tipo:'Preparación de los datos',
+ {k:'esc',n:'Ordena los datos',t:'Los pone todos en la misma escala',tn:'Escalado robusto (RobustScaler)',ficha:()=>({tipo:'Preparación de los datos',
    recibe:'Las variables en sus unidades propias: días de atraso, notas, proporciones.',
    hace:'Pone las variables en una escala comparable antes de pasarlas a la red, y recorta los valores extremos para que un caso muy raro no arrastre el resultado.',
    entrega:'Las mismas variables, ya comparables entre sí.',
    tecnica:'RobustScaler: centra con la mediana y escala con el rango intercuartílico, más un recorte suave',activacion:SD,dim:SD})},
- {k:'film',n:'FiLM',t:'Ajusta por el contexto',ficha:()=>({tipo:'Capa de la red',
+ {k:'film',n:'Mira el contexto',t:'Pesa cada señal según el colegio y el barrio',tn:'Condicionamiento FiLM',ficha:()=>({tipo:'Capa de la red',
    recibe:'La ficha del estudiante ya en escala comparable, junto con el contexto de su parroquia.',
    hace:'Ajusta cuánto pesa cada señal según ese contexto: faltar una semana no significa lo mismo en todos los entornos.',
    entrega:'La misma ficha, ya ajustada al contexto.',
    tecnica:'Condicionamiento FiLM (mini‑FiLM): escala y desplaza la señal según el contexto',activacion:SD,dim:SD})},
- {k:'tabm',n:'TabM mini',t:'Varias opiniones a la vez',ficha:m=>({tipo:'Capa de la red',
+ {k:'tabm',n:'Pide varias opiniones',t:'Modelos pequeños que votan a la vez',tn:'Ensamble implícito TabM mini',ficha:m=>({tipo:'Capa de la red',
    recibe:'La ficha ajustada al contexto.',
    hace:'Consulta a la vez a muchas copias pequeñas del modelo y combina sus respuestas, como pedir varias segundas opiniones antes de decidir.',
    entrega:'Una respuesta combinada, más estable que la de un modelo solo.',
    tecnica:'TabM mini: conjunto eficiente de redes que comparten parámetros (BatchEnsemble de rango 1)',activacion:SD,
    dim:m.k==='ausentismo'?'k = 32 (documentado para este modelo)':SD})},
- {k:'mono',n:'Signo restringido',t:'Protege la dirección del riesgo',ficha:()=>({tipo:'Capa de la red',
+ {k:'mono',n:'Cuida la dirección',t:'Más faltas nunca pueden bajar el riesgo',tn:'Rama con signo restringido (Softplus monótona)',ficha:()=>({tipo:'Capa de la red',
    recibe:'La respuesta combinada del conjunto.',
    hace:'Garantiza que más faltas, peores notas o más atrasos nunca hagan bajar el riesgo.',
    entrega:'Un puntaje de riesgo coherente con lo que se observa.',
    tecnica:'Transformación Softplus con signo restringido',activacion:'Softplus (monótona)',dim:SD})},
- {k:'out',n:'Salida',t:'Lo convierte en probabilidad',ficha:m=>({tipo:'Capa de salida',
+ {k:'out',n:'Da el resultado',t:'Lo convierte en un porcentaje',tn:'Cabeza de salida',ficha:m=>({tipo:'Capa de salida',
    recibe:'El puntaje de riesgo.',
    hace:'Lo convierte en una probabilidad entre 0 y 100 % para el evento que evalúa este modelo.',
    entrega:'La probabilidad de que ocurra ese evento.',
    tecnica:m.k==='ausentismo'?'Cabeza bivariada Poisson (count‑hazard)':SD,
    activacion:m.k==='ausentismo'?'Poisson (count‑hazard)':SD,dim:'1 salida (probabilidad)'})},
- {k:'cal',n:'Calibración',t:'Ajusta la probabilidad y pinta el semáforo',ficha:()=>({tipo:'Último ajuste',
+ {k:'cal',n:'Afina el porcentaje',t:'Para que un 30 % quiera decir 30 %',tn:'Calibración fuera de muestra y cortes del semáforo',ficha:()=>({tipo:'Último ajuste',
    recibe:'La probabilidad que entrega la red.',
    hace:'La corrige con lo aprendido en la validación, para que un 30 % quiera decir de verdad 30 %, y la traduce al semáforo de cuatro colores.',
    entrega:'La probabilidad final y el color que ve el equipo del colegio.',
@@ -227,7 +229,7 @@ function claroDe(id,nombre,k){const r=CLARO.find(x=>x[0].test(`${id||''} ${nombr
 function bloquesActivos(m){const d=det(),a=d&&d.arquitectura,B=a&&a.bloques_arquitectura,k=a&&a.dimensiones&&a.dimensiones.k_ens;
  if(Array.isArray(B)&&B.length)return B.slice().sort((x,y)=>(x.orden||0)-(y.orden||0)).map(b=>{const c=claroDe(b.id,b.nombre,k);
   return {k:b.id,n:c.n,t:c.t,tec:b.nombre||b.id,real:b}});
- return BLOQUES.map(b=>({k:b.k,n:b.n,t:b.t,tec:b.n,real:null,estatico:b}))}
+ return BLOQUES.map(b=>({k:b.k,n:b.n,t:b.t,tec:b.tn||b.n,real:null,estatico:b}))}
 
 // Cada capa del grafo apunta a su bloque de arquitectura: pulsar un nodo del grafo abre la misma
 // ficha que el bloque equivalente del flujo, sin depender del orden ni del idioma de los ids.
@@ -337,7 +339,7 @@ function encabezado(){const m=actual(),d=det()||{},co=cohorte(m.k);
  <div class="mf-mh-t"><h3>${esc(m.nombre)}</h3>
   <span class="mf-pill">${esc(d.id_artefacto_pytorch||m.motor)}${VERSION?' · '+esc(VERSION):''}</span></div>
  <p class="mf-mh-p">${esc(m.pred)}</p>
- <p class="mf-mh-m"><code>${esc(d.objetivo_tecnico||m.obj)}</code>${co?`<span>${co.n} estudiantes evaluados · ${co.p} casos</span>`:''}</p></header>`}
+ <p class="mf-mh-m">${(()=>{const ev=evento(d,m,92);return ev?`<em>Cuenta como caso:</em> ${esc(ev)}`:''})()}${co?`<span>${co.n} estudiantes evaluados · ${co.p} casos</span>`:''}</p></header>`}
 
 function pestanas(){return `<div class="mf-vt" role="tablist" aria-label="Vistas del modelo">${VISTAS.map(([k,n])=>
  `<button type="button" role="tab" data-tab="${k}" aria-selected="${TAB===k?'true':'false'}">${n}</button>`).join('')}</div>`}
@@ -350,6 +352,10 @@ function corto(v,max=130){if(v==null||v==='')return '';
  let s=String(v).split(/\s*[;(]/)[0].trim().replace(/ Y /g,' y ');
  if(s.length>max)s=s.slice(0,max).replace(/\s+\S*$/,'')+'…';
  return s.replace(/[.,:]$/,'')}
+// La definición del evento solo aporta si dice algo más que el nombre del modelo.
+function evento(d,m,max=130){const v=corto(d&&d.objetivo_legible,max);if(!v)return '';
+ const n=s=>String(s).toLowerCase().replace(/[^a-záéíóúñ0-9]+/g,'');
+ return n(v)===n(m.nombre)||n(v)===n(m.corto)?'':v}
 // A quién mira el modelo, según el nivel al que se miden sus variables.
 function aQuienMira(V){const s=V.map(v=>v.nivel||'').join(' ').toLowerCase();
  return /hogar|representante|familia/.test(s)?'A cada familia del colegio':'A cada estudiante del colegio'}
@@ -362,18 +368,18 @@ function vistaSpec(){const m=actual(),d=det()||{},a=d.arquitectura||{},di=a.dime
   fila('Nombre',m.nombre),
   fila('Qué anticipa',m.pred),
   fila('Con qué datos',m.usa),
-  fila('Cuándo se usa',corto(d.momento_ciclo,70)),
+  fila('Cuándo se usa',d.momento_ciclo?corto(etiqueta(d.momento_ciclo),70):''),
   fila('Área',d.dominio?etiqueta(d.dominio):'')],
-  `<details><summary>Ver detalle</summary><dl>${dato('Identificador',d.modelo_id||m.k)}${dato('Artefacto en el motor',d.id_artefacto_pytorch||m.motor)}${dato('Versión activa',VERSION||SD)}${dato('Tipo de red',a.familia||'TabM mini‑FiLM (red tabular con modulación por contexto)')}${d.momento_ciclo?dato('Momento del ciclo',d.momento_ciclo):''}${Array.isArray(d.acceso_rbac)&&d.acceso_rbac.length?dato('Quién puede verlo',d.acceso_rbac.map(etiqueta).join(', ')):''}</dl></details>`)}
+  `<details><summary>Ver detalle</summary><dl>${dato('Identificador',d.modelo_id||m.k)}${dato('Artefacto en el motor',d.id_artefacto_pytorch||m.motor)}${dato('Versión activa',VERSION||SD)}${dato('Tipo de red',a.familia||'TabM mini‑FiLM (red tabular con modulación por contexto)')}${d.momento_ciclo?dato('Momento del ciclo',etiqueta(d.momento_ciclo)):''}${Array.isArray(d.acceso_rbac)&&d.acceso_rbac.length?dato('Quién puede verlo',d.acceso_rbac.map(etiqueta).join(', ')):''}</dl></details>`)}
  ${bloq('Con qué entra y qué devuelve',[
   fila('A quién mira',V.length?aQuienMira(V):''),
   fila('Cuántos datos usa',V.length?`${V.length} variables${di.d_micro!=null&&di.d_ctx!=null?`: ${di.d_micro} del colegio y ${di.d_ctx} del entorno`:''}`:''),
-  fila('Qué cuenta como caso',corto(d.objetivo_legible)),
+  fila('Qué cuenta como caso',evento(d,m)),
   fila('Qué devuelve','Un porcentaje de 0 a 100 con la probabilidad de que ocurra')],
   `<details><summary>Ver detalle</summary><dl>${dato('Variable objetivo',d.objetivo_tecnico||m.obj)}${d.objetivo_legible?dato('Definición exacta del evento',d.objetivo_legible):''}${cab&&cab.nombre_legible?dato('Cabeza de salida',cab.nombre_legible):''}${dato('Dimensión de salida',di.output_dim_inferencia!=null?`${di.output_dim_inferencia} valor por estudiante`:SD)}</dl></details>`)}
  <section class="mf-spec"><h4>Cómo lo calcula</h4>
   <div class="mf-pasos">${cadena}</div>
-  <p class="mf-foot">Toca un paso para ver qué recibe, qué hace y qué entrega. Los pesos entrenados son privados: se quedan dentro del motor.</p>
+  <p class="mf-foot">${demo()?'Inicia sesión para ver qué recibe, qué hace y qué entrega cada paso.':'Toca un paso para ver qué recibe, qué hace y qué entrega.'} Los pesos entrenados son privados: se quedan dentro del motor.</p>
   <details><summary>Ver detalle</summary><dl>${dato('Variables de contexto',di.film_activo?`FiLM activo${di.film_bottleneck_dim!=null?` · cuello de botella ${di.film_bottleneck_dim}`:''}`:SD)}${dato('Modelos del conjunto',di.k_ens!=null?`k = ${di.k_ens}`:SD)}${dato('Neuronas de la rama oculta',di.hidden_dim!=null?String(di.hidden_dim):SD)}${dato('Parámetros entrenables',di.parametros_entrenables_total!=null?di.parametros_entrenables_total.toLocaleString('es'):SD)}
   ${cab&&cab.activacion_salida?dato('Activación de salida',cab.activacion_salida):''}${eq&&eq.formula_texto?dato('Ecuación',eq.formula_texto):''}${eq&&eq.restriccion_monotona?dato('Restricción monótona',eq.restriccion_monotona):''}${cab&&cab.calibracion_posthoc?dato('Calibración posterior',cab.calibracion_posthoc):''}${cab&&cab.funcion_perdida_entrenamiento?dato('Función de pérdida',cab.funcion_perdida_entrenamiento):''}</dl></details></section>
  ${bloq('Cómo se comprobó',[
