@@ -66,6 +66,8 @@
 .mf-val>*{border:1px solid var(--l);border-radius:14px;padding:12px 14px;background:#ffffff08;text-align:left}
 .mf-val .ok{border-color:#3fbf8f80}.mf-val .no{border:1px dashed #f5c84c99}
 .mf-val button:hover{border-color:var(--acc)}
+.mf-pend{margin:6px 0 0;padding-left:16px;font-size:12.5px;line-height:1.45;color:var(--t2,#b9b2d6)}
+.mf-pend li{margin:3px 0}
 .mf-dlg{position:fixed;inset:0;margin:auto;height:fit-content;width:min(760px,calc(100vw - 24px));max-height:min(86vh,900px);border:1px solid var(--l);border-radius:18px;background:#15112c;color:var(--t);padding:0;overflow:hidden}
 .mf-dlg[open]{display:flex;flex-direction:column;animation:mf-in .25s ease-out}
 .mf-dlg::backdrop{background:#07050fe6;backdrop-filter:blur(3px)}
