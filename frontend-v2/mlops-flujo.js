@@ -157,8 +157,6 @@ const actual=()=>MODELOS.find(x=>x.k===SEL);
 // Ficha real del modelo activo publicada por el motor (modelos_detalle). Si no está, se usan los respaldos auditados.
 const det=()=>DETALLE[SEL]||null;
 const dato=(t,v)=>`<div><dt>${esc(t)}</dt><dd class="${v===SD?'mf-sd':''}">${esc(v)}</dd></div>`;
-// Nota breve del modelo: la que publica el motor (nota_permanencia_proxy) o la documentada.
-const notaModelo=m=>{const d=det();return(d&&d.nota_permanencia_proxy)||m.nota||''};
 // Una prueba es de este modelo si el motor lo dice (modelos_vinculados); si no, por el nombre de la prueba.
 const vinculadas=p=>Array.isArray(p.modelos_vinculados)?p.modelos_vinculados.includes(SEL):(VINCULO[p.id]||[]).includes(SEL);
 
@@ -274,8 +272,7 @@ function cuerpo(){const m=actual(),co=cohorte(m.k);
  return `${demo()?'<p class="mf-demo">'+ic('candado')+'<span><b>Vista de demostración.</b> Puedes recorrer los modelos y ver los resultados. El detalle técnico (variables, arquitectura y pruebas) pide iniciar sesión.</span></p>':''}
  <div class="mf-sel" role="group" aria-label="Elegir modelo">${MODELOS.map(x=>`<button type="button" data-mod="${x.k}" aria-pressed="${x.k===SEL}">${x.corto}</button>`).join('')}</div>
  <div class="mf-info"><div><h3>${esc(m.nombre)}</h3><p>${esc(m.pred)}</p></div>
-  <div><dl>${dato('Identificador en el motor',m.motor)}${dato('Variable objetivo',m.obj)}${dato('Cohorte',co?`${co.n} estudiantes sintéticos · ${co.p} casos (${Math.round(co.p/co.n*100)} %)`:SD)}${dato('Evidencia',(det()&&det().cohorte_y_procedencia&&det().cohorte_y_procedencia.procedencia_legible)||'Demo sintética · OOF')}</dl>
-  ${notaModelo(m)?`<p class="mf-nota">${esc(notaModelo(m))}</p>`:''}</div></div>
+  <div><dl>${dato('Identificador en el motor',m.motor)}${dato('Variable objetivo',m.obj)}${dato('Cohorte',co?`${co.n} estudiantes sintéticos · ${co.p} casos (${Math.round(co.p/co.n*100)} %)`:SD)}${dato('Evidencia',(det()&&det().cohorte_y_procedencia&&det().cohorte_y_procedencia.procedencia_legible)||'Demo sintética · OOF')}</dl></div></div>
  <div class="mf-flow">
   <svg class="mf-wires" aria-hidden="true"></svg>
   <section class="mf-col mf-in" aria-label="Datos y variables de entrada"><h4>Datos de entrada</h4>${colFuentes()}</section>
@@ -414,8 +411,7 @@ function verNucleo(){const m=actual();WORK=true;VISTA='flujo';
  abrir(`PAKTY por dentro · ${esc(m.corto)}`,`<p class="mf-w-intro">Explora cómo PAKTY transforma los datos en una predicción.</p>
  <div class="mf-sel" role="group" aria-label="Elegir modelo">${MODELOS.map(x=>`<button type="button" data-mod="${x.k}" aria-pressed="${x.k===SEL}">${x.corto}</button>`).join('')}</div>
  <div class="mf-w-meta"><b>${esc(m.nombre)}</b><span>${esc(m.motor)}${VERSION?' · '+esc(VERSION):''}</span><p>${esc(m.pred)}</p>
-  <p class="mf-w-obj"><span>Variable objetivo</span> <code>${esc(m.obj)}</code></p>
-  ${notaModelo(m)?`<p class="mf-nota">${esc(notaModelo(m))}</p>`:''}</div>
+  <p class="mf-w-obj"><span>Variable objetivo</span> <code>${esc(m.obj)}</code></p></div>
  <div class="mf-w-body">
   <aside class="mf-w-left" aria-label="Variables de entrada">${panelEntradas(m)}</aside>
   <div class="mf-w-center">
