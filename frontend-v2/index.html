@@ -2585,7 +2585,7 @@ async function mlops(){
    ${L.length?`<div class="card" style="margin-top:18px"><h3>Requisitos para cambiar el modelo por uno nuevo</h3><ul class="ticks">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
    ${C.length?`<div class="card" style="margin-top:18px"><h3>Cómo mejoraría con más colegios</h3><p class="mini2">Proyección, no medición.</p><table class="tt"><tr><th>Colegios</th><th>Estudiantes</th><th>Acierto</th></tr>${C.map(r=>`<tr><td>${esc(r.colegios_conectados_saas)}</td><td>${N(r.estudiantes_anonimizados_pool)?.toLocaleString('es')??'—'}</td><td>${n3(r.auc_colegios_nuevos_zero_shot)}</td></tr>`).join('')}</table></div>`:''}`}
  catch(e){if(e.message===STALE)throw e;body=`<div class="errbox">${esc(e.message)}</div>`}
- $('#app').innerHTML=`<div class="planeb"><span class="badge">E-Pakty · MLOps</span><h1>Modelos <em>predictivos</em></h1><p class="sub">Catálogo de los siete modelos del motor con su ficha técnica: qué estima cada uno, con qué datos funciona, cómo está construido y con qué evidencia se evaluó.</p>${body}</div>`;
+ $('#app').innerHTML=`<div class="planeb"><span class="badge">MLOps · Calidad del modelo</span><h1>¿El modelo sigue <em>sano</em>?</h1><p class="sub">Explora qué datos usa cada modelo, cómo funciona y qué evidencia respalda sus resultados</p>${body}</div>`;
  if(mlm)mfMontar(mlm)}
 
 async function tenants(){

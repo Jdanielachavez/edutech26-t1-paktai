@@ -171,7 +171,8 @@ const COLOR={VERDE:'#3fbf8f',AMARILLO:'#f5c84c',NARANJA:'#ff9f43',ROJO:'#ef5d6f'
 
 // Vistas de la sección de trabajo: al elegir un modelo se actualizan todas.
 const VISTAS=[['spec','Especificación'],['vars','Variables'],['arq','Arquitectura'],['val','Validación'],['test','Pruebas']];
-let M={},SUITE={},SEL='ausentismo',VERSION='',GEN='',POLITICA=null,VISTA='flujo',TAB='spec',DETALLE={},PENDIENTES=null;
+let M={},SUITE={},SEL='ausentismo',VERSION='',GEN='',POLITICA=null,VISTA='grafo',TAB='arq',DETALLE={},PENDIENTES=null;
+let observarFlujo;
 const actual=()=>MODELOS.find(x=>x.k===SEL);
 // Ficha real del modelo activo publicada por el motor (modelos_detalle). Si no está, se usan los respaldos auditados.
 const det=()=>DETALLE[SEL]||null;
@@ -262,14 +263,14 @@ function miniCal(){const B=res('calibracion')&&res('calibracion').bandas_semafor
  if(!C)return'<p class="mf-sd">Sin dato documentado</p>';
  return `<div class="mf-minicol" aria-hidden="true">${C.map(r=>`<i style="height:${Math.max(4,r.obs)}%;background:${COLOR[r.c]||'var(--acc)'}"></i>`).join('')}</div>`}
 
-function colResultados(){const x=M[SEL],S=SUITE.pruebas||[],lig=S.filter(vinculadas),C=(det()||{}).pruebas_cientificas_modelo;
+function colResultados(resumen=false){const x=M[SEL],S=SUITE.pruebas||[],lig=S.filter(vinculadas),C=(det()||{}).pruebas_cientificas_modelo;
  const apro=C?['correlacion_y_vif','monotonicidad','shap_global'].filter(k=>C[k]&&/aprob|ok|pas/i.test(String(C[k].estado))).length:0;
  return `<button type="button" class="mf-card mf-res" data-met="auc"><b>AUC‑ROC <span>${valor(METRICAS[0],x)}</span></b><small>Capacidad de ordenar los casos por riesgo</small><span class="mf-bar" aria-hidden="true"><i style="width:${x&&num(x.auc)!=null?Math.max(0,x.auc*100):0}%"></i><u></u></span></button>
  <button type="button" class="mf-card mf-res" data-met="recall_40_global"><b>Captura Top‑20/40/60 <span>${valor(METRICAS[7],x)}</span></b>${miniCaptura(x)}<small>Línea de referencia: revisar al azar</small></button>
  <button type="button" class="mf-card mf-res" data-met="calibracion_pp"><b>Calibración <span>${valor(METRICAS[3],x)}</span></b>${miniCal()}<small>Frecuencia observada por banda del semáforo</small></button>
- <button type="button" class="mf-card mf-res" data-met="brier"><b>Brier <span>${valor(METRICAS[2],x)}</span></b><small>Error de la probabilidad; más bajo es mejor</small></button>
+ ${resumen?'':`<button type="button" class="mf-card mf-res" data-met="brier"><b>Brier <span>${valor(METRICAS[2],x)}</span></b><small>Error de la probabilidad; más bajo es mejor</small></button>`}
  <button type="button" class="mf-card mf-res" data-met="pruebas"><b>Pruebas del motor <span>${SUITE.pruebas_aprobadas??'—'}/${SUITE.total_pruebas_ejecutadas??'—'}</span></b><small>${S.length?lig.length+' vinculadas a este modelo; el resto son generales':'Sin dato documentado'}</small></button>
- ${C?`<button type="button" class="mf-card mf-res" data-met="ciencia"><b>Pruebas científicas <span>${apro}/3</span></b><small>Correlación y VIF, monotonicidad y SHAP de este modelo</small></button>`:''}`}
+ ${C&&!resumen?`<button type="button" class="mf-card mf-res" data-met="ciencia"><b>Pruebas científicas <span>${apro}/3</span></b><small>Correlación y VIF, monotonicidad y SHAP de este modelo</small></button>`:''}`}
 
 function tablaMetricas(){const x=M[SEL];
  return `<div class="mf-chips">${METRICAS.map(mt=>`<button type="button" data-met="${mt.k}"><small>${mt.n}</small><b>${valor(mt,x)}</b></button>`).join('')}</div>`}
@@ -396,10 +397,25 @@ function vistaVars(){const m=actual();
    <td>${esc(nv.desc||SD)}</td><td>${esc(nv.unidad)}</td><td>${esc(nv.trans)}</td><td class="mf-n">${esc(nv.efecto==null?'—':pp(nv.efecto))}</td></tr>`).join('')}</tbody></table></div></section>`}).join('')}
  <p class="mf-foot">«Mueve el riesgo» es el cambio estimado de la probabilidad cuando esa variable sube una desviación estándar, en puntos porcentuales.</p>`}
 
-// ---------- Vista «Arquitectura» ----------
-function vistaArq(){const m=actual();
- if(demo())return bloqueo('La arquitectura de la red');
- return `<p class="mf-vi">Cómo transforma PAKTY los datos en una probabilidad. Toca una etapa, un nodo o una conexión para ver su ficha.</p>
+// ---------- Recorrido animado: Datos de entrada → PAKTY · red neuronal → Resultados y pruebas ----------
+// Es la pantalla principal de la sección: las ocho fuentes a la izquierda (atenuadas las que este
+// modelo no usa), el núcleo animado en el centro y los resultados a la derecha. Cambia con el modelo.
+function recorridoVisual(){const m=actual(),V=variablesModelo(m);
+ return `<div class="mf-flow">
+  <svg class="mf-wires" aria-hidden="true"></svg>
+  <section class="mf-col mf-in" aria-label="Datos de entrada"><h4>Datos de entrada</h4>
+   ${FUENTES.map(f=>{const n=V.filter(nv=>enFuente(nv,f.k)).length;
+    return `<button type="button" class="mf-card mf-src ${n?'on':'off'}" data-src="${f.k}">${ic(f.i)}<span><b>${f.n}</b><small>${V.length?(n?n+' '+(n===1?'variable':'variables'):'no usada por este modelo'):f.s}</small></span></button>`}).join('')}
+  </section>
+  <section class="mf-core" aria-label="Red neuronal PAKTY">
+   <button type="button" class="mf-blob" data-core aria-label="Explorar la red neuronal de ${esc(m.nombre)}"><span>PAK<em>TY</em></span><small>Red neuronal</small>${ic('flecha')}</button>
+   <p class="mf-core-p">Toca el núcleo para recorrer la red</p>
+  </section>
+  <section class="mf-col mf-out" aria-label="Resultados y pruebas"><h4>Resultados y pruebas</h4>${colResultados(true)}</section>
+ </div>`}
+
+function vistaArq(){
+ return `${demo()?bloqueo('La arquitectura de la red'):`<p class="mf-vi">Toca una etapa, un nodo o una conexión para ver qué recibe, qué hace y qué entrega.</p>
  <div class="mf-arq">
   <div class="mf-w-center">
    <div class="mf-tabs" role="tablist" aria-label="Forma del diagrama">
@@ -409,7 +425,7 @@ function vistaArq(){const m=actual();
    <div class="mf-w-diagram">${panelDiagrama()}</div>
   </div>
   <aside class="mf-w-right" id="mfInsp" aria-live="polite" aria-label="Ficha del elemento seleccionado"></aside>
- </div>`}
+ </div>`}`}
 
 // ---------- Vista «Validación» ----------
 function secc(t,h,sub){return h?`<section class="mf-ev"><h4>${esc(t)}</h4>${sub?`<p>${esc(sub)}</p>`:''}${h}</section>`:''}
@@ -453,7 +469,7 @@ function vista(){return TAB==='vars'?vistaVars():TAB==='arq'?vistaArq():TAB==='v
 function cuerpo(){
  return `${demo()?'<p class="mf-demo">'+ic('candado')+'<span><b>Vista de demostración.</b> Puedes recorrer el catálogo, la especificación y los resultados. El detalle técnico pide iniciar sesión.</span></p>':''}
  <div class="mf-shell">${catalogo()}
-  <div class="mf-main">${encabezado()}${pestanas()}<div class="mf-vb" id="mfVb">${vista()}</div></div>
+  <div class="mf-main">${encabezado()}${recorridoVisual()}${pestanas()}<div class="mf-vb" id="mfVb">${vista()}</div></div>
  </div>`}
 
 // ---------- Paneles (diálogo nativo: Esc, foco y teclado) ----------
@@ -517,7 +533,8 @@ function red(){const m=actual(),capas=capasActivas(m),tam=capas.map(c=>c.n),W=64
   const a=pos[i][ai],b=pos[i+1][bi],cxId=`${capas[i].key}|${ai}>${capas[i+1].key}|${bi}`,viva=k%5===0;
   conex+=`<g class="mf-cx" tabindex="0" role="button" data-cx="${cxId}" aria-label="Conexión de ${esc(etiquetaNodoCapa(capas,i,ai))} a ${esc(etiquetaNodoCapa(capas,i+1,bi))}">
    <line class="mf-hit" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>
-   <line class="mf-syn${viva?' live':''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col[k%col.length]}" style="animation-delay:${-(k%17)/6}s"/></g>`}
+   <line class="mf-syn" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col[k%col.length]}"/>
+   ${viva?`<line class="mf-signal" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col[k%col.length]}" style="animation-delay:${-(k%17)/6}s"/>`:''}</g>`}
  pos.forEach((capa,i)=>capa.forEach((p,j)=>{const key=capas[i].key,esBloque=i!==0&&tam[i]===1,attr=esBloque?`data-blk="${key}"`:`data-nd="${key}|${j}"`;
   nodos+=`<g class="mf-nd${esBloque?' mf-nd-blk':''}" ${attr} tabindex="0" role="button" aria-label="${esc(esBloque&&capas[i].colapsada&&capas[i].nReal>1?capas[i].nombre+' · '+capas[i].nReal+' nodos':etiquetaNodoCapa(capas,i,j))}">
    <circle class="mf-hit" cx="${p[0]}" cy="${p[1]}" r="${esBloque?20:14}"/>
@@ -756,7 +773,28 @@ function verPrueba(id,mostrar=abrir){const p=(SUITE.pruebas||[]).find(a=>a.id===
 function verExterna(mostrar=abrir){mostrar('Validación externa',`<div class="mf-scroll"><table class="mf-t"><tr><th>Conjunto</th><th>Tamaño de prueba</th><th>AUC‑ROC</th></tr><tr><td>Ecuador · AMIE 2025 (planteles)</td><td>1.616.492 estudiantes</td><td>0,736</td></tr><tr><td>Chile · MINEDUC 2025</td><td>1.299.423</td><td>0,834</td></tr><tr><td>Portugal · UCI (universidad)</td><td>4.424</td><td>0,902</td></tr></table></div>
  <details><summary>Ver detalle</summary><p class="mf-foot">Son experimentos de investigación con otros algoritmos (CatBoost, LightGBM) y otras poblaciones. No validan los siete modelos PAKTY. Fuente: informe «Mejora de modelos SOTA GPU 2026» del motor. Cifras reportadas por el equipo del motor; no reproducidas aquí.</p></details>`)}
 
-function pintar(foco){const host=document.getElementById('mfBody');if(!host)return;host.innerHTML=cuerpo();
+function dibujarFlujo(flujo){
+ const svg=flujo.querySelector('.mf-wires'),R=flujo.getBoundingClientRect();
+ if(!R.width||getComputedStyle(svg).display==='none'){svg.replaceChildren();return}
+ const B=flujo.querySelector('.mf-blob').getBoundingClientRect(),cy=B.top-R.top+B.height/2;
+ const reducir=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ svg.setAttribute('viewBox',`0 0 ${R.width} ${R.height}`);
+ svg.innerHTML=[...flujo.querySelectorAll('.mf-src,.mf-res')].map((tarjeta,i)=>{
+  const entrada=tarjeta.classList.contains('mf-src'),C=tarjeta.getBoundingClientRect();
+  const x=(entrada?C.right:C.left)-R.left,y=C.top-R.top+C.height/2;
+  const bx=(entrada?B.left:B.right)-R.left,by=cy+(y-cy)*.15,mx=(x+bx)/2;
+  const d=entrada?`M${x},${y} C${mx},${y} ${mx},${by} ${bx},${by}`:`M${bx},${by} C${mx},${by} ${mx},${y} ${x},${y}`;
+  // Una fuente que este modelo no usa deja el cable apagado y sin partículas.
+  const apagada=tarjeta.classList.contains('off'),color=entrada?'#6fb7ff':'#b8a0ff';
+  return `<path d="${d}" fill="none" stroke="${apagada?'#ffffff':color}" stroke-opacity="${apagada?'.12':'.52'}" stroke-width="1.4"/>
+   ${reducir||apagada?'':`<circle class="mf-particula" r="2.7" fill="${color}"><animateMotion dur="${2.4+i%3*.45}s" begin="${-i*.37}s" repeatCount="indefinite" path="${d}"/></circle>`}`;
+ }).join('');
+}
+
+function pintar(foco){const host=document.getElementById('mfBody');if(!host)return;
+ observarFlujo?.disconnect();host.innerHTML=cuerpo();
+ const flujo=host.querySelector('.mf-flow');
+ if(flujo){dibujarFlujo(flujo);observarFlujo=new ResizeObserver(()=>dibujarFlujo(flujo));observarFlujo.observe(flujo)}
  // La vista de arquitectura abre siempre con el primer bloque en el inspector.
  if(TAB==='arq'&&!demo())mostrarBloque(bloquesActivos(actual())[0]);
  if(foco){const b=host.querySelector(`[data-mod="${SEL}"]`);if(b)b.focus({preventScroll:true})}}
@@ -786,6 +824,10 @@ window.mfMontar=function(m){const root=document.getElementById('mf');if(!root)re
    mostrarBloque(b);return}
   // De aquí en adelante es detalle técnico: protegido en el demo (conserva los permisos actuales de MLOps).
   if(demo())return pedirSesion();
+  // El núcleo abre la red: lleva a la vista de arquitectura en modo grafo y marca la primera entrada.
+  if('core' in a){if(TAB!=='arq'||VISTA!=='grafo'){TAB='arq';VISTA='grafo';pintar()}
+   const dg=root.querySelector('.mf-w-diagram');if(dg)dg.scrollIntoView({block:'nearest',behavior:'smooth'});
+   const entrada=root.querySelector('.mf-net [data-nd]');if(entrada){entrada.focus({preventScroll:true});activar(entrada,d)}return}
   if(a.nd){const[k,idx]=a.nd.split('|');resaltarNodo(k,+idx);verNodo(k,+idx);return}
   if(a.cx){resaltarConexion(a.cx);verConexion(a.cx);return}
   if(a.var!=null){const m2=actual(),nv=variablesModelo(m2)[+a.var];
