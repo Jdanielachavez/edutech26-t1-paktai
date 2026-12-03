@@ -171,7 +171,7 @@ const COLOR={VERDE:'#3fbf8f',AMARILLO:'#f5c84c',NARANJA:'#ff9f43',ROJO:'#ef5d6f'
 
 // Vistas de la sección de trabajo: al elegir un modelo se actualizan todas.
 const VISTAS=[['spec','Especificación'],['vars','Variables'],['arq','Arquitectura'],['val','Validación'],['test','Pruebas']];
-let M={},SUITE={},SEL='ausentismo',VERSION='',GEN='',POLITICA=null,VISTA='grafo',TAB='arq',DETALLE={},PENDIENTES=null;
+let M={},SUITE={},SEL='ausentismo',VERSION='',GEN='',POLITICA=null,VISTA='grafo',TAB='spec',DETALLE={},PENDIENTES=null;
 let observarFlujo;
 const actual=()=>MODELOS.find(x=>x.k===SEL);
 // Ficha real del modelo activo publicada por el motor (modelos_detalle). Si no está, se usan los respaldos auditados.
@@ -205,17 +205,36 @@ const enFuente=(nv,k)=>nv.fuenteId===k||fuentesDe(nv.id).includes(k);
 // solo nodo (representa el bloque funcional completo) y solo las entradas y la salida son reales.
 function tamCapas(m){const n=variablesModelo(m).length||6;return [n,1,1,1,1]}
 
+// El motor nombra sus bloques en términos técnicos («Ensamble implícito TabM_mini (K=32)»).
+// Aquí cada bloque se presenta por lo que hace, en una línea; el nombre técnico del motor
+// queda dentro de «Ver detalle».
+const CLARO=[
+ [/input|entrada|preproc|scal|suaviz|realmlp/i,'Ordena los datos','Los pone todos en la misma escala'],
+ [/film|context/i,'Mira el contexto','Pesa cada señal según el colegio y el barrio'],
+ [/ensemble|tabm|adaptador|adapters/i,'Pide varias opiniones','Modelos pequeños que votan a la vez'],
+ [/skip|lineal|linear/i,'Vía directa','Lo evidente llega sin rodeos'],
+ [/residual|oculta|hidden|mlp/i,'Cruza las señales','Combina faltas, notas y pagos entre sí'],
+ [/output|salida|head|cabeza/i,'Da el resultado','Lo convierte en probabilidad y color'],
+ [/calib/i,'Afina el porcentaje','Para que un 30 % quiera decir 30 %']];
+function claroDe(id,nombre,k){const r=CLARO.find(x=>x[0].test(`${id||''} ${nombre||''}`));
+ if(!r)return{n:nombre||id||SD,t:''};
+ return{n:r[1],t:r[1]==='Pide varias opiniones'&&k?`${k} modelos pequeños que votan a la vez`:r[2]}}
+
 // Bloques funcionales del modelo: los que publica el motor (arquitectura.bloques_arquitectura) o,
 // si no los publica, los bloques documentados en el README y el informe técnico.
-function bloquesActivos(m){const d=det(),B=d&&d.arquitectura&&d.arquitectura.bloques_arquitectura;
- if(Array.isArray(B)&&B.length)return B.slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(b=>({k:b.id,n:b.nombre||b.id,t:b.tipo||'',real:b}));
- return BLOQUES.map(b=>({k:b.k,n:b.n,t:b.t,real:null,estatico:b}))}
+function bloquesActivos(m){const d=det(),a=d&&d.arquitectura,B=a&&a.bloques_arquitectura,k=a&&a.dimensiones&&a.dimensiones.k_ens;
+ if(Array.isArray(B)&&B.length)return B.slice().sort((x,y)=>(x.orden||0)-(y.orden||0)).map(b=>{const c=claroDe(b.id,b.nombre,k);
+  return {k:b.id,n:c.n,t:c.t,tec:b.nombre||b.id,real:b}});
+ return BLOQUES.map(b=>({k:b.k,n:b.n,t:b.t,tec:b.n,real:null,estatico:b}))}
 
 // Cada capa del grafo apunta a su bloque de arquitectura: pulsar un nodo del grafo abre la misma
-// ficha técnica que el bloque equivalente del flujo, sin depender del orden de los bloques.
+// ficha que el bloque equivalente del flujo, sin depender del orden ni del idioma de los ids.
 const MAPA_CAPA={capa_entradas:'entrada_preprocesamiento',capa_film:'modulacion_film',capa_tabm:'adaptadores_tabm_mini',
  capa_oculta:'rama_oculta_residual_monotona',capa_salida:'cabeza_estocastica_salida'};
-const resolverCapa=id=>MAPA_CAPA[id]||id;
+// Si el id no está en el mapa, se empareja por lo que significa (el motor usa ids en inglés).
+function resolverCapa(id){if(MAPA_CAPA[id])return MAPA_CAPA[id];const B=bloquesActivos(actual());
+ if(B.some(b=>b.k===id))return id;
+ const c=claroDe(id,'');const e=B.find(b=>b.n===c.n);return e?e.k:id}
 
 // Ficha de un bloque o capa: campos reales del motor cuando existen; si no, la ficha documentada.
 function fichaCapa(capaId,m){const B=bloquesActivos(m),id=resolverCapa(capaId);
@@ -230,10 +249,9 @@ function fichaCapa(capaId,m){const B=bloquesActivos(m),id=resolverCapa(capaId);
  const salida=(/salida/i.test(e.k)||/salida/i.test(b.tipo||''))&&(eq||cab);
  const recibe=ant?`Lo que entrega «${ant.n}».`:(variablesModelo(m).length?`Las ${variablesModelo(m).length} variables de este modelo, tal como llegan del colegio y de las fuentes nacionales.`:SD);
  const entrega=sig?`Su resultado pasa a «${sig.n}».`:'La probabilidad final del evento que evalúa este modelo.';
- return `<p class="mf-tag">${esc(b.tipo||'Bloque de la arquitectura')}</p>
+ return `<p class="mf-tag">${esc(e.t||b.tipo||'Paso de la red')}</p>
  <dl>${dato('Qué recibe',recibe)}${dato('Qué hace',b.explicacion_corta||SD)}${dato('Qué entrega',entrega)}</dl>
- ${b.activo_en_modelo===false?'<p class="mf-foot">Este bloque no está activo en este modelo.</p>':''}
- <details><summary>Ver detalle</summary><dl>${dato('Forma de entrada',b.forma_entrada||SD)}${dato('Forma de salida',b.forma_salida||SD)}${dato('Neuronas',b.neuronas==null?SD:String(b.neuronas))}${dato('Función de activación',b.activacion||SD)}${dato('Fórmula',b.formula||SD)}
+ <details><summary>Ver detalle</summary><dl>${dato('Nombre técnico',e.tec||b.id||SD)}${dato('Forma de entrada',b.forma_entrada||SD)}${dato('Forma de salida',b.forma_salida||SD)}${dato('Neuronas',b.neuronas==null?SD:String(b.neuronas))}${dato('Función de activación',b.activacion||SD)}${dato('Fórmula',b.formula||SD)}
  ${c&&c.nReal!=null?dato('Nodos en el grafo',String(c.nReal)):''}
  ${salida&&eq&&eq.proceso_estocastico?dato('Proceso estocástico',etiqueta(eq.proceso_estocastico)):''}${salida&&eq&&eq.formula_texto?dato('Ecuación',eq.formula_texto):''}${salida&&eq&&eq.restriccion_monotona?dato('Restricción monótona',eq.restriccion_monotona):''}${salida&&cab&&cab.nombre_legible?dato('Cabeza de salida',cab.nombre_legible):''}${salida&&cab&&cab.activacion_salida?dato('Activación de salida',cab.activacion_salida):''}${salida&&cab&&cab.funcion_perdida_entrenamiento?dato('Función de pérdida',cab.funcion_perdida_entrenamiento):''}${salida&&cab&&cab.calibracion_posthoc?dato('Calibración posterior',cab.calibracion_posthoc):''}</dl>
  ${c&&c.colapsada?`<p class="mf-foot">En el grafo, sus ${c.nReal} nodos se agrupan en uno solo para que el esquema siga siendo legible.</p>`:''}</details>`}
@@ -244,8 +262,9 @@ function fichaCapa(capaId,m){const B=bloquesActivos(m),id=resolverCapa(capaId);
 // dice cuántos nodos tiene en realidad: nunca se dibuja un número de neuronas distinto del real.
 const MAX_NODOS=14;
 function capasActivas(m){const d=det(),C=d&&d.arquitectura&&d.arquitectura.diagrama_capas;
- if(Array.isArray(C)&&C.length)return C.map((c,i)=>{const nr=Math.max(1,+c.n_nodos||1);
-  return {key:c.id,nombre:c.nombre||c.id,sub:c.subtitulo||'',tipo:c.tipo||'',nReal:nr,
+ const k=d&&d.arquitectura&&d.arquitectura.dimensiones&&d.arquitectura.dimensiones.k_ens;
+ if(Array.isArray(C)&&C.length)return C.map((c,i)=>{const nr=Math.max(1,+c.n_nodos||1),cl=claroDe(c.id,c.nombre,k);
+  return {key:c.id,nombre:cl.n,sub:c.subtitulo||cl.t||'',tipo:c.tipo||'',nReal:nr,
    n:i===0||nr<=MAX_NODOS?nr:1,colapsada:i>0&&nr>MAX_NODOS,
    etiquetas:Array.isArray(c.etiquetas_nodos)&&c.etiquetas_nodos.length===nr?c.etiquetas_nodos:null}});
  const tam=tamCapas(m);
@@ -265,12 +284,12 @@ function miniCal(){const B=res('calibracion')&&res('calibracion').bandas_semafor
 
 function colResultados(resumen=false){const x=M[SEL],S=SUITE.pruebas||[],lig=S.filter(vinculadas),C=(det()||{}).pruebas_cientificas_modelo;
  const apro=C?['correlacion_y_vif','monotonicidad','shap_global'].filter(k=>C[k]&&/aprob|ok|pas/i.test(String(C[k].estado))).length:0;
- return `<button type="button" class="mf-card mf-res" data-met="auc"><b>AUC‑ROC <span>${valor(METRICAS[0],x)}</span></b><small>Capacidad de ordenar los casos por riesgo</small><span class="mf-bar" aria-hidden="true"><i style="width:${x&&num(x.auc)!=null?Math.max(0,x.auc*100):0}%"></i><u></u></span></button>
- <button type="button" class="mf-card mf-res" data-met="recall_40_global"><b>Captura Top‑20/40/60 <span>${valor(METRICAS[7],x)}</span></b>${miniCaptura(x)}<small>Línea de referencia: revisar al azar</small></button>
- <button type="button" class="mf-card mf-res" data-met="calibracion_pp"><b>Calibración <span>${valor(METRICAS[3],x)}</span></b>${miniCal()}<small>Frecuencia observada por banda del semáforo</small></button>
- ${resumen?'':`<button type="button" class="mf-card mf-res" data-met="brier"><b>Brier <span>${valor(METRICAS[2],x)}</span></b><small>Error de la probabilidad; más bajo es mejor</small></button>`}
- <button type="button" class="mf-card mf-res" data-met="pruebas"><b>Pruebas del motor <span>${SUITE.pruebas_aprobadas??'—'}/${SUITE.total_pruebas_ejecutadas??'—'}</span></b><small>${S.length?lig.length+' vinculadas a este modelo; el resto son generales':'Sin dato documentado'}</small></button>
- ${C&&!resumen?`<button type="button" class="mf-card mf-res" data-met="ciencia"><b>Pruebas científicas <span>${apro}/3</span></b><small>Correlación y VIF, monotonicidad y SHAP de este modelo</small></button>`:''}`}
+ return `<button type="button" class="mf-card mf-res" data-met="auc"><b>Acierto al ordenar <span>${valor(METRICAS[0],x)}</span></b><small>Pone delante a quien sí tiene el problema</small><span class="mf-bar" aria-hidden="true"><i style="width:${x&&num(x.auc)!=null?Math.max(0,x.auc*100):0}%"></i><u></u></span></button>
+ <button type="button" class="mf-card mf-res" data-met="recall_40_global"><b>Casos que encuentra <span>${valor(METRICAS[7],x)}</span></b>${miniCaptura(x)}<small>Revisando a los 40 de mayor riesgo</small></button>
+ <button type="button" class="mf-card mf-res" data-met="calibracion_pp"><b>Porcentaje fiable <span>${valor(METRICAS[3],x)}</span></b>${miniCal()}<small>Lo que anuncia frente a lo que pasó</small></button>
+ ${resumen?'':`<button type="button" class="mf-card mf-res" data-met="brier"><b>Error del porcentaje <span>${valor(METRICAS[2],x)}</span></b><small>Más bajo, mejor</small></button>`}
+ <button type="button" class="mf-card mf-res" data-met="pruebas"><b>Revisiones del motor <span>${SUITE.pruebas_aprobadas??'—'}/${SUITE.total_pruebas_ejecutadas??'—'}</span></b><small>${S.length?'Automáticas, en cada arranque':'Sin dato documentado'}</small></button>
+ ${C&&!resumen?`<button type="button" class="mf-card mf-res" data-met="ciencia"><b>Pruebas del modelo <span>${apro}/3</span></b><small>Variables, dirección del riesgo y explicación</small></button>`:''}`}
 
 function tablaMetricas(){const x=M[SEL];
  return `<div class="mf-chips">${METRICAS.map(mt=>`<button type="button" data-met="${mt.k}"><small>${mt.n}</small><b>${valor(mt,x)}</b></button>`).join('')}</div>`}
@@ -309,20 +328,15 @@ function catalogo(){return `<nav class="mf-cat" aria-label="Catálogo de modelos
  ${MODELOS.map(x=>{const a=M[x.k];
   return `<button type="button" class="mf-cat-i" data-mod="${x.k}" aria-current="${x.k===SEL?'true':'false'}">
    <b>${esc(x.corto)}</b><small>${esc(x.nombre)}</small>
-   <em>AUC ${a&&num(a.auc)!=null?n3(a.auc):'—'}</em></button>`}).join('')}
- <p class="mf-cat-f">Cada modelo estima un evento distinto: su AUC solo se lee junto a su objetivo y su cohorte.</p></nav>`}
+   <em>AUC ${a&&num(a.auc)!=null?n3(a.auc):'—'}</em></button>`}).join('')}</nav>`}
 
-function encabezado(){const m=actual(),d=det()||{},c=d.cohorte_y_procedencia||{},x=M[m.k],co=cohorte(m.k);
+// Encabezado del modelo: su nombre, qué anticipa en una frase y la línea de ficha técnica.
+function encabezado(){const m=actual(),d=det()||{},co=cohorte(m.k);
  return `<header class="mf-mh">
- <div class="mf-mh-t"><h3>${esc(d.nombre_legible||m.nombre)}</h3>
+ <div class="mf-mh-t"><h3>${esc(m.nombre)}</h3>
   <span class="mf-pill">${esc(d.id_artefacto_pytorch||m.motor)}${VERSION?' · '+esc(VERSION):''}</span></div>
- <p class="mf-mh-p">${esc(d.que_predice||m.pred)}</p>
- <div class="mf-mh-k">
-  <div><span>AUC‑ROC</span><b>${x&&num(x.auc)!=null?n3(x.auc):'—'}</b></div>
-  <div><span>Variable objetivo</span><b><code>${esc(d.objetivo_tecnico||m.obj)}</code></b></div>
-  <div><span>Cohorte evaluada</span><b>${co?`${co.n} estudiantes · ${co.p} casos`:SD}</b></div>
-  <div><span>Evidencia</span><b>${esc(tipoEvidencia(c))}</b></div>
- </div></header>`}
+ <p class="mf-mh-p">${esc(m.pred)}</p>
+ <p class="mf-mh-m"><code>${esc(d.objetivo_tecnico||m.obj)}</code>${co?`<span>${co.n} estudiantes evaluados · ${co.p} casos</span>`:''}</p></header>`}
 
 function pestanas(){return `<div class="mf-vt" role="tablist" aria-label="Vistas del modelo">${VISTAS.map(([k,n])=>
  `<button type="button" role="tab" data-tab="${k}" aria-selected="${TAB===k?'true':'false'}">${n}</button>`).join('')}</div>`}
@@ -351,8 +365,7 @@ function vistaSpec(){const m=actual(),d=det()||{},a=d.arquitectura||{},di=a.dime
   fila('Variable objetivo',d.objetivo_tecnico||m.obj),
   fila('Definición del evento',d.objetivo_legible),
   fila('Qué significa la salida',`Probabilidad entre 0 y 100 % de que ocurra ese evento${cab&&cab.nombre_legible?`, calculada por ${cab.nombre_legible.toLowerCase()}`:''}.`),
-  fila('Dimensión de salida',di.output_dim_inferencia!=null?`${di.output_dim_inferencia} valor por estudiante`:'')],
-  `<p class="mf-foot">La ventana de observación y el horizonte de predicción no vienen en esta respuesta del motor: aparecerán aquí en cuanto <code>modelos_detalle</code> los publique.</p>`)}
+  fila('Dimensión de salida',di.output_dim_inferencia!=null?`${di.output_dim_inferencia} valor por estudiante`:'')])}
  ${bloq('Implementación',[
   filaH('Preprocesamiento',ir('entrada_preprocesamiento','Escalado robusto y recorte de las variables')),
   filaH('Modulación por contexto',di.film_activo?ir('modulacion_film',`FiLM activo${di.film_bottleneck_dim!=null?` · cuello de botella ${di.film_bottleneck_dim}`:''}`):''),
@@ -771,7 +784,7 @@ function verPrueba(id,mostrar=abrir){const p=(SUITE.pruebas||[]).find(a=>a.id===
  ${dato('Alcance',v&&v.length?'Vinculada a: '+v.map(nombres).join(', '):(p.alcance?etiqueta(p.alcance):'General del motor'))}${dato('Evidencia',p.procedencia_evidencia?etiqueta(p.procedencia_evidencia):'Demo sintética (verificación automática del motor)')}${p.evidencia_fuente?dato('Fuente de la evidencia',p.evidencia_fuente):''}${p.categoria?dato('Categoría',etiqueta(p.categoria)):''}</dl></details>`)}
 
 function verExterna(mostrar=abrir){mostrar('Validación externa',`<div class="mf-scroll"><table class="mf-t"><tr><th>Conjunto</th><th>Tamaño de prueba</th><th>AUC‑ROC</th></tr><tr><td>Ecuador · AMIE 2025 (planteles)</td><td>1.616.492 estudiantes</td><td>0,736</td></tr><tr><td>Chile · MINEDUC 2025</td><td>1.299.423</td><td>0,834</td></tr><tr><td>Portugal · UCI (universidad)</td><td>4.424</td><td>0,902</td></tr></table></div>
- <details><summary>Ver detalle</summary><p class="mf-foot">Son experimentos de investigación con otros algoritmos (CatBoost, LightGBM) y otras poblaciones. No validan los siete modelos PAKTY. Fuente: informe «Mejora de modelos SOTA GPU 2026» del motor. Cifras reportadas por el equipo del motor; no reproducidas aquí.</p></details>`)}
+ <details><summary>Ver detalle</summary><p class="mf-foot">Experimentos con otros algoritmos (CatBoost, LightGBM) sobre poblaciones nacionales. Fuente: informe «Mejora de modelos SOTA GPU 2026» del motor.</p></details>`)}
 
 function dibujarFlujo(flujo){
  const svg=flujo.querySelector('.mf-wires'),R=flujo.getBoundingClientRect();

@@ -2575,17 +2575,14 @@ function opsModelos(m){const M=m.metricas_validacion_oof_modelos||{};
 async function mlops(){
  let body='',mlm=null;
  try{const[m,tt]=await Promise.all([api('GET','/api/v1/admin/mlops/overview-and-drift'),api('GET','/api/v1/admin/tenants').catch(e=>{if(e.message===STALE)throw e;return{}})]);
-  const S=m.suite_integridad||{},C=m.curva_flywheel_simulada||[],L=m.mlops_manifiesto?.candados_promocion_champion_challenger||[],V=m.estado_produccion_en_vivo||{},R=opsModelos(m),T=tt.tenants||[];mlm=m;
-  const ok=S.pruebas_aprobadas!=null&&S.pruebas_aprobadas===S.total_pruebas_ejecutadas;
-  body=`<div class="k4b"><div class="kc"><span>Modelos en el catálogo</span><b>${R.length||7}</b><small>cada uno estima un evento distinto</small></div>
-   <div class="kc"><span>Suite de integridad</span><b>${S.pruebas_aprobadas??'—'}/${S.total_pruebas_ejecutadas??'—'}</b><small>${ok?'todas las pruebas aprobadas':'hay pruebas que fallan'}</small></div>
-   <div class="kc"><span>Estudiantes evaluados</span><b>${N(V.total_estudiantes_evaluados)?.toLocaleString('es')??'—'}</b><small>en ${N(V.colegios_con_scoring)??T.length??'—'} colegios</small></div>
-   <div class="kc"><span>Versión del motor</span><b style="font-size:16px">${esc(m.version_motor_activo||'—')}</b><small>${m.generado_artefactos_utc?'artefactos del '+esc(new Date(m.generado_artefactos_utc).toLocaleDateString('es')):''}</small></div></div>
-   ${mfHTML()}
-   ${L.length?`<div class="card" style="margin-top:18px"><h3>Requisitos para cambiar el modelo por uno nuevo</h3><ul class="ticks">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
-   ${C.length?`<div class="card" style="margin-top:18px"><h3>Cómo mejoraría con más colegios</h3><p class="mini2">Proyección, no medición.</p><table class="tt"><tr><th>Colegios</th><th>Estudiantes</th><th>Acierto</th></tr>${C.map(r=>`<tr><td>${esc(r.colegios_conectados_saas)}</td><td>${N(r.estudiantes_anonimizados_pool)?.toLocaleString('es')??'—'}</td><td>${n3(r.auc_colegios_nuevos_zero_shot)}</td></tr>`).join('')}</table></div>`:''}`}
+  const S=m.suite_integridad||{},V=m.estado_produccion_en_vivo||{},R=opsModelos(m),T=tt.tenants||[];mlm=m;
+  body=`<div class="k4b"><div class="kc"><span>Modelos activos</span><b>${R.length||7}</b><small>uno por cada riesgo</small></div>
+   <div class="kc"><span>Revisiones aprobadas</span><b>${S.pruebas_aprobadas??'—'}/${S.total_pruebas_ejecutadas??'—'}</b><small>automáticas, en cada arranque</small></div>
+   <div class="kc"><span>Estudiantes evaluados</span><b>${N(V.total_estudiantes_evaluados)?.toLocaleString('es')??'—'}</b><small>en ${N(V.colegios_con_scoring)??T.length??'—'} colegio${(N(V.colegios_con_scoring)??T.length)===1?'':'s'}</small></div>
+   <div class="kc"><span>Motor</span><b style="font-size:16px">${esc(m.version_motor_activo||'—')}</b><small>${m.generado_artefactos_utc?'entrenado el '+esc(new Date(m.generado_artefactos_utc).toLocaleDateString('es')):''}</small></div></div>
+   ${mfHTML()}`}
  catch(e){if(e.message===STALE)throw e;body=`<div class="errbox">${esc(e.message)}</div>`}
- $('#app').innerHTML=`<div class="planeb"><span class="badge">MLOps · Calidad del modelo</span><h1>¿El modelo sigue <em>sano</em>?</h1><p class="sub">Explora qué datos usa cada modelo, cómo funciona y qué evidencia respalda sus resultados</p>${body}</div>`;
+ $('#app').innerHTML=`<div class="planeb"><span class="badge">E-Pakty · MLOps</span><h1>Así <em>piensa</em> PAKTY</h1><p class="sub">Elige un modelo y recórrelo: de dónde salen sus datos, cómo los procesa y qué tan bien acierta.</p>${body}</div>`;
  if(mlm)mfMontar(mlm)}
 
 async function tenants(){
