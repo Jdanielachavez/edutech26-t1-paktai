@@ -1,0 +1,41 @@
+/* E-Pakty — tokens de diseño (único lugar donde se definen colores, tipografía y curvas).
+   Se carga ANTES del <style> de index.html. El resto del CSS sólo usa var(--…); no redefine :root.
+   Los nombres --teal/--teal2 son históricos: hoy son el MORADO de la marca. Ver PAKTAI/README_INTERFAZ.md. */
+:root{
+  /* Marca: morado + noche + amarillo sol */
+  --teal:#5B36B4;          /* acento principal (morado) */
+  --teal2:#4A2A99;         /* acento oscuro / hover */
+  --mint:#C9B8F5;          /* morado claro */
+  --wash:#EDE7FF;          /* fondo morado suave */
+  --night:#24113F;         /* noche */
+  --sun:#F5C84C;--sunsoft:#FFF4C7;
+
+  /* Neutros (pantallas de la app) */
+  --paper:#FBFAFE;--paper2:#F3F0FB;--surface:#FFFFFF;
+  --ink:#211B2D;--ink2:#4A4358;--muted:#625A74;--line:#E2DCF0;
+
+  /* Portada estilo Apple: mismos colores de marca, neutros grises */
+  --a-bg:#FBFBFD;--a-gray:#F5F5F7;--a-ink:#1D1D1F;--a-ink2:#424245;--a-muted:#6E6E73;--a-line:#D2D2D7;
+  --a-acc:var(--teal);--a-acc2:var(--teal2);
+  --a-sun:var(--sun);--a-sun2:var(--sunsoft);--a-sun-ink:#5A3E00;
+
+  /* Riesgo: semáforo escolar (contrato v2.1) */
+  --ROJO:#B9384A;--ROJOb:#FBEAEC;
+  --NARANJA:#A94A06;--NARANJAb:#FDEFE0;
+  --AMARILLO:#8A5A00;--AMARILLOb:#FFF4C7;
+  --VERDE:#287A5A;--VERDEb:#E5F4EC;
+  /* Riesgo: escala de gráficos */
+  --crit:#d23c2f;--high:#e8892b;--mid:#f2c94c;--low:#3fbf8f;
+
+  /* Tipografía: nativa del sistema, sin fuentes externas */
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+  --font-text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --font-data:"SF Mono","SFMono-Regular",ui-monospace,Menlo,Monaco,Consolas,monospace;
+  --font-display:"E-Pakty Display",-apple-system,"Segoe UI",sans-serif;
+  --sans:var(--font-text);--serif:var(--font-ui);--mono:var(--font-data);
+
+  /* Movimiento */
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-drawer:cubic-bezier(.32,.72,0,1);
+}

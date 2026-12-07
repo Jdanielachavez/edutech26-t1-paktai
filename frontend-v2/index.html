@@ -6,9 +6,8 @@
 <title>E-Pakty · Alerta temprana</title>
 <link rel="icon" href="epakty-logo.png" type="image/png">
 <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tokens.css">
 <style>
-:root{--paper:#f4efe6;--paper2:#ebe4d6;--ink:#10231f;--ink2:#2c423d;--muted:#6b756f;--line:#d8cfbd;--mint:#5fd8c3;--teal:#0f5c52;--sun:#ffd84a;
---crit:#d23c2f;--high:#e8892b;--mid:#f2c94c;--low:#5fd8c3;--serif:"Fraunces",Georgia,serif;--sans:"Instrument Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
 body{font-family:var(--sans);background:var(--paper);color:var(--ink);min-height:100vh;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -113,8 +112,6 @@ select,input{font:inherit;padding:12px 16px;border:1.5px solid var(--ink);border
 @media(max-width:860px){.stats,.pillars,.roles,.two2{grid-template-columns:1fr}.stat{border-right:0}.terr .t{grid-template-columns:1fr 70px}.terr .t .div{grid-column:1/-1;order:3}.sec{margin-top:64px}}
 
 /* ===== E-Pakty · identidad PAKTAI (morado + noche + crema) con amarillo sol de Ecuador ===== */
-:root{--paper:#f6f3ee;--paper2:#eeeae2;--surface:#fbfaf7;--ink:#16122c;--ink2:#4b4763;--muted:#6b6783;--line:#dcd7cd;--teal:#5a3de6;--teal2:#4a2fd1;--mint:#a898ff;--sun:#f5b92a;--sunsoft:#fdf0c9;--wash:#efebfb;--night:#110e24;--low:#3fbf8f;
---serif:"Inter",-apple-system,system-ui,sans-serif;--sans:"Inter",-apple-system,system-ui,sans-serif;--mono:"Inter",-apple-system,system-ui,sans-serif}
 body{background:var(--paper);font-family:var(--sans);color:var(--ink)}body:before{display:none}
 .top{margin:14px 20px 0;top:14px;border-radius:99px;background:var(--night);border:1px solid #f3f0fa22;padding:9px 12px 9px 22px;box-shadow:0 10px 30px #110e2433}
 .brand{display:flex;align-items:center;gap:12px;color:#fff;font:600 15px var(--sans);letter-spacing:.34em}.brand:before{display:none}.brand img{display:block;width:36px;height:36px}
@@ -258,7 +255,6 @@ textarea.dm{width:100%;min-height:130px;border:1.5px solid var(--line);border-ra
 .casebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 
 /* ===== Semaforización escolar calibrada (contrato v2.1: nada de letras bancarias) ===== */
-:root{--ROJO:#C0392B;--ROJOb:#FDEDEC;--NARANJA:#D95F02;--NARANJAb:#FDF2E9;--AMARILLO:#B7950B;--AMARILLOb:#FEF9E7;--VERDE:#1B9E77;--VERDEb:#E8F8F5}
 .sem{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font:600 12px var(--sans);white-space:nowrap}.sem:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .sem.ROJO{background:var(--ROJOb);color:var(--ROJO)}.sem.NARANJA{background:var(--NARANJAb);color:var(--NARANJA)}.sem.AMARILLO{background:var(--AMARILLOb);color:var(--AMARILLO)}.sem.VERDE{background:var(--VERDEb);color:var(--VERDE)}
 .k4b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}.kc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}.kc span{font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -335,16 +331,6 @@ table.tt tr.go{cursor:pointer}table.tt tr.go:hover td{background:var(--wash)}.mi
 @media(max-width:760px){.step{grid-template-columns:44px 1fr}.step .btn{grid-column:1/-1}}
 
 /* ===== Capa de diseño 2 · paleta E-Pakty y tipografía nativa (sin fuentes externas) ===== */
-:root{
- --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
- --font-text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
- --font-data:"SF Mono","SFMono-Regular",ui-monospace,Menlo,Monaco,Consolas,monospace;
- --sans:var(--font-text);--serif:var(--font-ui);--mono:var(--font-data);
- --night:#24113F;--teal:#5B36B4;--teal2:#4A2A99;--wash:#EDE7FF;--mint:#C9B8F5;
- --sun:#F5C84C;--sunsoft:#FFF4C7;--paper:#FBFAFE;--paper2:#F3F0FB;--surface:#FFFFFF;
- --ink:#211B2D;--ink2:#4A4358;--muted:#625A74;--line:#E2DCF0;
- --ROJO:#B9384A;--ROJOb:#FBEAEC;--NARANJA:#A94A06;--NARANJAb:#FDEFE0;--AMARILLO:#8A5A00;--AMARILLOb:#FFF4C7;--VERDE:#287A5A;--VERDEb:#E5F4EC;
- --ease-out:cubic-bezier(.16,1,.3,1)}
 html{scrollbar-color:#5B36B4 #F3F0FB}
 body{font-family:var(--font-text);font-feature-settings:"kern" 1,"liga" 1,"calt" 1;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--paper);color:var(--ink)}
 h1,h2,h3,h4,.app-title,.btn,.top .nav button{font-family:var(--font-ui)}
@@ -484,7 +470,6 @@ input,textarea,select{caret-color:var(--teal)}
 @media(max-width:640px){.top{position:relative;top:0;margin:10px 10px 0}.top .nav{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.top .nav::-webkit-scrollbar{display:none}.top .nav>*,.top .nav button{white-space:nowrap;flex:none}}
 @media(prefers-reduced-motion:reduce){.hero>div:first-child>*,.mapa{animation:none!important}*{transition:none!important}}
 /* ===== Capa 3 · Portada (Inicio) ===== */
-:root{--spring:cubic-bezier(.34,1.56,.64,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
 .brand{text-decoration:none;cursor:pointer}
 .top{view-transition-name:nav}
 ::view-transition-old(root){animation:vt-out .22s var(--ease-out) both}
@@ -1002,7 +987,6 @@ input,textarea,select{caret-color:var(--teal)}
 .v-quote p{font-size:clamp(26px,9vw,88px)}
 @media(max-width:980px){.v-hero h1{font-size:clamp(30px,9.4vw,60px)}}
 /* ===== Capa 9 · Sobrio y elegante (tipo Apple) — manda sobre las capas anteriores de la portada ===== */
-:root{--a-bg:#FBFBFD;--a-gray:#F5F5F7;--a-ink:#1D1D1F;--a-ink2:#424245;--a-muted:#6E6E73;--a-line:#D2D2D7;--a-acc:#5B36B4;--a-acc2:#4A2A99}
 body{background:#fff;color:var(--a-ink)}
 /* Barra superior translúcida */
 .top :focus-visible{outline:2px solid var(--a-acc)!important;outline-offset:2px}
@@ -1116,7 +1100,6 @@ body{background:#fff;color:var(--a-ink)}
 .ck .cfg{border-top-color:var(--a-line)}.ck .cfg small{color:var(--a-muted)}
 
 /* ===== Capa 10 · Morado + amarillo de la marca, con mesura ===== */
-:root{--a-sun:#F5C84C;--a-sun2:#FFF4C7;--a-sun-ink:#5A3E00}
 .top .cta-top{background:var(--a-sun);color:#24113F}.top .cta-top:hover{background:#FFD76A;color:#24113F}
 .v-hero{background:radial-gradient(60% 70% at 100% 0%,#FFF1C4 0,transparent 60%),radial-gradient(55% 70% at 0% 100%,#E9E1FD 0,transparent 60%),#FBFBFD}
 .v-hero h1 .y>span{color:var(--a-acc);background:linear-gradient(transparent 70%,#F5C84C99 70% 92%,transparent 92%)}
@@ -1398,7 +1381,6 @@ th.srt{cursor:pointer;user-select:none;white-space:nowrap}th.srt:hover{color:var
  font-weight:400 700;font-style:normal;font-display:swap;
  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD;
 }
-:root{--font-display:"E-Pakty Display",-apple-system,"Segoe UI",sans-serif}
 :is(h1,h2,h3,.ttl,.dt,.v-h2,.det-hero h1,.inf-sheet h2,.v-hero h1,.appmode h1,#app h1,#drawer h2,.stage h1,.home h1,.calc h2,.si-form h2,.contact h2,.band h2,.qh h2,.right h2,.demoband h2,.datasec h2,.det-sec h2){font-family:var(--font-display)!important;font-weight:600;letter-spacing:-.025em}
 :is(.v-hero h1,.v-h2,.stage h1,.home h1){letter-spacing:-.035em;font-weight:700}
 .inf-h b{font-family:var(--font-display);font-weight:700;letter-spacing:.02em}
