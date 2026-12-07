@@ -42,6 +42,38 @@
   };
   const sonar = (nombre) => { if (activo) SONIDOS[nombre]?.(); };
 
+  // El navegador sólo deja sonar después de la primera interacción (clic, tecla o toque):
+  // con ella se habilita el audio para que también suenen las animaciones al bajar.
+  const habilitar = () => { if (activo) audio(); };
+  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, habilitar, { once: true, passive: true }));
+
+  // Sonido de las animaciones: una nota por cada paso, justo cuando aparece (usa su retraso --d).
+  // «Cómo acompañamos» (Prioriza, Interviene, Acompaña, Mide) sube do-mi-sol-do;
+  // «Acompañamiento académico de calidad.» suena con un acorde que se abre palabra por palabra.
+  const ANIMADOS = [
+    { sel: '.steps3', hijos: '.st3', notas: [523, 659, 784, 1047] },
+    { sel: '#ia', hijos: 'p > span', notas: [392, 494, 587], largo: 0.5 },
+  ];
+  const yaSono = new WeakSet();
+  const retraso = (el) => parseFloat(getComputedStyle(el).getPropertyValue('--d')) || 0;
+  const alAparecer = (bloque, conf) => {
+    if (yaSono.has(bloque) || !activo || ctx?.state !== 'running') return;
+    yaSono.add(bloque);
+    [...bloque.querySelectorAll(conf.hijos)].forEach((hijo, i) => {
+      const f = conf.notas[i % conf.notas.length];
+      nota(f, retraso(hijo), conf.largo || 0.28, VOLUMEN * 0.9);
+      nota(f * 2, retraso(hijo) + 0.02, 0.12, VOLUMEN * 0.25);        // brillo suave
+    });
+  };
+  new MutationObserver((cambios) => {
+    for (const c of cambios) {
+      const el = c.target;
+      if (!el.classList?.contains('is-in')) continue;
+      const conf = ANIMADOS.find((a) => el.matches(a.sel));
+      if (conf) alAparecer(el, conf);
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+
   // Clic en cualquier botón o enlace: el amarillo (principal) suena distinto.
   document.addEventListener('click', (e) => {
     const el = e.target.closest('button, a, [role=button]');
