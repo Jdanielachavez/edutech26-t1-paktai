@@ -5,5 +5,13 @@ window.EPAKTI_CONFIG = {
     ? "http://localhost:8000"
     : location.origin,
   "contactEmail": "paktai_ec@outlook.com",
-  "whatsappNumber": "593962719099"
+  "whatsappNumber": "593962719099",
+
+  // Servicios externos (integraciones.js). Vacío = apagado. Son claves PÚBLICAS, pueden ir aquí.
+  "entorno": location.hostname === 'ed.paktai-ec.com' ? 'produccion' : 'desarrollo',
+  // Clerk → API keys → Publishable key. pk_test_ (desarrollo) sólo en local; en producción va la pk_live_ cuando exista.
+  "clerkPublishableKey": location.hostname === 'ed.paktai-ec.com' ? "" : "pk_test_bGlrZWQtc2hlZXBkb2ctMzQ0Mi5jbGVyay5hY2NvdW50cy5kZXYk",
+  "posthogKey": "",                           // PostHog → Project settings → Project API key (phc_…)
+  "posthogHost": "https://us.i.posthog.com",  // o https://eu.i.posthog.com si el proyecto está en Europa
+  "sentryDsn": ""                             // Sentry → proyecto «e-pakty-web» → Client Keys (DSN)
 };
