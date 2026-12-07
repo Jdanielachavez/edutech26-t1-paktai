@@ -1189,6 +1189,20 @@ body{background:#fff;color:var(--a-ink)}
 .rs.on .rc{background:#3a2a63!important;opacity:1}
 .rs{z-index:1}.rs.on{z-index:3}
 .rs .rc{width:152px;padding:9px 11px}.rs:not(.up) .rc{top:38px}.rs.up .rc{bottom:38px}.rs.ar:not(.up) .rc,.rs.al:not(.up) .rc{top:44px}.rs.ar.up .rc,.rs.al.up .rc{bottom:44px}
+/* Calendario del demo: morado, días con pendientes en amarillo, día elegido destacado */
+.cal{border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.cal .ch{background:linear-gradient(135deg,#5B36B4,#3a1f82)}.cal th{background:#4a2c9a!important}
+.cal td{padding:3px!important;border-color:#efeaf8}
+.cal td .cd{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;height:100%;min-height:56px;padding:5px 6px;border-radius:12px;cursor:pointer;color:var(--ink2);font-size:13px;transition:background .2s,transform .2s}
+.cal td .cd:hover{background:#f4f1fb}.cal td .cd:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.cal td .cd i{margin:0;background:var(--sun);color:#3a2a00;font:700 11px var(--font-ui);border-radius:99px;padding:2px 8px}
+.cal td.today .cd b{border:0;color:var(--teal);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.cal td.sel .cd{background:#5B36B4;color:#fff;transform:scale(1.04);box-shadow:0 8px 18px -8px #5B36B499}.cal td.sel .cd b{color:#fff;text-decoration:none}
+.cal-tip{margin:0;padding:10px 14px;font-size:12px;color:var(--ink2);background:#faf8ff}
+.agenda .ah{background:linear-gradient(135deg,#5B36B4,#3a1f82)!important;text-transform:capitalize;letter-spacing:.04em!important}
+.ag-vacio{margin:0;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--ink2);font-size:14px;background:#fff}
+#backRes{margin-left:auto;font:600 12.5px var(--font-ui);background:var(--sun);color:var(--night);border:0;border-radius:99px;padding:8px 14px;cursor:pointer;white-space:nowrap}#backRes[hidden]{display:none}#backRes:hover{filter:brightness(.95)}
+@media(max-width:900px){#backRes{margin-left:0}}
 .mm-prod a small{font-size:14px;margin-top:4px}
 /* ===== Demo: inicio personalizado (estilo refinado, tokens PAKTAI) ===== */
 .side .lgcard{display:flex;align-items:center;gap:12px;justify-content:flex-start;margin:0 18px 14px;padding:12px 14px;border-radius:16px}
@@ -1638,7 +1652,7 @@ body.appmode header.top.top{background:rgba(246,243,238,.85)!important}
  <div class="cfg"><label><input type="checkbox" checked disabled><span><b>Necesarias</b><small>Siempre activas: sesión, idioma y esta preferencia.</small></span></label><label><input type="checkbox" id="ckAn"><span><b>Medición</b><small>Estadísticas de uso anónimas (PostHog). Nunca graba lo que escribes. Solo se activa si marcas esta casilla.</small></span></label><div class="bts" style="justify-content:flex-start"><button type="button" class="ok" id="ckSave">Guardar mi elección</button></div></div></div>
 <div id="landinghost"><main id="app"></main></div>
 <div id="shell" class="shell">
-  <div class="sbar"><button type="button" class="side-btn" id="sideToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="portalSide">☰</button><a class="lg js-home" href="./" aria-label="Ir al inicio del sitio" style="color:inherit;text-decoration:none"><img src="epakty-logo.png" alt="" width="30" height="30"><span>E-PAKTY</span></a><div class="school">Unidad Educativa Andina</div>
+  <div class="sbar"><button type="button" class="side-btn" id="sideToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="portalSide">☰</button><a class="lg js-home" href="./" aria-label="Ir al inicio del sitio" style="color:inherit;text-decoration:none"><img src="epakty-logo.png" alt="" width="30" height="30"><span>E-PAKTY</span></a><div class="school">Unidad Educativa Andina</div><button type="button" id="backRes" hidden>← Volver al resumen</button>
     <div class="sp"><span class="bellw"><button type="button" class="bellb" id="bellBtn" aria-label="Avisos" aria-haspopup="true" aria-expanded="false"><span class="dot" id="icoBell"></span></button><div class="bellpop" id="bellPop" role="dialog" aria-label="Avisos" hidden></div></span><span class="chip2">2025 – 2026</span><span id="roleBox"></span><button type="button" id="backSite" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;opacity:.85;padding:4px 6px">Volver al sitio</button></div></div>
   <div class="side-veil" id="sideVeil"></div>
   <div class="sbody"><aside class="side" id="portalSide" aria-label="Navegación del portal"><div class="lgcard"><img src="epakty-logo.png" alt="" width="28" height="28"><b>E-PAKTY</b></div><div id="sideItems"></div></aside><div id="shellmain"></div></div>
@@ -1869,7 +1883,7 @@ async function setState(id,estado){if(!live())return;return api('PATCH','/api/v1
 let ROLE='rectoria',ME=null;
 const ROLE_NAME={admin:'E-Pakty Admin',rectoria:'Rectoría',dece:'DECE',tutor:'Docente tutor',inspeccion:'Inspección',colecturia:'Colecturía',admisiones:'Admisiones',
  epakti_ceo:'E-Pakty · Dirección',epakti_mlops:'E-Pakty · Modelos',epakti_ds:'E-Pakty · Ciencia de datos',epakti_cs:'E-Pakty · Éxito de clientes'};
-const DEMO_ROLES=['rectoria','dece','tutor','inspeccion','colecturia','admisiones','epakti_ceo'];
+const DEMO_ROLES=['rectoria','dece','tutor','inspeccion','colecturia','admisiones'];
 const INTERNOS=['epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'];
 const VIEWERS=['admin','rectoria','dece','tutor','inspeccion','colecturia'],OPERATORS=['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'];
 const LIVE_ONLY=['estado','panel','usuarios','cuenta']
@@ -2560,11 +2574,10 @@ ${etapasHtml(j)}
 // ================= Demo: plataforma con menú lateral (estilo Runachay) =================
 let dSel=0;
 async function demo(){
- const tiles=[['bell','Rectoría','resumen','#fdd9d6','#a11f15'],['users','Semáforo pedagógico','estudiantes','#efebfb','#5a3de6'],['grid','DECE e inclusión','dece','#e7e1fb','#4a2fd1'],['chart','Colecturía','colecturia','#fdf0c9','#8a5a00'],['chart','Docentes y horarios','vice','#d6f3e7','#146c4a'],['chat','Intervenciones','casos','#fdf0c9','#8a5a00'],['users','Admisiones','admisiones','#efebfb','#5a3de6'],['chart','Dirección E-Pakty','ceodash','#e7e1fb','#4a2fd1'],['chart','Modelos MLOps','mlops','#efebfb','#5a3de6'],['grid','Colegios','tenants','#d6f3e7','#146c4a'],['upload','Carga de datos','carga','#d6f3e7','#146c4a']].filter(x=>can(x[2]));
+ const tiles=[['bell','Rectoría','resumen','#fdd9d6','#a11f15'],['users','Semáforo pedagógico','estudiantes','#efebfb','#5a3de6'],['grid','DECE e inclusión','dece','#e7e1fb','#4a2fd1'],['chart','Colecturía','colecturia','#fdf0c9','#8a5a00'],['chart','Docentes y horarios','vice','#d6f3e7','#146c4a'],['chat','Intervenciones','casos','#fdf0c9','#8a5a00'],['users','Admisiones','admisiones','#efebfb','#5a3de6'],['chart','Dirección E-Pakty','ceodash','#e7e1fb','#4a2fd1'],['chart','Modelos MLOps','mlops','#efebfb','#5a3de6'],['grid','Colegios','tenants','#d6f3e7','#146c4a'],['upload','Carga de datos','carga','#d6f3e7','#146c4a']].filter(x=>can(x[2])&&(live()||!['mlops','tenants','ceodash','carga','modelos'].includes(x[2])));
  const NOM=await nombresMap(),nom=s=>nombreDe(NOM,s);
  let top=[];if(can('estudiantes')){const order={ROJO:0,NARANJA:1,AMARILLO:2,VERDE:3};top=(await getTriage()).estudiantes.slice().sort((a,b)=>order[a.semaforo_docente_color]-order[b.semaforo_docente_color]||(riesgoPct(b,'permanencia')??0)-(riesgoPct(a,'permanencia')??0)).slice(0,3)}
  if(dSel>=top.length)dSel=0;const x=top[dSel];
- const agenda=top.map((s,i)=>`<div class="ag" style="border-left-color:var(--${esc(s.semaforo_docente_color)})"><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · ${esc(FOCO_TXT(s.foco_pedagogico)[0])}</small><em>${['08:30 – 09:00','10:30 – 11:00','11:30 – 12:00'][i]}</em></div>`).join('');
  const tilesHtml=`<div class="tiles">${tiles.map(t2=>`<button type="button" class="tile" data-go2="${t2[2]}"><span class="ic" style="background:${t2[3]};color:${t2[4]}">${ico(t2[0],24)}</span>${t2[1]}</button>`).join('')}</div>`;
  const tri=can('estudiantes')?(await getTriage()).estudiantes:[],urg=tri.filter(e=>e.semaforo_docente_color==='ROJO').length,pron=tri.filter(e=>e.semaforo_docente_color==='NARANJA').length;
  const colegio=(document.querySelector('.sbar .school')?.textContent||'Tu colegio').trim(),hora=new Date().getHours(),saludo=hora<12?'Buenos días':hora<19?'Buenas tardes':'Buenas noches';
@@ -2574,11 +2587,12 @@ async function demo(){
    ${top.length?`<dl class="cs-kpis"><div><dd>${urg}</dd><dt>Urgentes hoy</dt></div><div><dd>${pron}</dd><dt>Para acompañar pronto</dt></div><div><dd>${tri.length}</dd><dt>Estudiantes en seguimiento</dt></div></dl>`:''}</header>
   ${top.length?`<div class="scards">${top.map((s,i)=>`<button class="sc ${i===dSel?'on':''}" data-i="${i}"><span class="av">${esc(nom(s).split(' ').filter(w=>/^[A-ZÁÉÍÓÚÑ]/.test(w)).map(w=>w[0]).slice(0,2).join('')||'E')}</span><span><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · ${esc(PRIORIDAD[s.semaforo_docente_color]||'')}</small></span></button>`).join('')}</div>`:''}
   <div class="dmain">${x?`${casoHTML(x,nom(x))}<div class="dcard cs-tiles"><h3 class="cs-h3">Ir a</h3>${tilesHtml}</div>`:`<div class="dcard cs-tiles" style="grid-column:1/-1">${tilesHtml}</div>`}</div>
-  ${top.length?`<div class="dbot">${calHTML()}<div class="agenda"><div class="ah">Seguimientos de hoy</div>${agenda}</div></div>`:''}
+  ${top.length?`<div class="dbot" id="dbot">${calHTML(calSel)}${agendaDia(calSel,tri.length?tri:top,nom)}</div>`:''}
   <p class="note">${live()?'':'Demostración con datos ficticios. Cambia de rol arriba para ver qué ve cada persona. '}Prototipo auditado — listo para piloto controlado.</p></div>`;
  document.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{dSel=+b.dataset.i;demo()});
  $('#openF')?.addEventListener('click',guard(()=>detalle(x.codigo_estudiante)));
  bindCaso(x);
+ bindCal(tri.length?tri:top,nom);
  document.querySelectorAll('.tile').forEach(b=>b.onclick=guard(()=>show(b.dataset.go2)))}
 
 // ---- Tarjeta del caso (inicio de la demo): acciones que se marcan, prioridad y estado editables, responsables ----
@@ -2614,13 +2628,22 @@ function bindCaso(x){const c=caso(x);
   w.addEventListener('keydown',e=>{if(e.key==='Escape'){cerrar();btn.focus()}})});
  if(!window.__csCierra){window.__csCierra=1;document.addEventListener('click',()=>document.querySelectorAll('.cs-menu').forEach(m=>{m.hidden=true;m.parentElement.querySelector(':scope>.cs-pill')?.setAttribute('aria-expanded','false')}))}}
 
-function calHTML(){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),start=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();
- const MN=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];let cells=[];
+let calSel=new Date().getDate();
+const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'],DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const casosDia=(n,y,m)=>{const wd=new Date(y,m,n).getDay();return wd===0||wd===6?0:(n*7)%5};
+function calHTML(sel){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),start=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();let cells=[];
  for(let i=0;i<start;i++)cells.push(`<td class="off">${prev-start+i+1}</td>`);
- for(let n=1;n<=days;n++){const wk=(start+n-1)%7<5,c=wk?(n*7)%5:0;cells.push(`<td class="${n===d.getDate()?'today':''}"><b>${n}</b>${c?`<br><i>${c}</i>`:''}</td>`)}
+ for(let n=1;n<=days;n++){const c=casosDia(n,y,m),cls=[n===d.getDate()?'today':'',n===sel?'sel':''].filter(Boolean).join(' ');
+  cells.push(`<td class="${cls}"><button type="button" class="cd" data-d="${n}" aria-pressed="${n===sel}" aria-label="${n} de ${MESES[m].toLowerCase()}, ${c?c+' pendientes':'sin pendientes'}"><b>${n}</b>${c?`<i>${c}</i>`:''}</button></td>`)}
  let next=1;while(cells.length%7)cells.push(`<td class="off">${next++}</td>`);
  let rows='';for(let i=0;i<cells.length;i+=7)rows+=`<tr>${cells.slice(i,i+7).join('')}</tr>`;
- return `<div class="cal"><div class="ch"><small>${y}</small>${MN[m]}</div><table><tr>${['LUN','MAR','MIE','JUE','VIE','SAB','DOM'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`}
+ return `<div class="cal"><div class="ch"><small>${y}</small>${MESES[m]}</div><table><tr>${['LUN','MAR','MIE','JUE','VIE','SAB','DOM'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table><p class="cal-tip">Toca un día para ver sus pendientes.</p></div>`}
+function agendaDia(n,lista,nom){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),c=casosDia(n,y,m),dia=DIAS[new Date(y,m,n).getDay()],HORAS=['08:30 – 09:00','10:30 – 11:00','11:30 – 12:00','14:00 – 14:30','15:00 – 15:30'];
+ const orden={ROJO:0,NARANJA:1,AMARILLO:2,VERDE:3},base=lista.slice().sort((a,b)=>orden[a.semaforo_docente_color]-orden[b.semaforo_docente_color]);
+ const items=Array.from({length:c},(_,i)=>{const s=base[(n*3+i*7)%Math.max(1,base.length)];if(!s)return '';const acc=ACCIONES_CASO(s.foco_pedagogico)[(n+i)%4];
+  return `<div class="ag" style="border-left-color:var(--${esc(s.semaforo_docente_color)})"><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · ${esc(acc)}</small><em>${HORAS[i]}</em></div>`}).join('');
+ return `<div class="agenda" id="agenda" aria-live="polite"><div class="ah">${dia} ${n} · ${c?c+' pendiente'+(c===1?'':'s'):'sin pendientes'}</div>${items||'<p class="ag-vacio">Nada programado este día. Buen momento para revisar los casos abiertos.</p>'}</div>`}
+function bindCal(lista,nom){document.querySelectorAll('#dbot .cd').forEach(b=>b.onclick=()=>{calSel=+b.dataset.d;const bot=$('#dbot');bot.innerHTML=calHTML(calSel)+agendaDia(calSel,lista,nom);bindCal(lista,nom);bot.querySelector('.cd.sel,.sel .cd')?.focus?.()})}
 
 // ---- DECE: si el motor no manda un dato, se calcula aquí con las notas por materia ----
 // Sin esto la tabla sale llena de guiones y parece rota.
@@ -3519,7 +3542,7 @@ const MOD_TABS=[['ceodash','CEO'],['mlops','MLOps'],['tenants','Colegios'],['dat
 const modFirst=()=>MOD_TABS.find(x=>can(x[0]))?.[0];
 // La vitrina general (Servicios y Resumen) es para administración; cada rol entra directo a su trabajo.
 const VITRINA=['servicios','demo'],veVitrina=()=>['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'].includes(ROLE)||!live();
-const sideOk=v=>v==='@mod'?!!modFirst():(!VITRINA.includes(v)||veVitrina())&&can(v)&&(live()?!(stubHidden()&&(STUB.includes(v)||v==='demo')):!LIVE_ONLY.includes(v));
+const sideOk=v=>v==='@mod'?live()&&!!modFirst():(!VITRINA.includes(v)||veVitrina())&&can(v)&&(live()?!(stubHidden()&&(STUB.includes(v)||v==='demo')):!LIVE_ONLY.includes(v));
 function injectVerComo(){if(!live()||ME?.role!=='admin'||!VER_COMO)return;
  $('#app').insertAdjacentHTML('afterbegin',`<div class="vercomo" role="status"><span>Estás viendo el portal como <b>${esc(ROLE_NAME[VER_COMO])}</b>: su inicio, su menú y lo que puede ver.</span><button class="btn sec" id="vcX">Volver a mi vista</button></div>`);
  $('#vcX').onclick=guard(()=>{VER_COMO='';try{sessionStorage.removeItem('ver_como')}catch(_){}ROLE='admin';MEMO.clear();return show(home())})}
@@ -3570,6 +3593,7 @@ async function show(v){
  if(APP.includes(v)){if(!ME)await getMe();if(!live()&&LIVE_ONLY.includes(v))v='demo';if(stubHidden()&&(STUB.includes(v)||v==='demo'))v=home();if(!can(v))v=live()?home():'demo';buildSide()}
  const app=APP.includes(v);document.body.classList.toggle('appmode',app);syncOutBtn();
  document.querySelectorAll('.nav button[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+ {const br=$('#backRes');if(br)br.hidden=!(app&&!live()&&v!=='demo')}
  const enMod=MOD_TABS.some(x=>x[0]===v);document.querySelectorAll('.side button[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.mod?enMod:x.dataset.v===v));
  const swap=async()=>{if(nav!==NAV)return;(app?$('#shellmain'):$('#landinghost')).appendChild($('#app'));closeDrawer();window.scrollTo(0,0);if(app)$('#app').innerHTML=`<div class="vw-load" role="status">Cargando ${esc((SIDE.find(s=>s[2]===v)||[])[1]||'la pantalla')}…</div>`;
   try{await views[v]()}catch(e){
@@ -3622,7 +3646,8 @@ document.querySelectorAll('.mega [data-det],#foot [data-det]').forEach(a=>a.oncl
 
 const exitApp=()=>{window.EPAKTI_INT?.salirDeClerk();window.EPAKTI_INT?.reiniciar();VER_COMO='';MEMO.clear();try{sessionStorage.clear()}catch{}conn.token='';conn.mock=false;ME=null;ROLE='rectoria';syncOutBtn();show('plataforma')};
 $('#backSite').onclick=()=>show('plataforma');
-$('#demoBtn').onclick=guard(()=>show('demo'));   // pide cuenta de Google o correo (Clerk) y abre el demo
+$('#demoBtn').onclick=guard(()=>show('demo'));
+$('#backRes').onclick=guard(()=>show('demo'));   // pide cuenta de Google o correo (Clerk) y abre el demo
 $('#out').onclick=()=>{if(live()&&!document.body.classList.contains('appmode')){return show(home())}if(document.body.classList.contains('appmode')){try{sessionStorage.clear()}catch{}conn.token='';conn.mock=false;ME=null;ROLE='rectoria';syncOutBtn()}goTo('acceso')};   // con sesión activa vuelve directo al portal; si no, abre la ventana de acceso
 // La portada se vuelve a pintar: re-enganchar los enlaces del menú a la pestaña de servicios
 
