@@ -9,8 +9,9 @@ window.EPAKTI_CONFIG = {
 
   // Servicios externos (integraciones.js). Vacío = apagado. Son claves PÚBLICAS, pueden ir aquí.
   "entorno": location.hostname === 'ed.paktai-ec.com' ? 'produccion' : 'desarrollo',
-  // Clerk → API keys → Publishable key. pk_test_ (desarrollo) sólo en local; en producción va la pk_live_ cuando exista.
-  "clerkPublishableKey": location.hostname === 'ed.paktai-ec.com' ? "" : "pk_test_bGlrZWQtc2hlZXBkb2ctMzQ0Mi5jbGVyay5hY2NvdW50cy5kZXYk",
+  // Clerk → API keys → Publishable key. Hoy: instancia de desarrollo (pk_test_) también en producción;
+  // cambiar por la pk_live_ cuando exista la instancia de producción de Clerk.
+  "clerkPublishableKey": "pk_test_bGlrZWQtc2hlZXBkb2ctMzQ0Mi5jbGVyay5hY2NvdW50cy5kZXYk",
   "posthogKey": "",                           // PostHog → Project settings → Project API key (phc_…)
   "posthogHost": "https://us.i.posthog.com",  // o https://eu.i.posthog.com si el proyecto está en Europa
   "sentryDsn": ""                             // Sentry → proyecto «e-pakty-web» → Client Keys (DSN)

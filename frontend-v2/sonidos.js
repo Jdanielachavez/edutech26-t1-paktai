@@ -65,14 +65,37 @@
       nota(f * 2, retraso(hijo) + 0.02, 0.12, VOLUMEN * 0.25);        // brillo suave
     });
   };
+  // «De la señal a la acción, en una semana»: el punto recorre la semana y enciende cada día.
+  // Una nota por día que se enciende (escala que sube) y un acorde al llegar al ✓.
+  // Sólo suena si esa sección está a la vista (cambia de pestaña sola cada pocos segundos).
+  const RUTA_NOTAS = [523, 587, 659, 784, 880, 1047];
+  const visible = (el) => {
+    const r = el?.getBoundingClientRect();
+    return !!r && r.bottom > 0 && r.top < innerHeight;
+  };
+  const puedeSonar = () => activo && ctx?.state === 'running';
+  const encendido = (c, clase) => c.target.classList?.contains(clase) && !(c.oldValue || '').split(/\s+/).includes(clase);
+
   new MutationObserver((cambios) => {
     for (const c of cambios) {
       const el = c.target;
-      if (!el.classList?.contains('is-in')) continue;
-      const conf = ANIMADOS.find((a) => el.matches(a.sel));
-      if (conf) alAparecer(el, conf);
+      if (!el.classList) continue;
+      if (el.classList.contains('is-in')) {
+        const conf = ANIMADOS.find((a) => el.matches(a.sel));
+        if (conf) alAparecer(el, conf);
+      }
+      if (!puedeSonar()) continue;
+      if (encendido(c, 'on') && el.matches('#rutaStops .rs') && visible(el)) {
+        const i = [...el.parentElement.children].indexOf(el);
+        const f = RUTA_NOTAS[Math.min(i, RUTA_NOTAS.length - 1)];
+        nota(f, 0, 0.22, VOLUMEN * 0.7);
+        nota(f * 2, 0.015, 0.1, VOLUMEN * 0.2);
+      }
+      if (encendido(c, 'done') && el.id === 'ruta' && visible(el)) {
+        nota(784, 0, 0.35, VOLUMEN * 0.7); nota(988, 0.05, 0.35, VOLUMEN * 0.6); nota(1175, 0.1, 0.45, VOLUMEN * 0.6);
+      }
     }
-  }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'], attributeOldValue: true, subtree: true });
 
   // Clic en cualquier botón o enlace: el amarillo (principal) suena distinto.
   document.addEventListener('click', (e) => {

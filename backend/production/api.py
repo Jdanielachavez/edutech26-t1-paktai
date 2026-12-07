@@ -36,7 +36,7 @@ from .contracts import (EtapaUpdate, SeguimientoCreate, ResultadoExamen, TemasEx
 from .delivery import recipient_for, DeliveryConfigurationError
 from .engine import EngineClient, EngineUnavailable
 from .privacy import for_role, scope_students, norm_course
-from . import accounts, models, informes
+from . import accounts, models, informes, integraciones
 import httpx
 from urllib.parse import urlparse
 
@@ -86,6 +86,10 @@ QUERY_PASSTHROUGH = {'curso', 'paralelo', 'semaforo_color', 'tiene_nee', 'k', 'l
 def create_app(settings=None, repository=None, engine=None):
     config = settings or Settings()
     repo = repository or Repository(config)
+    integraciones.iniciar_sentry('api')            # apagado sin SENTRY_DSN
+    limite = integraciones.LimiteIntentos()        # Upstash si hay credenciales; si no, en memoria
+    clerk = integraciones.VerificadorClerk()       # apagado sin CLERK_ISSUER
+    conocimiento = integraciones.Conocimiento()    # apagado sin PINECONE_API_KEY / PINECONE_INDEX_HOST
     if engine is None and config.engine_base_url:
         engine = EngineClient(config.engine_base_url, config.engine_api_key, config.engine_timeout_s, school_id=config.engine_school_id, jwt_secret=config.engine_jwt_secret)
 
@@ -127,7 +131,12 @@ def create_app(settings=None, repository=None, engine=None):
         except Exception:
             raise HTTPException(503, 'Base no disponible o sin cifrado') from None
 
-    attempts = defaultdict(deque)
+    attempts = 'login'
+
+    def _rate_limit(store: str, ip: str, limit: int, message: str):
+        # Cuenta compartida en Upstash Redis (todas las instancias de Vercel) o en memoria si no está configurado.
+        if limite.contar(f'{store}:{hashlib.sha256(ip.encode()).hexdigest()[:16]}') > limit:
+            raise HTTPException(429, message)
 
     @app.post('/api/v1/auth/login')
     def login(body: LoginRequest, request: Request):
@@ -136,11 +145,7 @@ def create_app(settings=None, repository=None, engine=None):
         ip = request.client.host if request.client else 'desconocido'
         forwarded = request.headers.get('x-forwarded-for', '')
         if config.trust_proxy_headers and forwarded: ip = forwarded.split(',')[0].strip()
-        now = time.monotonic(); window = attempts[ip]
-        while window and now - window[0] > 60: window.popleft()
-        if len(window) >= config.login_rate_limit:
-            raise HTTPException(429, 'Demasiados intentos; espera un minuto')
-        window.append(now)
+        _rate_limit(attempts, ip, config.login_rate_limit, 'Demasiados intentos; espera un minuto')
         name = body.usuario.strip().lower()
         users = dict(config.users)
         db_user = repo.get_user(name)
@@ -157,6 +162,40 @@ def create_app(settings=None, repository=None, engine=None):
         token, expires = accounts.issue_session(config.session_secret, identity, config.session_ttl_s)
         return {'token': token, 'expira': expires, 'usuario': identity['name'], 'role': identity['role'],
                 'operador': identity['role'] in accounts.OPERATOR_ROLES, 'debe_cambiar_clave': must_change}
+
+    @app.post('/api/v1/auth/clerk')
+    def login_clerk(request: Request, authorization: str = Header(default='')):
+        """Cambia un token de sesión de Clerk por una sesión E-Pakty (mismo formato que el login con contraseña)."""
+        if not clerk.activo or not config.session_secret:
+            raise HTTPException(503, 'El inicio de sesión con Clerk no está configurado')
+        ip = request.client.host if request.client else 'desconocido'
+        forwarded = request.headers.get('x-forwarded-for', '')
+        if config.trust_proxy_headers and forwarded: ip = forwarded.split(',')[0].strip()
+        _rate_limit(attempts, ip, config.login_rate_limit, 'Demasiados intentos; espera un minuto')
+        scheme, _, supplied = authorization.partition(' ')
+        if scheme.lower() != 'bearer' or not supplied.strip(): raise HTTPException(401, 'Falta el token de Clerk')
+        try:
+            identity = clerk.verificar(supplied.strip())
+        except integraciones.ClerkNoValido:
+            raise HTTPException(401, 'Sesión de Clerk inválida') from None
+        ok = identity['role'] in accounts.LOGIN_ROLES and not (identity['role'] == 'tutor' and not (identity['course'] and identity['parallel']))
+        with repo.transaction() as c:
+            repo.audit(c, 'login_clerk_ok' if ok else 'login_clerk_sin_rol', {'usuario': identity['user'][:60], 'ip_hash': hashlib.sha256(ip.encode()).hexdigest()[:12]})
+        if not ok: raise HTTPException(403, 'Tu cuenta aún no tiene un rol asignado en E-Pakty; pídelo a la administración')
+        identity['name'] = identity['name'] or identity['role']
+        token, expires = accounts.issue_session(config.session_secret, identity, config.session_ttl_s)
+        return {'token': token, 'expira': expires, 'usuario': identity['name'], 'role': identity['role'],
+                'operador': identity['role'] in accounts.OPERATOR_ROLES, 'debe_cambiar_clave': False}
+
+    @app.get('/api/v1/conocimiento/buscar')
+    def buscar_conocimiento(q: str, k: int = 5, identity=Depends(authenticate)):
+        """Búsqueda semántica en la base de conocimiento de E-Pakty (Pinecone). Sin datos de estudiantes."""
+        if not conocimiento.activo: raise HTTPException(503, 'La base de conocimiento no está configurada')
+        if not 2 <= len(q.strip()) <= 500: raise HTTPException(422, 'La pregunta debe tener entre 2 y 500 caracteres')
+        try:
+            return {'resultados': conocimiento.buscar(q.strip(), k)}
+        except httpx.HTTPError:
+            raise HTTPException(502, 'La base de conocimiento no respondió') from None
 
     @app.post('/api/v1/auth/change-password')
     def change_password(body: ChangePassword, identity=Depends(authenticate)):
@@ -727,7 +766,7 @@ def create_app(settings=None, repository=None, engine=None):
         return {'recorded': True}
 
     # ================= EP-19: formulario público de contacto =================
-    hits = defaultdict(deque)
+    hits = 'contacto'
 
     def client_ip(request: Request):
         forwarded = request.headers.get('x-forwarded-for', '')
@@ -737,11 +776,8 @@ def create_app(settings=None, repository=None, engine=None):
 
     @app.post('/api/v1/public/contact-lead', status_code=201)
     def contact_lead(body: ContactLead, request: Request):
-        ip = client_ip(request); now = time.monotonic(); window = hits[ip]
-        while window and now - window[0] > 60: window.popleft()
-        if len(window) >= config.contact_rate_limit:
-            raise HTTPException(429, 'Demasiadas solicitudes; intenta en un minuto')
-        window.append(now)
+        ip = client_ip(request)
+        _rate_limit(hits, ip, config.contact_rate_limit, 'Demasiadas solicitudes; intenta en un minuto')
         if body.sitio_web:   # trampa para bots: se responde igual, pero no se guarda nada
             return {'recibido': True}
         return {'recibido': True, 'lead_id': repo.contact_lead(body)}
