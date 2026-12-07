@@ -1183,7 +1183,13 @@ body{background:#fff;color:var(--a-ink)}
 .det-next button{all:unset;cursor:pointer;font:650 clamp(22px,2.6vw,30px) var(--font-ui);letter-spacing:-.03em;color:var(--a-acc)}
 .det-next button:hover{color:var(--a-acc2)}.det-next button:focus-visible{outline:2px solid var(--a-acc);outline-offset:4px;border-radius:6px}
 .mega a{cursor:pointer}
-.mega{grid-template-columns:1.35fr 1fr;gap:28px}.mm-prod{display:grid;gap:4px;align-content:start}.mm-prod a{padding:14px}.mm-prod a b{font-size:17px}.mm-prod a small{font-size:14px;margin-top:4px}
+.mega{grid-template-columns:1.35fr 1fr;gap:28px}.mm-prod{display:grid;gap:4px;align-content:start}.mm-prod a{padding:14px}.mm-prod a b{font-size:17px}/* Ruta semanal: las tarjetas tapan el trazo (antes era translúcido y la línea cruzaba el texto) */
+.ruta-stops{z-index:2}
+.rs .rc{background:#2d2050!important;border-color:#ffffff26!important;opacity:.55;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 10px 26px -12px #0008}
+.rs.on .rc{background:#3a2a63!important;opacity:1}
+.rs{z-index:1}.rs.on{z-index:3}
+.rs .rc{width:152px;padding:9px 11px}.rs:not(.up) .rc{top:38px}.rs.up .rc{bottom:38px}.rs.ar:not(.up) .rc,.rs.al:not(.up) .rc{top:44px}.rs.ar.up .rc,.rs.al.up .rc{bottom:44px}
+.mm-prod a small{font-size:14px;margin-top:4px}
 /* ===== Demo: inicio personalizado (estilo refinado, tokens PAKTAI) ===== */
 .side .lgcard{display:flex;align-items:center;gap:12px;justify-content:flex-start;margin:0 18px 14px;padding:12px 14px;border-radius:16px}
 .side .lgcard img{width:40px;height:40px;aspect-ratio:1/1;object-fit:contain;flex:none}
@@ -2103,6 +2109,16 @@ function homeFx(){
   $('#rutaSig').innerHTML=`<i></i><span>Señal: <b>${o[1]}</b></span>`;$('#rutaOk').innerHTML=`Plan listo para que <b>${o[3]}</b> lo apruebe`;ruta.classList.remove('done');
   const n=o[2].length,pts=o[2].map((_,k)=>path.getPointAtLength(L*k/(n-1)));
   $('#rutaStops').innerHTML=o[2].map((c,k)=>`<div class="rs ${pts[k].y>165?'up':''} ${k===0?'al':k===n-1?'ar':''}" style="left:${pts[k].x/10}%;top:${pts[k].y/3.3}%"><span class="nd">${ico(lk.ic[k]||'bell',15)}</span><div class="rc"><em>${c[0]} · ${c[1]}</em><b>${c[2]}</b></div></div>`).join('');
+  // Cada tarjeta se pone arriba o abajo de su punto, según donde NO la cruce el trazo.
+  (()=>{const mapa=$('.ruta-map');if(!mapa||getComputedStyle($('#rutaStops')).display==='grid')return;const mb=mapa.getBoundingClientRect(),kx=mb.width/1000,ky=mb.height/330,
+    muestras=Array.from({length:140},(_,j)=>{const q=path.getPointAtLength(L*j/139);return [q.x*kx,q.y*ky]});
+   const rects=()=>[...document.querySelectorAll('#rutaStops .rc')].map(c=>c.getBoundingClientRect());
+   const costo=(rc)=>{const r=rc.getBoundingClientRect(),x0=r.left-mb.left-8,x1=r.right-mb.left+8,y0=r.top-mb.top-8,y1=r.bottom-mb.top+8;
+    let c=muestras.filter(([x,y])=>x>x0&&x<x1&&y>y0&&y<y1).length;
+    if(r.top<mb.top+4||r.bottom>mb.bottom-4)c+=500;                       // se sale del mapa (tapa el título o el pie)
+    rects().forEach(o=>{if(o!==undefined&&(o.left!==r.left||o.top!==r.top)&&o.left<r.right+6&&o.right>r.left-6&&o.top<r.bottom+6&&o.bottom>r.top-6)c+=200});  // choca con otra tarjeta
+    return c};
+   document.querySelectorAll('#rutaStops .rs').forEach(st=>{const rc=st.querySelector('.rc'),a=costo(rc);if(!a)return;st.classList.toggle('up');if(costo(rc)>=a)st.classList.toggle('up')})})();
   rutaT.forEach(clearTimeout);rutaT=[];clearTimeout(rutaAuto);const stops=[...document.querySelectorAll('#rutaStops .rs')];
   if(reduce){stops.forEach(x=>x.classList.add('on'));draw.style.strokeDasharray='none';const p=pts[n-1];dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);ruta.classList.add('done');return}
   const dur=5200,t0=performance.now();draw.style.strokeDasharray=L;draw.style.strokeDashoffset=L;
@@ -2311,18 +2327,6 @@ function plataforma(){
    <div><h4>Lo que logras</h4><div class="res">${SYS_RES.map((x,i)=>`<div style="--d:${(.6+i*.1).toFixed(1)}s"><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div></div></div>
   <p class="sys-note">Se conecta con los archivos que ya exportas, o directo con tu sistema. No tienes que cambiar nada de lo que usas hoy.</p></section>
 
- <section class="v-sec" id="ficha"><div class="ficha-stage" data-reveal>
-  <h3 class="fs-t">Todo lo que importa de cada estudiante, en un solo lugar.</h3>
-  <p class="fs-s">Asistencia, notas, pensiones y contexto conectados, para que tu equipo entienda a cada estudiante y actúe en conjunto.</p>
-  <div class="ficha">
-   <div><div class="fp"><span class="av">MA</span><div><b>Mateo Andrade</b><small>9.º EGB B · Año lectivo 2025–2026</small></div><span class="ej">Ejemplo</span></div>
-    <div class="fq"><span>¿Riesgo de dejar el colegio?</span><span class="pill2"><i></i>En seguimiento</span></div>
-    <div class="fn"><h4>Notas de acompañamiento</h4>
-     <div class="note" style="--d:.9s"><span style="background:#5B36B4">TU</span><div><b>Tutoría</b><p>Llamó a la familia. Acordaron una reunión el jueves.</p></div></div>
-     <div class="note" style="--d:1.2s"><span style="background:#287A5A">DE</span><div><b>DECE</b><p>Inició acompañamiento socioemocional semanal.</p></div></div></div></div>
-   <div class="ft"><nav><span class="on">Resumen</span><span>Asistencia</span><span>Notas</span><span>Bienestar</span></nav>
-    <table><tr><th></th><th>P1</th><th>P2</th><th>P3</th><th>Actual</th></tr>${FICHA_ROWS}</table></div>
-  </div></div></section>
 
  <section class="v-sec" id="incluye"><h2 class="v-h2" data-reveal>Qué <em>incluye</em>.</h2>
   <div class="inc"><div class="inc-list" role="tablist" aria-label="Servicios de E-Pakty">${INC.map((x,i)=>`<button role="tab" aria-selected="${i===0}" data-inc="${i}" class="${i===0?'on':''}"><span class="ii">${ico(x[0],22)}</span><span><b>${x[1]}</b><p>${x[2]}</p></span><span class="bar"><i></i></span></button>`).join('')}</div>
