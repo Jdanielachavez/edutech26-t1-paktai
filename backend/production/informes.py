@@ -85,12 +85,23 @@ def informe_estudiante(model, row, cohort, etapa=None, eventos=None, entorno='st
         s = models.simulate(model, row, cohort, claves, 'dece')
         juntas = {'acciones': [a['accion'] for a in acciones if a['tiene_efecto']], 'antes': round(s['antes']['probabilidad'] * 100, 1), 'despues': round(s['despues']['probabilidad'] * 100, 1)}
     sem = ex['semaforo']
-    if problemas:
-        resumen = (f'{row.get("name") or row["id"]} ({row["course"]} {row["parallel"]}) está en {ex["semaforo_etiqueta"].lower()} ({sem}). '
-                   f'Su riesgo es {_f(p)} %; el de un estudiante promedio del colegio es {_f(base)} %. '
-                   f'Lo principal: {problemas[0]["titulo"].lower()}.')
+    q = {'ROJO': 'con urgencia', 'NARANJA': 'pronto', 'AMARILLO': 'de cerca'}.get(sem, '')
+    quien = f'{row.get("name") or row["id"]} ({row["course"]} {row["parallel"]})'
+    cab = f'{quien} necesita acompañamiento {q}.' if q else f'{quien} va bien por ahora.'
+    r = (p / base) if base else None
+    if r is None:
+        cmp = f'Su probabilidad estimada de dejar el colegio es {_f(p)} %.'
+    elif r >= 1.5:
+        cmp = f'Tiene {_f(r)} veces más probabilidad de dejar el colegio que un estudiante promedio ({_f(p)} % frente a {_f(base)} %).'
+    elif r >= 0.8:
+        cmp = f'Su probabilidad de dejar el colegio ({_f(p)} %) es parecida a la de un estudiante promedio ({_f(base)} %).'
     else:
-        resumen = f'{row.get("name") or row["id"]} ({row["course"]} {row["parallel"]}) está en {sem}. No se ven factores de riesgo destacados.'
+        cmp = f'Su probabilidad de dejar el colegio ({_f(p)} %) es menor que la de un estudiante promedio ({_f(base)} %).'
+    if problemas:
+        motivo = problemas[0]['titulo']
+        resumen = f'{cab} {cmp} Lo que más pesa: {motivo[:1].lower() + motivo[1:].rstrip(".")}.'
+    else:
+        resumen = f'{cab} {cmp}' + (' No se ven motivos destacados.' if q else '')
     return {'generado': datetime.now(timezone.utc).isoformat(), 'entorno': entorno,
             'estudiante': {'id': row['id'], 'nombre': row.get('name'), 'curso': row['course'], 'paralelo': row['parallel'],
                            'promedio': row.get('average'), 'asistencia_pct': row.get('attendance'), 'faltas_injustificadas_pct': row.get('unjustifiedAbsence'),
@@ -100,9 +111,7 @@ def informe_estudiante(model, row, cohort, etapa=None, eventos=None, entorno='st
             'resumen': resumen, 'problemas': problemas, 'fortalezas': fortalezas, 'que_hacer': acciones, 'todas_juntas': juntas,
             'seguimiento': {'etapa': (etapa or {}).get('etapa', 'IDENTIFICADO'), 'docente': (etapa or {}).get('docente_nombre'),
                             'identificado_at': (etapa or {}).get('identificado_at'), 'eventos': eventos or []},
-            'como_leerlo': 'El porcentaje es una señal de alerta, no un pronóstico de que el estudiante se va a retirar: compara a este estudiante con el promedio de su colegio. '
-                           'Los porcentajes de «Cómo mitigarlo» son escenarios, no promesas: solo el acompañamiento real dirá si funcionó. '
-                           'Este informe es pedagógico y no incluye datos económicos.'}
+            'como_leerlo': 'El porcentaje es una señal de alerta, no un pronóstico de que el estudiante se va a retirar: compara a este estudiante con el promedio de su colegio.'}
 
 
 # ---- Redacción con IA: la IA solo reescribe; estos dos pasos limitan lo que puede entrar y salir ----

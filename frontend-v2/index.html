@@ -1190,17 +1190,36 @@ body{background:#fff;color:var(--a-ink)}
 .rs{z-index:1}.rs.on{z-index:3}
 .rs .rc{width:152px;padding:9px 11px}.rs:not(.up) .rc{top:38px}.rs.up .rc{bottom:38px}.rs.ar:not(.up) .rc,.rs.al:not(.up) .rc{top:44px}.rs.ar.up .rc,.rs.al.up .rc{bottom:44px}
 /* Calendario del demo: morado, días con pendientes en amarillo, día elegido destacado */
-.cal{border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#fff}
-.cal .ch{background:linear-gradient(135deg,#5B36B4,#3a1f82)}.cal th{background:#4a2c9a!important}
-.cal td{padding:3px!important;border-color:#efeaf8}
-.cal td .cd{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;height:100%;min-height:56px;padding:5px 6px;border-radius:12px;cursor:pointer;color:var(--ink2);font-size:13px;transition:background .2s,transform .2s}
-.cal td .cd:hover{background:#f4f1fb}.cal td .cd:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
-.cal td .cd i{margin:0;background:var(--sun);color:#3a2a00;font:700 11px var(--font-ui);border-radius:99px;padding:2px 8px}
-.cal td.today .cd b{border:0;color:var(--teal);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
-.cal td.sel .cd{background:#5B36B4;color:#fff;transform:scale(1.04);box-shadow:0 8px 18px -8px #5B36B499}.cal td.sel .cd b{color:#fff;text-decoration:none}
+.cal-mes{border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.cal-mes .ch{background:linear-gradient(135deg,#5B36B4,#3a1f82)}.cal-mes th{background:#4a2c9a!important}
+.cal-mes td{padding:3px!important;border-color:#efeaf8}
+.cal-mes td .cd{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;height:100%;min-height:56px;padding:5px 6px;border-radius:12px;cursor:pointer;color:var(--ink2);font-size:13px;transition:background .2s,transform .2s}
+.cal-mes td .cd:hover{background:#f4f1fb}.cal-mes td .cd:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.cal-mes td .cd i{margin:0;background:var(--sun);color:#3a2a00;font:700 11px var(--font-ui);border-radius:99px;padding:2px 8px}
+.cal-mes td.today .cd b{border:0;color:var(--teal);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.cal-mes td.sel .cd{background:#5B36B4;color:#fff;transform:scale(1.04);box-shadow:0 8px 18px -8px #5B36B499}.cal-mes td.sel .cd b{color:#fff;text-decoration:none}
 .cal-tip{margin:0;padding:10px 14px;font-size:12px;color:var(--ink2);background:#faf8ff}
 .agenda .ah{background:linear-gradient(135deg,#5B36B4,#3a1f82)!important;text-transform:capitalize;letter-spacing:.04em!important}
 .ag-vacio{margin:0;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--ink2);font-size:14px;background:#fff}
+/* Calendario de asistencia de cada estudiante */
+.cal-asis{margin-top:12px;border:0;background:none;border-radius:0;overflow:visible;padding:0}.cal-wrap{padding:18px 20px}.cal-wrap .cal-asis{margin-top:0}
+.cal-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px}
+.cal-sum span{display:inline-flex;align-items:baseline;gap:5px;border-radius:99px;padding:4px 11px;font:500 12.5px var(--font-ui);background:#f2efe9;color:var(--ink2)}
+.cal-sum span b{font:700 14px var(--font-ui);font-variant-numeric:tabular-nums}
+.cal-sum .i{background:#fdecea;color:#a3261c}.cal-sum .j{background:#fff6d6;color:#7a5a00}.cal-sum .a{background:#fff1e0;color:#a35a00}.cal-sum .p{background:#e5f6ec;color:#1b7a46}
+.cal-sum em{font-style:normal;font-size:12px;color:var(--ink2);margin-left:2px}
+.cal-asis .cal-grid{max-width:none;grid-template-columns:56px repeat(5,minmax(0,1fr));gap:5px}
+.cal-asis .cal-grid .wk{font-size:11.5px;color:var(--ink2);white-space:nowrap}
+.cal-asis .cal-d{height:30px;border-radius:9px;font-size:12px}
+.cal-asis .cal-leg{gap:6px 16px;margin-top:14px;font-size:12px;color:var(--ink2)}
+.cal-asis .cal-leg span{white-space:nowrap}
+.cal-aula .cal-sum span em{margin-left:4px}.inf-efecto.sin{display:block}.inf-efecto.sin span{line-height:1.5}
+.pr-list{display:grid;gap:10px;margin-top:10px}.pr-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px 14px;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;cursor:pointer;transition:box-shadow .2s,transform .2s}
+.pr-row:hover{box-shadow:0 6px 18px rgba(74,42,153,.12);transform:translateY(-1px)}.pr-row:focus-visible{outline:2px solid #4A2A99;outline-offset:2px}
+.pr-who b{display:block;font-size:15px}.pr-who small{color:var(--ink2);font-size:12.5px}.pr-niv{font-weight:700;font-size:13.5px;min-width:56px;text-align:right}
+@media(max-width:640px){.pr-row{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'who who niv' 'sem tag tag'}.pr-who{grid-area:who}.pr-niv{grid-area:niv}.pr-sem{grid-area:sem}.pr-row .tagp{grid-area:tag;justify-self:start;min-width:0;max-width:100%;white-space:normal;font-size:12px}}
+.cal-asis .cal-leg i{width:12px;height:12px;border-radius:4px}
+@media(max-width:560px){.cal-asis .cal-grid{grid-template-columns:48px repeat(5,minmax(0,1fr));gap:4px}.cal-asis .cal-d{height:26px}}
 #backRes{margin-left:auto;font:600 12.5px var(--font-ui);background:var(--sun);color:var(--night);border:0;border-radius:99px;padding:8px 14px;cursor:pointer;white-space:nowrap}#backRes[hidden]{display:none}#backRes:hover{filter:brightness(.95)}
 @media(max-width:900px){#backRes{margin-left:0}}
 /* Globo de ayuda: flotante, dentro de la pantalla y por encima de todo (antes se cortaba y tapaba los títulos) */
@@ -1315,6 +1334,8 @@ body.appmode{background:#F5F5F7;color:var(--a-ink)}
 .rolesel{background:var(--a-gray);color:var(--a-ink)}
 .sbody{background:#F5F5F7}
 .side{background:#fff;border-right:1px solid rgba(0,0,0,.06)}
+.side .lgcard.esc{color:#4A2A99;gap:12px}.side .lgcard.esc svg{flex:none}.side .lgcard.esc small{display:block;font:500 11.5px var(--font-ui);color:var(--a-muted,#6b6783);margin-bottom:2px}.side .lgcard.esc b{display:block;font:650 14px/1.25 var(--font-ui);letter-spacing:0;color:var(--a-ink,#1a1530)}
+.sbar .school{display:none}
 .side .lgcard{box-shadow:none;border:1px solid rgba(0,0,0,.06);border-radius:20px}
 .side button{border-left:0;border-radius:12px;margin:2px 12px;width:calc(100% - 24px);padding:11px 14px;font-weight:500}
 .side button:hover{background:var(--a-gray)}.side button.on{background:var(--wash);color:var(--a-acc);box-shadow:inset 0 0 0 1px #5B36B422}
@@ -1659,7 +1680,7 @@ body.appmode header.top.top{background:rgba(246,243,238,.85)!important}
   <div class="sbar"><button type="button" class="side-btn" id="sideToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="portalSide">☰</button><a class="lg js-home" href="./" aria-label="Ir al inicio del sitio" style="color:inherit;text-decoration:none"><img src="epakty-logo.png" alt="" width="30" height="30"><span>E-PAKTY</span></a><div class="school">Unidad Educativa Andina</div><button type="button" id="backRes" hidden>← Volver al resumen</button>
     <div class="sp"><span class="bellw"><button type="button" class="bellb" id="bellBtn" aria-label="Avisos" aria-haspopup="true" aria-expanded="false"><span class="dot" id="icoBell"></span></button><div class="bellpop" id="bellPop" role="dialog" aria-label="Avisos" hidden></div></span><span class="chip2">2025 – 2026</span><span id="roleBox"></span><button type="button" id="backSite" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;opacity:.85;padding:4px 6px">Volver al sitio</button></div></div>
   <div class="side-veil" id="sideVeil"></div>
-  <div class="sbody"><aside class="side" id="portalSide" aria-label="Navegación del portal"><div class="lgcard"><img src="epakty-logo.png" alt="" width="28" height="28"><b>E-PAKTY</b></div><div id="sideItems"></div></aside><div id="shellmain"></div></div>
+  <div class="sbody"><aside class="side" id="portalSide" aria-label="Navegación del portal"><div class="lgcard esc"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c0 1.2 2.2 2.5 5 2.5s5-1.3 5-2.5v-4.5"/><path d="M21 9v5"/></svg><div><small>Mi institución</small><b>Unidad Educativa Andina</b></div></div><div id="sideItems"></div></aside><div id="shellmain"></div></div>
 </div>
 <footer id="foot"><div class="fin">
  <div class="fgrid"><div class="fbrand"><a class="fl js-home" href="./"><img src="epakty-logo.png" alt="" width="28" height="28"><span>E-Pakty</span></a><p>Alerta temprana de retiro escolar para colegios del Ecuador. Detectar a tiempo también es acompañar.</p></div>
@@ -2232,7 +2253,7 @@ const DET={
   pasos:[['Abre la ficha 360','Desde cualquier lista, con un clic en el estudiante.'],['Mira qué pesó más','Barras con lo que más empuja: sus faltas, sus notas y apoyos, varios problemas juntos y la zona del colegio.'],['Prueba una acción','El simulador vuelve a calcular el riesgo con la acción elegida.'],['Decide con tu equipo','La explicación ayuda a decidir; la decisión la toma una persona.']],
   modelos:[['Qué pesa en cada alerta','Cuánto empuja cada cosa: sus faltas, sus notas y apoyos, varios problemas juntos y la zona del colegio.','Ej.: las faltas son lo que más pesa'],['Los 3 motivos principales','Los tres motivos concretos que más empujan la alerta, en palabras simples.','Ej.: faltó al menos un día en casi todas las semanas'],['Por qué del pago','Para Colecturía, la razón principal del riesgo de atraso.','Ej.: pagos anteriores puntuales antes del día 10']],
   roles:[['Tutoría y DECE','Ven los factores pedagógicos, nunca los financieros.'],['Colecturía','Ve solo el porqué del pago.'],['Rectorado','Ve ambos.']],
-  no:['Muestra con qué se relaciona el riesgo, no causas probadas.','Las simulaciones son escenarios, nunca promesas.']},
+  no:['Muestra con qué se relaciona el riesgo, no causas probadas.']},
  contexto:{g:'Productos',ic:'map',t:'La zona del colegio',sub:'Lee el riesgo de tu colegio según la realidad de su provincia.',
   que:'Dos colegios con estudiantes parecidos no enfrentan lo mismo si están en zonas distintas. E-Pakty cruza la provincia del colegio con cifras oficiales del Ecuador: cuántos estudiantes dejan el colegio allí (registro AMIE del Ministerio de Educación) y la pobreza y el desempleo de la zona (encuesta ENEMDU del INEC). Con eso ajusta cuánto riesgo esperar en tu zona.',
   pasos:[['Se ubica el colegio','Por su provincia y su parroquia.'],['Se compara con el país','Se mira cuántas veces más (o menos) se deja el colegio en esa provincia que en el resto del país.'],['Se ajusta el riesgo','Sube o baja un poco el riesgo de todos por igual: no cambia el orden entre estudiantes.'],['Se compara con otras zonas','Rectorado puede ver cómo cambiaría el riesgo esperado en otra provincia.']],
@@ -2260,7 +2281,7 @@ const DET={
  acompanamos:{g:'Plataforma',ic:'users',t:'Cómo acompañamos',sub:'Prioriza, interviene, acompaña y mide: el mismo proceso para cada estudiante.',
   que:'Todos los estudiantes en alerta pasan por el mismo proceso, que define a quién ayudar, qué hacer, quién es responsable y cómo saber si funcionó.',
   pasos:[['Prioriza','El motor ordena a quién acompañar primero y explica por qué.'],['Interviene','Un responsable por caso y un mensaje listo para la familia, aprobado por una persona.'],['Acompaña','Seguimiento del caso hasta cerrarlo, con notas de cada acción.'],['Mide','Cada intervención y su resultado quedan registrados.']],
-  modelos:[['Motor de predicción','Ordena a quién acompañar primero y explica por qué.','Riesgo y motivos'],['Simulador','Muestra qué podría cambiar con cada acción.','Escenarios, no promesas']],
+  modelos:[['Motor de predicción','Ordena a quién acompañar primero y explica por qué.','Riesgo y motivos'],['Simulador','Muestra qué podría cambiar con cada acción.','Qué podría cambiar']],
   roles:[['Rectorado, DECE, tutoría, inspección y Colecturía','Cada quien en su parte del proceso.']],
   no:['No mide aún la permanencia a final de año de forma automática.']},
  calculadora:{g:'Plataforma',ic:'chart',t:'Calculadora',sub:'Una estimación orientativa de cuánto podría conservar tu colegio.',
@@ -2641,7 +2662,7 @@ function calHTML(sel){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),start=
   cells.push(`<td class="${cls}"><button type="button" class="cd" data-d="${n}" aria-pressed="${n===sel}" aria-label="${n} de ${MESES[m].toLowerCase()}, ${c?c+' pendientes':'sin pendientes'}"><b>${n}</b>${c?`<i>${c}</i>`:''}</button></td>`)}
  let next=1;while(cells.length%7)cells.push(`<td class="off">${next++}</td>`);
  let rows='';for(let i=0;i<cells.length;i+=7)rows+=`<tr>${cells.slice(i,i+7).join('')}</tr>`;
- return `<div class="cal"><div class="ch"><small>${y}</small>${MESES[m]}</div><table><tr>${['LUN','MAR','MIE','JUE','VIE','SAB','DOM'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table><p class="cal-tip">Toca un día para ver sus pendientes.</p></div>`}
+ return `<div class="cal cal-mes"><div class="ch"><small>${y}</small>${MESES[m]}</div><table><tr>${['LUN','MAR','MIE','JUE','VIE','SAB','DOM'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table><p class="cal-tip">Toca un día para ver sus pendientes.</p></div>`}
 function agendaDia(n,lista,nom){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),c=casosDia(n,y,m),dia=DIAS[new Date(y,m,n).getDay()],HORAS=['08:30 – 09:00','10:30 – 11:00','11:30 – 12:00','14:00 – 14:30','15:00 – 15:30'];
  const orden={ROJO:0,NARANJA:1,AMARILLO:2,VERDE:3},base=lista.slice().sort((a,b)=>orden[a.semaforo_docente_color]-orden[b.semaforo_docente_color]);
  const items=Array.from({length:c},(_,i)=>{const s=base[(n*3+i*7)%Math.max(1,base.length)];if(!s)return '';const acc=ACCIONES_CASO(s.foco_pedagogico)[(n+i)%4];
@@ -3206,13 +3227,9 @@ async function aula(){
  const DIAS=['lunes','martes','miércoles','jueves','viernes'],porDia=[0,0,0,0,0],porSem={};let totI=0;
  fechas.forEach(f=>{const k=(new Date(f+'T12:00:00').getDay()+6)%7,I=dias[f].I;if(k<5)porDia[k]+=I;porSem[lun(f)]=(porSem[lun(f)]||0)+I;totI+=I});
  const dMax=porDia.indexOf(Math.max(...porDia)),sMax=Object.entries(porSem).sort((a,b)=>b[1]-a[1])[0];
- const calSum=fechas.length?`<div class="card cal-sum"><h4>Lo que muestra</h4>
-  <div class="cs-row"><span>Faltas sin justificar</span><b>${totI}</b><small>en ${fechas.length} días de clase</small></div>
-  <div class="cs-row"><span>El día que más faltan</span><b>${totI?DIAS[dMax][0].toUpperCase()+DIAS[dMax].slice(1):'—'}</b><small>${totI?porDia[dMax]+' faltas en total':''}</small></div>
-  <div class="cs-row"><span>La semana más complicada</span><b>${sMax&&sMax[1]?'Semana del '+fm(sMax[0]):'—'}</b><small>${sMax&&sMax[1]?sMax[1]+' faltas esa semana':''}</small></div></div>`:'';
- const calHtml=`<div class="cal calA"><p class="cal-cnt"><b>${fechas.length}</b> días de clase · señala cuántos faltaron sin justificar</p>
-  <div class="cal-grid" role="img" aria-label="Días con más ausencias"><span></span>${['L','M','X','J','V'].map(x=>`<span class="dh">${x}</span>`).join('')}${Object.keys(sem).sort().map(w=>`<span class="wk">${fm(w)}</span>`+[0,1,2,3,4].map(k=>{const d=sem[w][k];if(!d)return '<span class="cal-d x"></span>';const cls=pico(d.f);const lab=`${fm(d.f)}: ${d.I} sin justificar de ${d.tot}`;return `<span class="cal-d c-${cls}" title="${esc(lab)}">${d.I||''}</span>`}).join('')).join('')}</div>
-  <div class="cal-leg"><span><i style="background:#d9ecd8"></i>Pocas faltas</span><span><i style="background:#f6c85a"></i>Algunas</span><span><i style="background:#f3a96b"></i>Bastantes</span><span><i style="background:#d9483b"></i>Muchas faltas sin justificar</span></div></div>`;
+ const calHtml=`<div class="cal cal-asis cal-aula"><div class="cal-sum"><span class="i"><b>${totI}</b> sin justificar</span>${totI?`<span class="j">Más faltas: <b>${DIAS[dMax]}</b> <em>(${porDia[dMax]})</em></span>`:''}${sMax&&sMax[1]?`<span class="a">Peor semana: <b>${fm(sMax[0])}</b> <em>(${sMax[1]})</em></span>`:''}<em>de ${fechas.length} días de clase</em></div>
+  <div class="cal-grid" role="img" aria-label="Faltas sin justificar por día"><span></span>${['L','M','X','J','V'].map(x=>`<span class="dh">${x}</span>`).join('')}${Object.keys(sem).sort().map(w=>`<span class="wk">${fm(w)}</span>`+[0,1,2,3,4].map(k=>{const d=sem[w][k];if(!d)return '<span class="cal-d x"></span>';const cls=pico(d.f);const lab=`${fm(d.f)}: ${d.I} sin justificar de ${d.tot}`;return `<span class="cal-d c-${cls}" title="${esc(lab)}">${d.I||''}</span>`}).join('')).join('')}</div>
+  <div class="cal-leg"><span><i style="background:#d9ecd8"></i>Pocas faltas</span><span><i style="background:#f6c85a"></i>Algunas</span><span><i style="background:#f3a96b"></i>Bastantes</span><span><i style="background:#d9483b"></i>Muchas</span></div></div>`;
 
  const prioridad=L.filter(e=>e.semaforo==='ROJO'||e.semaforo==='NARANJA').sort((a,b)=>b.probabilidad-a.probabilidad).slice(0,6);
  $('#app').innerHTML=`<span class="badge">Mi aula · ${esc(tutorReal?ME.course+' '+(ME.parallel||''):AULA_SEL)}</span><h1>Mi <em>aula</em> hoy</h1>
@@ -3224,8 +3241,8 @@ async function aula(){
    <div class="kc"><span>Con asistencia baja</span><b>${faltasHoy}</b><small>menos de 80 %</small></div></div>
 
   <h3 class="paso"><span>1</span>¿Cuándo falta mi aula?</h3>
-  <p class="q">Cada cuadrito es un día de clase. Más oscuro = más faltas sin justificar. Útil para ver si hay un día (viernes, lunes) o una semana con más ausencias.</p>
-  ${fechas.length?`<div class="cal-wrap">${calHtml}${calSum}</div>`:'<p class="q">Todavía no hay asistencia cargada para este paralelo.</p>'}
+  <p class="q">Cada cuadro es un día de clase y el número es cuántos estudiantes faltaron sin justificar. Sirve para ver si hay un día o una semana con más ausencias.</p>
+  ${fechas.length?`<div class="card cal-wrap">${calHtml}</div>`:'<p class="q">Todavía no hay asistencia cargada para este paralelo.</p>'}
 
   <h3 class="paso"><span>2</span>¿Qué les pasa?</h3>
   <p class="q">Motivo principal de los estudiantes de mi aula.</p>
@@ -3233,8 +3250,7 @@ async function aula(){
 
   <h3 class="paso"><span>3</span>A quién acompañar primero</h3>
   <p class="q">Los seis estudiantes con más riesgo de mi aula. Toca uno para abrir su ficha.</p>
-  <div class="card"><table class="tt"><tr><th>Semáforo</th><th>Estudiante</th><th>Motivo</th><th>Riesgo</th></tr>
-   ${prioridad.map(e=>{const [cls]=TAG[e.factor_principal]||['tp-ot'];return `<tr class="go" data-c="${esc(e.id)}"><td>${chip(e.semaforo)}</td><td><b>${esc(e.nombre)}</b><div class="mini2">${esc(e.curso)} ${esc(e.paralelo)}</div></td><td><span class="tagp ${cls}">${esc(e.factor_principal)}</span></td><td><b>${NIVEL_TXT[e.nivel]||esc(e.nivel||'')}</b></td></tr>`}).join('')}</table></div>
+  <div class="pr-list">${prioridad.map(e=>{const [cls]=TAG[e.factor_principal]||['tp-ot'];return `<button type="button" class="pr-row go" data-c="${esc(e.id)}"><span class="pr-sem">${chip(e.semaforo)}</span><span class="pr-who"><b>${esc(e.nombre)}</b><small>${esc(e.curso)} ${esc(e.paralelo)}</small></span><span class="tagp ${cls}">${esc(e.factor_principal)}</span><span class="pr-niv">${NIVEL_TXT[e.nivel]||esc(e.nivel||'')}</span></button>`}).join('')}</div>
 
   <h3 class="paso"><span>4</span>Mi agenda</h3>
   <p class="q">Pequeños avisos para no perder de vista quién necesita seguimiento esta semana.</p>
@@ -3243,8 +3259,8 @@ async function aula(){
    ${S.por_semaforo.NARANJA>0?`<li>Reunir esta semana a los ${S.por_semaforo.NARANJA} estudiantes en naranja.</li>`:''}
    ${faltasHoy>0?`<li>Revisar las faltas de ${faltasHoy} estudiantes con asistencia bajo 80 %.</li>`:''}
    <li>Abrir caso con el DECE si alguno repite motivo semana a semana.</li>
-   <li>Al cierre de cada semana, revisar la columna más oscura del calendario de arriba.</li></ul></div>`;
- document.querySelectorAll('tr.go').forEach(r=>r.onclick=guard(()=>fichaReal(r.dataset.c)));
+   <li>Al cierre de cada semana, revisar en el calendario de arriba el día en rojo.</li></ul></div>`;
+ document.querySelectorAll('.pr-row.go').forEach(r=>r.onclick=guard(()=>fichaReal(r.dataset.c)));
  $('#aulaSel')&&($('#aulaSel').onchange=guard(e=>{AULA_SEL=e.target.value;return show('aula')}))}
 async function evaluaciones(){
  if(!EV_ROLES.includes(ROLE)){$('#app').innerHTML='<h1>Evaluaciones</h1><div class="errbox">Tu rol no tiene acceso a esta pantalla.</div>';return}
@@ -3328,9 +3344,20 @@ function calendarioAsistencia(dias){
  const fm=f=>new Date(f+'T12:00:00').toLocaleDateString('es',{day:'numeric',month:'short'});
  const filas=Object.keys(sem).sort().map(w=>`<span class="wk">${fm(w)}</span>`+[0,1,2,3,4].map(k=>{const d=sem[w][k];return d?`<span class="cal-d ${cod[d.estado]||'x'}" title="${esc(fm(d.fecha)+': '+lbl[cod[d.estado]])}">${cod[d.estado]==='I'?'✕':cod[d.estado]==='J'?'J':cod[d.estado]==='A'?'T':''}</span>`:'<span class="cal-d x"></span>'}).join('')).join('');
  const pl=(n,s,p)=>`<b>${n}</b> ${n===1?s:p}`;
- return `<div class="cal"><p class="cal-cnt">${pl(C.falta_injustificada,'falta sin justificar','faltas sin justificar')} · ${pl(C.falta_justificada,'justificada','justificadas')} · ${pl(C.atraso,'atraso','atrasos')} · ${pl(C.presente,'día presente','días presente')} (de ${dias.length} días de clase)</p>
+ return `<div class="cal cal-asis"><div class="cal-sum"><span class="i"><b>${C.falta_injustificada}</b> sin justificar</span><span class="j"><b>${C.falta_justificada}</b> justificadas</span><span class="a"><b>${C.atraso}</b> atrasos</span><span class="p"><b>${C.presente}</b> presentes</span><em>de ${dias.length} días de clase</em></div>
   <div class="cal-grid" role="img" aria-label="Calendario de asistencia por semana"><span></span>${['L','M','X','J','V'].map(x=>`<span class="dh">${x}</span>`).join('')}${filas}</div>
   <div class="cal-leg"><span><i style="background:#d9ecd8"></i>Asistió</span><span><i style="background:#d9483b"></i>Faltó sin justificar</span><span><i style="background:#f6c85a"></i>Falta justificada (J)</span><span><i style="background:#f3a96b"></i>Atraso (T)</span></div></div>`}
+// Resumen del informe en palabras de todos los días (sin etiquetas técnicas ni «riesgo» suelto).
+const infResumen=(nom,cur,par,sem,p,base,motivo)=>{
+ const q={ROJO:'con urgencia',NARANJA:'pronto',AMARILLO:'de cerca',VERDE:''}[sem];
+ const quien=`${nom} (${cur} ${par})`,r=base>0?p/base:null;
+ const cmp=r==null?`Su probabilidad estimada de dejar el colegio es ${f1(p)} %.`
+  :r>=1.5?`Tiene ${f1(r)} veces más probabilidad de dejar el colegio que un estudiante promedio (${f1(p)} % frente a ${f1(base)} %).`
+  :r>=.8?`Su probabilidad de dejar el colegio (${f1(p)} %) es parecida a la de un estudiante promedio (${f1(base)} %).`
+  :`Su probabilidad de dejar el colegio (${f1(p)} %) es menor que la de un estudiante promedio (${f1(base)} %).`;
+ const cab=q?`${quien} necesita acompañamiento ${q}.`:`${quien} va bien por ahora.`;
+ const m=motivo?` Lo que más pesa: ${motivo.charAt(0).toLowerCase()+motivo.slice(1).replace(/\.$/,'')}.`:(q?' No se ven motivos destacados.':'');
+ return `${cab} ${cmp}${m}`};
 async function informeDatos(id){
  if(live())return api('GET','/api/v1/students/'+encodeURIComponent(id)+'/informe');
  // Demostración: se arma igual que el servidor, con los datos sintéticos del modelo en el navegador
@@ -3344,10 +3371,10 @@ async function informeDatos(id){
  return {generado:new Date().toISOString(),entorno:'demostración',estudiante:{id,nombre:x.nombre,curso:x.curso,paralelo:x.paralelo,promedio:E.promedio,asistencia_pct:it.asistencia,faltas_injustificadas_pct:E.faltas_injustificadas_pct,materia_critica:it.materia_critica},
   asistencia:{dias:await asistenciaDias(id)},
   semaforo:x.semaforo,semaforo_etiqueta:x.semaforo_etiqueta,riesgo_pct:p,riesgo_promedio_colegio_pct:base,
-  resumen:pos.length?`${x.nombre} (${x.curso} ${x.paralelo}) está en ${String(x.semaforo_etiqueta).toLowerCase()} (${x.semaforo}). Su riesgo es ${f1(p)} %; el de un estudiante promedio del colegio es ${f1(base)} %. Lo principal: ${pos[0].t[0].toLowerCase()}.`:`${x.nombre} (${x.curso} ${x.paralelo}) está en ${x.semaforo}. No se ven factores de riesgo destacados.`,
+  resumen:infResumen(x.nombre,x.curso,x.paralelo,x.semaforo,p,base,pos.length?pos[0].t[0]:''),
   problemas:pos.map(o=>({titulo:o.t[0],explicacion:o.t[1],peso:Math.round(o.a.valor_log_odds*100)/100})),fortalezas:[],que_hacer:acc,todas_juntas:juntas,
   seguimiento:{etapa:(et&&et.etapa)||'IDENTIFICADO',docente:et&&et.docente_nombre,identificado_at:et&&et.identificado_at,eventos:ev},
-  como_leerlo:'El porcentaje es una señal de alerta, no un pronóstico de que el estudiante se va a retirar: compara a este estudiante con el promedio de su colegio. Los porcentajes de «Cómo mitigarlo» son escenarios, no promesas: solo el acompañamiento real dirá si funcionó. Este informe es pedagógico y no incluye datos económicos.'}}
+  como_leerlo:'El porcentaje es una señal de alerta, no un pronóstico de que el estudiante se va a retirar: compara a este estudiante con el promedio de su colegio.'}}
 async function informe(){
  if(!INF_ID||!segCan()){$('#app').innerHTML='<h1>Informe</h1><div class="errbox">Abre el informe desde Seguimiento o desde la ficha de un estudiante.</div>';return}
  let d;try{d=await informeDatos(INF_ID)}catch(e){if(e.message===STALE)throw e;$('#app').innerHTML=`<div class="inf"><div class="inf-bar noprint"><button class="btn sec" id="infBack">← Volver</button></div><div class="errbox">${esc(e.message)}</div></div>`;$('#infBack').onclick=()=>show('seguimiento');return}
@@ -3382,7 +3409,7 @@ async function informe(){
    ${d.problemas.length?`<div class="inf-prob">${d.problemas.map(p=>`<div><b>${esc(p.titulo)}</b><p>${esc(p.explicacion)}</p></div>`).join('')}</div>`:'<p>No se ven factores de riesgo destacados. Conviene seguir observando.</p>'}
    ${(d.fortalezas||[]).length?`<h3><span>3</span>Lo que le está yendo bien</h3><ul class="inf-ok">${d.fortalezas.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
    <h3><span>${(d.fortalezas||[]).length?4:3}</span>¿Cómo mitigarlo?</h3><p class="q">Ordenadas de la que más ayuda a la que menos. Cada una dice quién la hace y cuándo.</p>
-   ${d.que_hacer.length?`<div class="inf-acc">${d.que_hacer.map(a=>`<div><div class="top"><b>${esc(a.accion)}</b><span class="who">${esc(a.responsable)} · ${esc(a.cuando)}</span></div><p>${esc(a.como)}</p>${a.tiene_efecto?`<div class="inf-efecto"><span>Hoy ${f1(a.antes)} %</span><div class="tr"><i class="a" style="width:${mk(a.antes)}%"></i><i class="d" style="width:${mk(a.despues)}%"></i></div><b>→ ${f1(a.despues)} %</b></div>`:'<div class="inf-efecto"><span>No se pudo estimar cuánto baja el riesgo en este caso, pero se recomienda igual si el equipo lo cree necesario.</span></div>'}</div>`).join('')}</div>`:'<p>Conversa con el estudiante y su familia para entender mejor la situación.</p>'}
+   ${d.que_hacer.length?`<div class="inf-acc">${d.que_hacer.map(a=>`<div><div class="top"><b>${esc(a.accion)}</b><span class="who">${esc(a.responsable)} · ${esc(a.cuando)}</span></div><p>${esc(a.como)}</p>${a.tiene_efecto?`<div class="inf-efecto"><span>Hoy ${f1(a.antes)} %</span><div class="tr"><i class="a" style="width:${mk(a.antes)}%"></i><i class="d" style="width:${mk(a.despues)}%"></i></div><b>→ ${f1(a.despues)} %</b></div>`:'<div class="inf-efecto sin"><span>Esta ayuda no se mide en un porcentaje: acompaña a la familia y al estudiante, y su efecto se ve en las siguientes semanas de seguimiento.</span></div>'}</div>`).join('')}</div>`:'<p>Conversa con el estudiante y su familia para entender mejor la situación.</p>'}
    ${d.todas_juntas?`<div class="inf-juntas"><b>Si se hacen todas juntas:</b> ${d.todas_juntas.acciones.map(esc).join(' + ')}. El riesgo bajaría de <b>${f1(d.todas_juntas.antes)} %</b> a <b>${f1(d.todas_juntas.despues)} %</b>, si logran su objetivo.</div>`:''}
    <h3><span>${(d.fortalezas||[]).length?5:4}</span>¿En qué punto va el seguimiento?</h3>
    <div class="trk" style="margin:12px 0 4px">${ETAPAS.map((x,k)=>`<div class="tn ${k<etapaI?'ok':k===etapaI?'now':''}"><span class="d">${k<etapaI?'✓':k+1}</span><em>${x[1]}</em></div>`).join('')}</div>
