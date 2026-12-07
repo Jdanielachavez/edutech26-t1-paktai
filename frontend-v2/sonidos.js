@@ -49,10 +49,8 @@
 
   // Sonido de las animaciones: una nota por cada paso, justo cuando aparece (usa su retraso --d).
   // «Cómo acompañamos» (Prioriza, Interviene, Acompaña, Mide) sube do-mi-sol-do;
-  // «Acompañamiento académico de calidad.» suena con un acorde que se abre palabra por palabra.
-  const ANIMADOS = [
+    const ANIMADOS = [
     { sel: '.steps3', hijos: '.st3', notas: [523, 659, 784, 1047] },
-    { sel: '#ia', hijos: 'p > span', notas: [392, 494, 587], largo: 0.5 },
   ];
   const yaSono = new WeakSet();
   const retraso = (el) => parseFloat(getComputedStyle(el).getPropertyValue('--d')) || 0;
@@ -68,6 +66,7 @@
   // «De la señal a la acción, en una semana»: el punto recorre la semana y enciende cada día.
   // Una nota por día que se enciende (escala que sube) y un acorde al llegar al ✓.
   // Sólo suena si esa sección está a la vista (cambia de pestaña sola cada pocos segundos).
+  let rutaSono = false;
   const RUTA_NOTAS = [523, 587, 659, 784, 880, 1047];
   const visible = (el) => {
     // «A la vista» = la ruta ocupa el centro de la pantalla (no basta con asomarse por abajo).
@@ -89,13 +88,14 @@
         if (conf) alAparecer(el, conf);
       }
       if (!puedeSonar()) continue;
-      if (encendido(c, 'on') && el.matches('#rutaStops .rs') && visible(el)) {
+      if (encendido(c, 'on') && el.matches('#rutaStops .rs') && visible(el) && !rutaSono) {
         const i = [...el.parentElement.children].indexOf(el);
         const f = RUTA_NOTAS[Math.min(i, RUTA_NOTAS.length - 1)];
         nota(f, 0, 0.22, VOLUMEN * 0.7);
         nota(f * 2, 0.015, 0.1, VOLUMEN * 0.2);
       }
-      if (encendido(c, 'done') && el.id === 'ruta' && visible(el)) {
+      if (encendido(c, 'done') && el.id === 'ruta' && visible(el) && !rutaSono) {
+        rutaSono = true;   // sólo el primer recorrido; los ciclos automáticos siguientes van en silencio
         nota(784, 0, 0.35, VOLUMEN * 0.7); nota(988, 0.05, 0.35, VOLUMEN * 0.6); nota(1175, 0.1, 0.45, VOLUMEN * 0.6);
       }
     }
