@@ -1441,6 +1441,35 @@ th.srt{cursor:pointer;user-select:none;white-space:nowrap}th.srt:hover{color:var
 @media(hover:hover){.filt .chipf:not(.on):hover{background:var(--fill-hi)}}
 .filt .chipf.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}
 .filt .busca,.filt select{border:0;background-color:var(--fill);border-radius:var(--radius-sm)}
+/* ── Familia PAKTAI (estructura de www.paktai-ec.com con los colores de E-Pakty: morado + sol) ── */
+body:not(.appmode){background:var(--a-bg)}
+body:not(.appmode) .top{position:sticky;top:14px;margin:14px auto 0;width:min(1180px,calc(100% - 28px));box-sizing:border-box;border-radius:999px;background:rgba(246,243,238,.88)!important;
+  background:rgba(246,243,238,.88);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
+  border:1px solid var(--hair);box-shadow:0 8px 28px rgba(22,18,44,.08);padding:7px 7px 7px 18px}
+@media(max-width:760px){body:not(.appmode) .top{border-radius:22px;padding:8px 10px 8px 14px}}
+.v-hero{background:radial-gradient(70% 60% at 88% 8%,rgba(91,54,180,.6),transparent 62%),radial-gradient(45% 40% at 6% 100%,rgba(245,200,76,.16),transparent 64%),var(--night);
+  color:var(--on-night);border:0}
+.v-hero h1{color:#fff}
+.v-hero h1 .w.y span{color:var(--sun);background:none}
+.v-hero .lede{color:var(--on-night2)}
+.v-hero .blob{opacity:.25}
+.v-eye{background:none;padding:0;border-radius:0;color:var(--on-night2);font:500 13px/1.35 var(--font-data);letter-spacing:.02em;gap:12px}
+.v-eye::before{content:"";flex:none;width:8px;height:8px;background:var(--sun);box-shadow:11px 0 0 var(--mint);margin-right:11px}
+.v-eye>*:first-child:not(:only-child){display:none}
+.v-hero .btn.y{background:var(--sun);color:#24113F}
+.v-hero .btn.y:hover{background:#ffd45e;color:#24113F}
+.v-hero .btn.y,.contact .btn.y{display:inline-flex;align-items:center;gap:12px;min-height:50px;padding:0 7px 0 24px;border-radius:999px}
+.v-hero .btn.y::after,.contact .btn.y::after{content:"";flex:none;width:36px;height:36px;border-radius:50%;
+  background:rgba(36,17,63,.12) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2324113F' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .3s var(--ease-out)}
+.contact .btn.y{justify-content:space-between}
+@media(hover:hover){.v-hero .btn.y:hover::after,.contact .btn.y:hover::after{transform:translateX(3px)}}
+.v-hero .btn.gh{color:#fff;background:none;border:0;border-bottom:1px solid rgba(243,240,250,.4);border-radius:0;padding:6px 0 6px 0;}
+.v-hero .btn.gh:hover{color:var(--sun);border-color:var(--sun);background-color:transparent}
+body.appmode{background:var(--paper)!important}
+body.appmode .sbody{background:var(--paper)}
+body.appmode .side{background:#FBFAF7;border-color:var(--line)}
+body.appmode header.top.top{background:rgba(246,243,238,.85)!important}
+@media(prefers-reduced-motion:reduce){.v-hero .btn.y::after,.contact .btn.y::after{transition:none}}
 @media(prefers-reduced-motion:reduce){.kc,.k4b>*{transition:none}}
 </style>
 </head>

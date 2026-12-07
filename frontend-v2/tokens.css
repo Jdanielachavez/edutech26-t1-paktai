@@ -12,13 +12,14 @@
   --wash:#EDE7FF;          /* fondo morado suave */
   --night:#24113F;         /* noche */
   --sun:#F5C84C;--sunsoft:#FFF4C7;
+  --on-night:#F3F0FA;--on-night2:#B9B2D3;   /* texto sobre las bandas noche */
 
-  /* Neutros (pantallas de la app) */
-  --paper:#FBFAFE;--paper2:#F3F0FB;--surface:#FFFFFF;
-  --ink:#211B2D;--ink2:#4A4358;--muted:#625A74;--line:#E2DCF0;
+  /* Neutros cálidos «papel» de la familia PAKTAI (mismos que www.paktai-ec.com). La marca sigue siendo morado + sol. */
+  --paper:#F6F3EE;--paper2:#EEEAE2;--surface:#FFFFFF;
+  --ink:#16122C;--ink2:#4B4763;--muted:#6B6783;--line:#DCD7CD;
 
   /* Portada estilo Apple: mismos colores de marca, neutros grises */
-  --a-bg:#FBFBFD;--a-gray:#F5F5F7;--a-ink:#1D1D1F;--a-ink2:#424245;--a-muted:#6E6E73;--a-line:#D2D2D7;
+  --a-bg:#F6F3EE;--a-gray:#EEEAE2;--a-ink:#16122C;--a-ink2:#4B4763;--a-muted:#6B6783;--a-line:#DCD7CD;
   --a-acc:var(--teal);--a-acc2:var(--teal2);
   --a-sun:var(--sun);--a-sun2:var(--sunsoft);--a-sun-ink:#5A3E00;
 
