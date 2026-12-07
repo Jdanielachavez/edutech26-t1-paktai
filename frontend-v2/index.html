@@ -2588,7 +2588,7 @@ async function demo(){
   ${top.length?`<div class="scards">${top.map((s,i)=>`<button class="sc ${i===dSel?'on':''}" data-i="${i}"><span class="av">${esc(nom(s).split(' ').filter(w=>/^[A-ZÁÉÍÓÚÑ]/.test(w)).map(w=>w[0]).slice(0,2).join('')||'E')}</span><span><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · ${esc(PRIORIDAD[s.semaforo_docente_color]||'')}</small></span></button>`).join('')}</div>`:''}
   <div class="dmain">${x?`${casoHTML(x,nom(x))}<div class="dcard cs-tiles"><h3 class="cs-h3">Ir a</h3>${tilesHtml}</div>`:`<div class="dcard cs-tiles" style="grid-column:1/-1">${tilesHtml}</div>`}</div>
   ${top.length?`<div class="dbot" id="dbot">${calHTML(calSel)}${agendaDia(calSel,tri.length?tri:top,nom)}</div>`:''}
-  <p class="note">${live()?'':'Demostración con datos ficticios. Cambia de rol arriba para ver qué ve cada persona. '}Prototipo auditado — listo para piloto controlado.</p></div>`;
+  <p class="note">${live()?'':'Demostración con datos ficticios. Cambia de rol arriba para ver qué ve cada persona. '}</p></div>`;
  document.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{dSel=+b.dataset.i;demo()});
  $('#openF')?.addEventListener('click',guard(()=>detalle(x.codigo_estudiante)));
  bindCaso(x);
