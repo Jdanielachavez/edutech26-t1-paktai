@@ -2278,7 +2278,7 @@ function plataforma(){
     <label for="u">Usuario</label><div class="gi"><input id="u" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
     <label for="t">Contraseña</label><div class="gi pw"><input id="t" name="clave" type="password" autocomplete="current-password"><button type="button" id="pwt" aria-label="Mostrar contraseña" aria-pressed="false">${ico('eye',20)}</button></div>
     <p class="hint">La sesión vive solo en esta pestaña y vence a las 8 horas.</p>
-    <button class="btn" id="go" type="submit">Entrar</button>${window.EPAKTI_INT?.clerkActivo?'<div class="or-sep"><span>o</span></div><button class="btn gh" id="goClerk" type="button" style="width:100%;background:#fff;color:var(--teal);border:1px solid var(--a-line);box-shadow:none">Entrar con mi cuenta (Google o correo)</button>':''}</form>
+    <button class="btn" id="go" type="submit">Entrar</button></form>
    <p class="alt">¿Tu colegio aún no tiene acceso? <a href="#contacto" id="lgmContact">Agenda una reunión</a>.</p></div>
   <div class="si-art"><article><h3>Equipo del colegio</h3><p>Consulta los resultados autorizados para tu institución, revisa casos y aprueba mensajes antes de enviarlos.</p><div class="r2"><span>Rectoría</span><span>DECE</span><span>Tutor/a</span><span>Inspectoría</span><span>Colecturía</span><span>Admisiones</span></div></article>
    <article class="adm"><h3>Administración E-Pakty</h3><p>Carga archivos autorizados, ejecuta el cálculo y vigila trabajos, integraciones, modelos y auditoría.</p><div class="r2"><span>Carga de datos</span><span>Integraciones</span><span>Auditoría</span></div></article></div></section></div>
@@ -2303,17 +2303,6 @@ function plataforma(){
    show(MUST_CHANGE?'cuenta':home())}
   catch(e){if(e.name==='AbortError')throw new Error('El servidor no respondió en 20 segundos. Revisa tu conexión e intenta de nuevo.');throw e}
   finally{clearTimeout(tmo);btn.disabled=false;btn.textContent='Entrar'}});
- if($('#goClerk'))$('#goClerk').onclick=guard(async()=>{const btn=$('#goClerk');btn.disabled=true;btn.textContent='Abriendo…';
-  try{conn.url=(sessionStorage.getItem('api_url')||CFG.apiUrl||'').replace(/\/$/,'');
-   const tk=await window.EPAKTI_INT.entrarConClerk();
-   const r=await fetch(conn.url+'/api/v1/auth/clerk',{method:'POST',headers:{Authorization:'Bearer '+tk}});const j=await r.json().catch(()=>({}));
-   if(r.status===403)throw new Error(typeof j.detail==='string'?j.detail:'Tu cuenta aún no tiene acceso a E-Pakty.');
-   if(r.status===503)throw new Error('El inicio de sesión con cuenta aún no está activo en el servidor.');
-   if(!r.ok)throw new Error('No se pudo iniciar sesión con tu cuenta.');
-   conn.token=j.token;conn.mock=false;ME=null;MUST_CHANGE=false;sessionStorage.setItem('api_url',conn.url);sessionStorage.setItem('api_token',conn.token);sessionStorage.removeItem('api_mock');
-   window.EPAKTI_INT.identificar(j.role);window.EPAKTI_INT.evento('inicio_sesion',{metodo:'clerk',rol:j.role});
-   closeLogin();try{await load()}catch(e){}show(home())}
-  finally{btn.disabled=false;btn.textContent='Entrar con mi cuenta (Google o correo)'}});
  document.querySelectorAll('.js-demo').forEach(b=>b.onclick=guard(()=>show('demo')));
  document.querySelectorAll('.more').forEach(b=>b.onclick=guard(()=>openService(b.dataset.svc)));
  homeFx();
@@ -3416,7 +3405,7 @@ function syncOutBtn(){const b=$('#out');if(!b)return;b.textContent=live()?'Ir al
 async function show(v){
  const nav=++NAV;
  sideClose();
- if(APP.includes(v)&&!live()&&!conn.mock){conn.mock=true;safeSet(sessionStorage,'api_mock','1');await load()}
+ if(APP.includes(v)&&!live()&&!conn.mock){if(window.EPAKTI_INT?.clerkActivo){try{await window.EPAKTI_INT.entrarConClerk()}catch(e){throw new Error('Para ver el demo, entra con tu cuenta de Google o correo.')}window.EPAKTI_INT.evento('demo_abierto',{metodo:'clerk'})}conn.mock=true;safeSet(sessionStorage,'api_mock','1');await load()}
  if(APP.includes(v)){if(!ME)await getMe();if(!live()&&LIVE_ONLY.includes(v))v='demo';if(stubHidden()&&(STUB.includes(v)||v==='demo'))v=home();if(!can(v))v=live()?home():'demo';buildSide()}
  const app=APP.includes(v);document.body.classList.toggle('appmode',app);syncOutBtn();
  document.querySelectorAll('.nav button[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
