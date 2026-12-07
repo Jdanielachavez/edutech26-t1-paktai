@@ -83,6 +83,7 @@
     for (const c of cambios) {
       const el = c.target;
       if (!el.classList) continue;
+      if (!el.classList.contains('is-in') && yaSono.has(el)) yaSono.delete(el);   // al volver a verse, vuelve a sonar
       if (el.classList.contains('is-in')) {
         const conf = ANIMADOS.find((a) => el.matches(a.sel));
         if (conf) alAparecer(el, conf);

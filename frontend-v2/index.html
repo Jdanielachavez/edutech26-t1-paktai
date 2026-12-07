@@ -998,6 +998,7 @@ body{background:#fff;color:var(--a-ink)}
 .nav button.on::after{display:none}
 #out{border:1px solid var(--a-line)!important;color:var(--a-ink)!important;background:transparent!important}
 #out:hover{background:var(--a-gray)!important}
+#demoBtn{font:500 12px var(--mono);background:var(--sun);border:1.5px solid var(--sun);color:var(--night);border-radius:99px;padding:8px 14px;cursor:pointer}#demoBtn:hover{filter:brightness(.95)}
 .top .cta-top{background:var(--a-acc);color:#fff;font-weight:600}.top .cta-top:hover{background:var(--a-acc2);box-shadow:none}
 .mm-veil{background:rgba(0,0,0,.08)}
 .mega{box-shadow:0 30px 80px -30px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.05);background:rgba(255,255,255,.96);backdrop-filter:blur(20px)}
@@ -1182,6 +1183,7 @@ body{background:#fff;color:var(--a-ink)}
 .det-next button{all:unset;cursor:pointer;font:650 clamp(22px,2.6vw,30px) var(--font-ui);letter-spacing:-.03em;color:var(--a-acc)}
 .det-next button:hover{color:var(--a-acc2)}.det-next button:focus-visible{outline:2px solid var(--a-acc);outline-offset:4px;border-radius:6px}
 .mega a{cursor:pointer}
+.mega{grid-template-columns:1.35fr 1fr;gap:28px}.mm-prod{display:grid;gap:4px;align-content:start}.mm-prod a{padding:14px}.mm-prod a b{font-size:17px}.mm-prod a small{font-size:14px;margin-top:4px}
 @media(max-width:900px){.det-hero{grid-template-columns:1fr;padding:28px 20px}.det-two{grid-template-columns:1fr}.det-roles li{grid-template-columns:1fr;gap:4px}.det-vis{min-height:220px}}
 @media(prefers-reduced-motion:reduce){.det-steps li{opacity:1;transform:none;transition:none}.det-ic,.det-hero h1,.det-hero p,.det-cta,.det-vis,.det-vis2 span{animation:none}}
 /* ===== Capa 11 · Portal con el estilo de la portada (sobrio, morado + amarillo) ===== */
@@ -1514,19 +1516,11 @@ body.appmode header.top.top{background:rgba(246,243,238,.85)!important}
     <button class="on" data-v="plataforma">Inicio</button>
     <div class="mm-wrap" id="mmw"><button class="mm-btn" id="mmb" aria-haspopup="true" aria-expanded="false" aria-controls="mega">Soluciones</button>
      <div class="mega" id="mega" role="menu">
-      <div><h6>Productos</h6>
-       <a role="menuitem" data-det="alerta" href="#/alerta"><b>Alerta temprana</b><small>Ausentismo, notas y pensiones, ordenados por prioridad.</small></a>
-       <a role="menuitem" data-det="bienestar" href="#/bienestar"><b>Bienestar y seguimiento</b><small>Un responsable por caso y seguimiento hasta cerrarlo.</small></a>
-       <a role="menuitem" data-det="explicacion" href="#/explicacion"><b>Explicación de cada caso</b><small>Qué influyó y qué podría cambiar con cada acción.</small></a>
-       
-       <a role="menuitem" data-det="asistente" href="#/asistente"><b>Asistente para familias</b><small>Mensajes cálidos que una persona aprueba.</small></a></div>
-      <div class="col2"><h6>Plataforma</h6>
-       <a role="menuitem" data-det="ruta" href="#/ruta"><b>De la señal a la acción</b></a>
-       <a role="menuitem" data-det="sistemas" href="#/sistemas"><b>Se conecta con lo que ya usas</b></a>
-       <a role="menuitem" data-det="acompanamos" href="#/acompanamos"><b>Cómo acompañamos</b></a>
-       <a role="menuitem" data-det="calculadora" href="#/calculadora"><b>Calculadora</b></a>
-       <a role="menuitem" data-det="compromiso" href="#/compromiso"><b>Nuestro compromiso</b></a>
-       <a role="menuitem" data-det="ficha" href="#/ficha"><b>La ficha del estudiante</b></a></div>
+      <div class="mm-prod">
+       <a role="menuitem" data-det="alerta" href="#/alerta"><b>Alerta temprana</b><small>Cada mañana, una lista corta de quién necesita apoyo primero, por ausencias, notas o pensiones. Actúas antes de que sea tarde.</small></a>
+       <a role="menuitem" data-det="bienestar" href="#/bienestar"><b>Bienestar y seguimiento</b><small>Cada alerta se vuelve un caso con responsable y fecha. Tu equipo sabe qué se hizo y nada queda en el aire.</small></a>
+       <a role="menuitem" data-det="explicacion" href="#/explicacion"><b>Explicación de cada caso</b><small>Entiende por qué un estudiante está en alerta y qué acción puede ayudarle más. Decides con claridad.</small></a>
+       <a role="menuitem" data-det="asistente" href="#/asistente"><b>Asistente para familias</b><small>Un mensaje cálido para cada familia, listo en segundos. Una persona lo revisa antes de enviarlo.</small></a></div>
       <div class="mm-card"><span class="k">Recorrido por el producto</span><b class="t">Todo lo que importa de cada estudiante, en una sola ficha.</b>
        <div class="mm-mini" aria-hidden="true"><div class="r">Académico<i style="background:#5FD08A"></i><i style="background:#5FD08A"></i><i style="background:#F5C84C"></i></div><div class="r">Asistencia<i style="background:#5FD08A"></i><i style="background:#A7E7BD"></i><i style="background:#FF9F43"></i></div><div class="r">Bienestar<i style="background:#5FD08A"></i><i style="background:#A7E7BD"></i><i style="background:#F5C84C"></i></div></div>
        <a class="go" role="menuitem" data-det="ficha" href="#/ficha">Mirar →</a></div>
@@ -1534,7 +1528,7 @@ body.appmode header.top.top{background:rgba(246,243,238,.85)!important}
     <button data-go="como">Cómo funciona</button>
     <button id="toContact">Contacto</button>
   </nav>
-  <button id="out">Iniciar sesión</button><button class="cta-top" data-go="contacto">Agenda una reunión</button>
+  <button id="demoBtn" type="button">Probar demo</button><button id="out">Iniciar sesión</button><button class="cta-top" data-go="contacto">Agenda una reunión</button>
 </header>
 <div class="mm-veil" id="mmv"></div>
 <div class="ck" id="ck" role="region" aria-label="Aviso de cookies" inert><p><b>Tu privacidad.</b> Este sitio solo usa almacenamiento necesario para funcionar (por ejemplo, recordar tu sesión y esta elección). No usamos cookies de publicidad. Con tu permiso medimos el uso del sitio para mejorarlo.</p>
@@ -1990,7 +1984,8 @@ function homeFx(){
  const enter=el=>{el.classList.add('is-in');el.querySelectorAll('[data-count]').forEach(countUp)};
  const items=[...document.querySelectorAll('#app [data-reveal]')];
  if(reduce||!('IntersectionObserver' in window))items.forEach(enter);
- else{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){enter(e.target);io.unobserve(e.target)}}),{threshold:.18,rootMargin:'0px 0px -8% 0px'});items.forEach(el=>io.observe(el))}
+ else{const io=new IntersectionObserver(es=>es.forEach(e=>{const rep=e.target.matches('.steps3');   // «Cómo acompañamos» se repite cada vez que vuelve a la vista
+   if(e.isIntersecting){enter(e.target);if(!rep)io.unobserve(e.target)}else if(rep&&e.target.classList.contains('is-in'))e.target.classList.remove('is-in')}),{threshold:.18,rootMargin:'0px 0px -8% 0px'});items.forEach(el=>io.observe(el))}
  document.querySelectorAll('#app [data-go]').forEach(b=>b.onclick=e=>{e.preventDefault();goTo(b.dataset.go)});
  SPY&&SPY.disconnect();
  if('IntersectionObserver' in window){
@@ -3401,7 +3396,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#bellPop').hidd
 function sideClose(){const s=$('#portalSide'),v=$('#sideVeil'),b=$('#sideToggle');if(s)s.classList.remove('open');if(v)v.classList.remove('on');if(b)b.setAttribute('aria-expanded','false')}
 $('#sideToggle')?.addEventListener('click',()=>{const s=$('#portalSide'),v=$('#sideVeil'),b=$('#sideToggle');if(!s)return;const open=!s.classList.contains('open');s.classList.toggle('open',open);v?.classList.toggle('on',open);b?.setAttribute('aria-expanded',String(open))});
 $('#sideVeil')?.addEventListener('click',sideClose);
-function syncOutBtn(){const b=$('#out');if(!b)return;b.textContent=live()?'Ir al portal':'Iniciar sesión'}
+function syncOutBtn(){const b=$('#out');if(!b)return;b.textContent=live()?'Ir al portal':'Iniciar sesión';const d=$('#demoBtn');if(d)d.hidden=live()||document.body.classList.contains('appmode')}
 async function show(v){
  const nav=++NAV;
  sideClose();
@@ -3461,6 +3456,7 @@ document.querySelectorAll('.mega [data-det],#foot [data-det]').forEach(a=>a.oncl
 
 const exitApp=()=>{window.EPAKTI_INT?.salirDeClerk();window.EPAKTI_INT?.reiniciar();VER_COMO='';MEMO.clear();try{sessionStorage.clear()}catch{}conn.token='';conn.mock=false;ME=null;ROLE='rectoria';syncOutBtn();show('plataforma')};
 $('#backSite').onclick=()=>show('plataforma');
+$('#demoBtn').onclick=guard(()=>show('demo'));   // pide cuenta de Google o correo (Clerk) y abre el demo
 $('#out').onclick=()=>{if(live()&&!document.body.classList.contains('appmode')){return show(home())}if(document.body.classList.contains('appmode')){try{sessionStorage.clear()}catch{}conn.token='';conn.mock=false;ME=null;ROLE='rectoria';syncOutBtn()}goTo('acceso')};   // con sesión activa vuelve directo al portal; si no, abre la ventana de acceso
 // La portada se vuelve a pintar: re-enganchar los enlaces del menú a la pestaña de servicios
 
