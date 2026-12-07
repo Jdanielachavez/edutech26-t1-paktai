@@ -106,6 +106,7 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest('button, a, [role=button]');
     if (!el || el.classList.contains('snd')) return;
+    if (document.body.classList.contains('appmode')) return;   // en el demo y el portal no suena cada clic
     sonar(el.matches('.btn.y') ? 'principal' : 'clic');
   }, true);
 
