@@ -70,8 +70,12 @@
   // Sólo suena si esa sección está a la vista (cambia de pestaña sola cada pocos segundos).
   const RUTA_NOTAS = [523, 587, 659, 784, 880, 1047];
   const visible = (el) => {
-    const r = el?.getBoundingClientRect();
-    return !!r && r.bottom > 0 && r.top < innerHeight;
+    // «A la vista» = la ruta ocupa el centro de la pantalla (no basta con asomarse por abajo).
+    const ruta = el?.closest('#ruta') || el;
+    const r = ruta?.getBoundingClientRect();
+    if (!r) return false;
+    const visibleAlto = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5 && visibleAlto > Math.min(r.height, innerHeight) * 0.6;
   };
   const puedeSonar = () => activo && ctx?.state === 'running';
   const encendido = (c, clase) => c.target.classList?.contains(clase) && !(c.oldValue || '').split(/\s+/).includes(clase);
