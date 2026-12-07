@@ -363,30 +363,23 @@ function aQuienMira(V){const s=V.map(v=>v.nivel||'').join(' ').toLowerCase();
 function vistaSpec(){const m=actual(),d=det()||{},a=d.arquitectura||{},di=a.dimensiones||{},c=d.cohorte_y_procedencia||{},
  eq=a.termino_estocastico_y_ecuacion||null,cab=a.cabeza_salida||null,V=variablesModelo(m),B=bloquesActivos(m);
  const cadena=B.map((b,i)=>`<button type="button" class="mf-paso" data-goblk="${esc(b.k)}"><i>${i+1}</i><b>${esc(b.n)}</b><small>${esc(b.t||'')}</small></button>`).join('');
- return `<p class="mf-vi">La ficha de este modelo en cuatro bloques. Lo técnico está en cada «Ver detalle».</p>
- ${bloq('Qué hace',[
-  fila('Nombre',m.nombre),
-  fila('Qué anticipa',m.pred),
-  fila('Con qué datos',m.usa),
+ return ` ${bloq('Qué hace',[
   fila('Cuándo se usa',d.momento_ciclo?corto(etiqueta(d.momento_ciclo),70):''),
   fila('Área',d.dominio?etiqueta(d.dominio):'')],
   `<details><summary>Ver detalle</summary><dl>${dato('Identificador',d.modelo_id||m.k)}${dato('Artefacto en el motor',d.id_artefacto_pytorch||m.motor)}${dato('Versión activa',VERSION||SD)}${dato('Tipo de red',a.familia||'TabM mini‑FiLM (red tabular con modulación por contexto)')}${d.momento_ciclo?dato('Momento del ciclo',etiqueta(d.momento_ciclo)):''}${Array.isArray(d.acceso_rbac)&&d.acceso_rbac.length?dato('Quién puede verlo',d.acceso_rbac.map(etiqueta).join(', ')):''}</dl></details>`)}
  ${bloq('Con qué entra y qué devuelve',[
-  fila('A quién mira',V.length?aQuienMira(V):''),
-  fila('Cuántos datos usa',V.length?`${V.length} variables${di.d_micro!=null&&di.d_ctx!=null?`: ${di.d_micro} del colegio y ${di.d_ctx} del entorno`:''}`:''),
-  fila('Qué cuenta como caso',evento(d,m)),
-  fila('Qué devuelve','Un porcentaje de 0 a 100 con la probabilidad de que ocurra')],
+  fila('Datos que usa',V.length?`${V.length} variables${di.d_micro!=null&&di.d_ctx!=null?`: ${di.d_micro} del colegio y ${di.d_ctx} del entorno`:''}`:''),
+  fila('Qué cuenta como caso',evento(d,m))],
   `<details><summary>Ver detalle</summary><dl>${dato('Variable objetivo',d.objetivo_tecnico||m.obj)}${d.objetivo_legible?dato('Definición exacta del evento',d.objetivo_legible):''}${cab&&cab.nombre_legible?dato('Cabeza de salida',cab.nombre_legible):''}${dato('Dimensión de salida',di.output_dim_inferencia!=null?`${di.output_dim_inferencia} valor por estudiante`:SD)}</dl></details>`)}
  <section class="mf-spec"><h4>Cómo lo calcula</h4>
   <div class="mf-pasos">${cadena}</div>
-  <p class="mf-foot">${demo()?'Inicia sesión para ver qué recibe, qué hace y qué entrega cada paso.':'Toca un paso para ver qué recibe, qué hace y qué entrega.'} Los pesos entrenados son privados: se quedan dentro del motor.</p>
+  <p class="mf-foot">${demo()?'Inicia sesión para ver el detalle de cada paso.':'Toca un paso para ver su detalle.'}</p>
   <details><summary>Ver detalle</summary><dl>${dato('Variables de contexto',di.film_activo?`FiLM activo${di.film_bottleneck_dim!=null?` · cuello de botella ${di.film_bottleneck_dim}`:''}`:SD)}${dato('Modelos del conjunto',di.k_ens!=null?`k = ${di.k_ens}`:SD)}${dato('Neuronas de la rama oculta',di.hidden_dim!=null?String(di.hidden_dim):SD)}${dato('Parámetros entrenables',di.parametros_entrenables_total!=null?di.parametros_entrenables_total.toLocaleString('es'):SD)}
   ${cab&&cab.activacion_salida?dato('Activación de salida',cab.activacion_salida):''}${eq&&eq.formula_texto?dato('Ecuación',eq.formula_texto):''}${eq&&eq.restriccion_monotona?dato('Restricción monótona',eq.restriccion_monotona):''}${cab&&cab.calibracion_posthoc?dato('Calibración posterior',cab.calibracion_posthoc):''}${cab&&cab.funcion_perdida_entrenamiento?dato('Función de pérdida',cab.funcion_perdida_entrenamiento):''}</dl></details></section>
  ${bloq('Cómo se comprobó',[
-  fila('Con qué datos se evaluó',tipoEvidencia(c)),
-  fila('Cuántos',c.n_muestra!=null?`${c.n_muestra} estudiantes${c.n_hogares!=null?` de ${c.n_hogares} hogares`:''}${c.n_positivos!=null?` · ${c.n_positivos} casos${c.prevalencia_pct!=null?` (${dec(+c.prevalencia_pct,1)} %)`:''}`:''}`:''),
-  fila('Cómo','Con estudiantes que el modelo no vio al entrenar, manteniendo juntos a los hermanos del mismo hogar'),
-  fila('Cuándo se entrenó',GEN?new Date(GEN).toLocaleDateString('es'):'')],
+  fila('Evaluado con',tipoEvidencia(c)),
+  fila('Casos',c.n_muestra!=null?`${c.n_muestra} estudiantes${c.n_hogares!=null?` de ${c.n_hogares} hogares`:''}${c.n_positivos!=null?` · ${c.n_positivos} casos${c.prevalencia_pct!=null?` (${dec(+c.prevalencia_pct,1)} %)`:''}`:''}`:''),
+  fila('Entrenado el',GEN?new Date(GEN).toLocaleDateString('es'):'')],
   `<details><summary>Ver detalle</summary><dl>${c.cohorte?dato('Cohorte',c.cohorte):''}${c.procedencia_legible?dato('Procedencia',c.procedencia_legible):''}${c.metodo_validacion?dato('Método de evaluación',c.metodo_validacion):''}${c.fuente_artefacto?dato('Artefacto evaluado',c.fuente_artefacto):''}</dl></details>`)}`}
 
 // ---------- Vista «Variables» ----------

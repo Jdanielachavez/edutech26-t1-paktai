@@ -1399,6 +1399,11 @@ body.appmode{background:#F5F5F7;color:var(--a-ink)}
 .segtl li::before{content:"";position:absolute;left:12px;top:26px;bottom:0;width:2px;background:var(--a-line)}.segtl li:last-child::before{display:none}
 .segtl .dt{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--wash);color:var(--a-acc);font:700 12px var(--font-ui)}
 .segtl li.sys .dt{background:var(--a-gray);color:var(--a-muted)}.segtl li.nueva .dt{background:var(--a-sun);color:#24113F}
+.segtl li{grid-template-columns:32px minmax(0,1fr);gap:14px;padding-bottom:14px}.segtl li::before{left:15px;top:34px;background:#E4DFF2}
+.segtl .dt{width:32px;height:32px;background:#EFEAFB;color:#4A2A99}.segtl li.sys .dt{background:#F1EFE9;color:#6b6783}.segtl li.nueva .dt{background:#F5C84C;color:#24113F}
+.segtl .sg-c{border:1px solid var(--a-line);border-radius:14px;padding:11px 14px;background:#fff}.segtl li.sys .sg-c{background:#FAF9F6;border-style:dashed}.segtl li.nueva .sg-c{border-color:#F5C84C;background:#FFFBEA}
+.segtl .sg-h{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.segtl .sg-h b{font:650 14px var(--font-ui)}.segtl .sg-h time{font-size:12px;color:var(--a-muted);font-variant-numeric:tabular-nums}
+.segtl li[data-t="LLAMADA"] .dt{background:#E4F4EA;color:#1b6b3a}.segtl li[data-t="REUNION"] .dt{background:#FFF1D6;color:#8a5a00}.segtl li[data-t="TUTORIA"] .dt{background:#E6EEFB;color:#2a4fa3}.segtl li[data-t="ACOMPANAMIENTO"] .dt{background:#FBE6EA;color:#a3263d}
 .segtl b{display:inline-block;font:650 13px var(--font-ui);color:var(--a-ink)}.segtl .tipo{font:600 11.5px var(--font-text);background:var(--wash);color:var(--a-acc);padding:2px 8px;border-radius:99px;margin-left:6px}
 .segtl p{margin:3px 0 0;font-size:14px;line-height:1.5;color:var(--a-ink2);white-space:pre-line}
 .segtl small{display:block;margin-top:3px;font-size:12.5px;color:var(--a-muted)}
@@ -2101,7 +2106,7 @@ async function estudiantes(){
  document.querySelectorAll('.chipf').forEach(b=>b.onclick=()=>{F.color=b.dataset.s;draw()});draw()}
 
 async function casos(){
- const sub='Cada caso tiene una persona a cargo. El mensaje para la familia no sale hasta que una persona lo aprueba.';
+ const sub='Cada caso tiene una persona a cargo.';
  if(live()){await loadCases();
   $('#app').innerHTML=`<h1>Un responsable <em>por caso</em></h1><p class="sub">${sub}</p>
   ${casesList.length?casesList.map(c=>`<div class="card case" style="margin-bottom:12px"><div><b>${esc(c.nombre)}</b> <span class="tag">${esc(c.nivel_riesgo)}</span><p>${esc(c.curso)} ${esc(c.paralelo)} · ${esc(c.estado_caso.replace('_',' ').toLowerCase())}</p></div>
@@ -2134,7 +2139,7 @@ async function detalle(id){
  const ESTADO_TXT={ABIERTA:'Abierto',EN_SEGUIMIENTO:'En seguimiento',RETENIDO:'Se quedó en el colegio',RETIRO:'Se retiró'};
  const states=cs&&!closed?`<label class="caso-st">Estado del caso ${ayuda('Abierto: recién identificado. En seguimiento: ya se está acompañando. Se quedó en el colegio / Se retiró: cierra el caso con su resultado.')}<select id="st">${Object.entries(ESTADO_TXT).map(([s,l])=>`<option value="${s}" ${s===cs.estado_caso?'selected':''}>${l}</option>`).join('')}</select></label>`:'';
  const caso=can('casos')?`<h3 style="margin-top:22px">Intervención y mensaje a la familia</h3><p class="mini2" style="margin:0 0 6px">Mensaje para la familia${cs?.agent?' (borrador de la IA, puedes editarlo)':''}</p>${editable?`<textarea class="dm" id="dm" maxlength="3000">${esc(cs.agent.mensaje_representante)}</textarea><div style="margin:8px 0 4px"><button class="btn sec" id="sv" style="padding:9px 18px;font-size:13px">Guardar cambios</button></div>`:`<div class="draft">${cs?.agent?esc(cs.agent.mensaje_representante):'Se genera al crear la intervención.'}</div>`}
- ${cs?.agent?`<div class="accint"><b>Para el equipo del colegio</b><p>${esc(cs.agent.accion_interna_colegio)}</p></div>`:''}${action}${states}<p class="note">El borrador lo escribe la IA. Nada se envía a la familia sin que una persona lo apruebe.</p>`:'';
+ ${cs?.agent?`<div class="accint"><b>Para el equipo del colegio</b><p>${esc(cs.agent.accion_interna_colegio)}</p></div>`:''}${action}${states}`:'';
  $('#drawer').innerHTML=`<button type="button" class="close" aria-label="Cerrar">×</button>
  ${sem(f.semaforo_docente_operativo_color,(PRIORIDAD[f.semaforo_docente_operativo_color]||'')+' · '+FOCO_TXT(f.foco_pedagogico_operativo)[0])}<div class="bigrisk">${Math.round(prob)}<small>%</small></div><p class="mini2" style="margin:0">riesgo de dejar el colegio ${ayuda('Qué tan probable es que se retire este año si nadie interviene.')} · el promedio del colegio es ${r0(f.prob_base_pedagogica_pct)}</p>
  <h2>${esc(nombreDe(NOM,f))}</h2><p class="sub" style="margin:0">${esc(f.curso)} ${esc(f.paralelo)} · ${esc(f.codigo_estudiante)}${neeTxt(f.necesidad_educativa)}</p>
@@ -2926,7 +2931,7 @@ async function mlops(){
    <div class="kc"><span>Motor</span><b style="font-size:16px">${esc(m.version_motor_activo||'—')}</b><small>${m.generado_artefactos_utc?'entrenado el '+esc(new Date(m.generado_artefactos_utc).toLocaleDateString('es')):''}</small></div></div>
    ${mfHTML()}`}
  catch(e){if(e.message===STALE)throw e;body=`<div class="errbox">${esc(e.message)}</div>`}
- $('#app').innerHTML=`<div class="planeb"><span class="badge">E-Pakty · MLOps</span><h1>Así <em>piensa</em> PAKTY</h1><p class="sub">Elige un modelo y recórrelo: de dónde salen sus datos, cómo los procesa y qué tan bien acierta.</p>${body}</div>`;
+ $('#app').innerHTML=`<div class="planeb"><span class="badge">E-Pakty · MLOps</span><h1>Así <em>piensa</em> PAKTY</h1><p class="sub">Elige un modelo para ver cómo decide.</p>${body}</div>`;
  if(mlm)mfMontar(mlm)}
 
 async function tenants(){
@@ -3036,7 +3041,7 @@ async function fichaReal(id){
  else if(!cs.agent)action='<span class="tag">Borrador en generación…</span> <button class="btn sec" id="rf">Actualizar</button>';
  else if(closed||sent||queued)action=`<span class="tag">${esc(closed?({RETENIDO:'Cerrado: se quedó en el colegio',RETIRO:'Cerrado: se retiró'}[cs.estado_caso]||cs.estado_caso):sent?'✓ Mensaje enviado':'En cola de envío')}</span>`;
  else action=`<div style="display:grid;gap:8px;margin-top:12px"><select id="ch"><option value="email">Correo</option><option value="whatsapp">WhatsApp</option></select><input id="rc" placeholder="correo@dominio.com o +593…"><button class="btn" id="ap">Aprobar envío</button></div>`;
- const caso=can('casos')?`<h3 style="margin-top:22px">Intervención y mensaje a la familia</h3><p class="mini2" style="margin:0 0 6px">Mensaje para la familia${cs?.agent?' (borrador de la IA, puedes editarlo)':''}</p>${editable?`<textarea class="dm" id="dm" maxlength="3000">${esc(cs.agent.mensaje_representante)}</textarea><div style="margin:8px 0 4px"><button class="btn sec" id="sv" style="padding:9px 18px;font-size:13px">Guardar cambios</button></div>`:`<div class="draft">${cs?.agent?esc(cs.agent.mensaje_representante):'Se genera al crear la intervención.'}</div>`}${cs?.agent?`<div class="accint"><b>Para el equipo del colegio</b><p>${esc(cs.agent.accion_interna_colegio)}</p></div>`:''}${action}<p class="note">Borrador generado por IA (Nova Lite en n8n). Solo se envía tras aprobación humana.</p>`:'';
+ const caso=can('casos')?`<h3 style="margin-top:22px">Intervención y mensaje a la familia</h3><p class="mini2" style="margin:0 0 6px">Mensaje para la familia${cs?.agent?' (borrador de la IA, puedes editarlo)':''}</p>${editable?`<textarea class="dm" id="dm" maxlength="3000">${esc(cs.agent.mensaje_representante)}</textarea><div style="margin:8px 0 4px"><button class="btn sec" id="sv" style="padding:9px 18px;font-size:13px">Guardar cambios</button></div>`:`<div class="draft">${cs?.agent?esc(cs.agent.mensaje_representante):'Se genera al crear la intervención.'}</div>`}${cs?.agent?`<div class="accint"><b>Para el equipo del colegio</b><p>${esc(cs.agent.accion_interna_colegio)}</p></div>`:''}${action}`:'';
  $('#drawer').innerHTML=`<button type="button" class="close" aria-label="Cerrar">×</button>
  ${chip(x.semaforo,x.semaforo_etiqueta)}<div class="bigrisk">${Math.round(x.probabilidad*100)}<small>%</small></div><p class="mini2" style="margin:0">riesgo de este estudiante · el promedio del colegio es ${r0p(x.probabilidad_base_cohorte)}</p>
  <h2>${esc(x.nombre)}</h2><p class="sub" style="margin:0">${esc(x.curso)} ${esc(x.paralelo)} · ${esc(x.id)}</p>
@@ -3188,7 +3193,7 @@ async function setEtapa(id,etapa,doc){
 // ================= Seguimiento en el tiempo (líneas de tiempo por estudiante) =================
 const SEG_ROLES=['admin','rectoria','dece','tutor','inspeccion'];
 const SEG_TIPOS={NOTA:'Nota',LLAMADA:'Llamada',REUNION:'Reunión',TUTORIA:'Tutoría',ACOMPANAMIENTO:'Acompañamiento'};
-const SEG_SIS={CASO_ABIERTO:'Caso abierto',BORRADOR:'Borrador de la IA',MENSAJE_ENVIADO:'Mensaje enviado',ESTADO:'Estado del caso',INTERVENCION:'Intervención registrada',ALERTA:'Alerta'};
+const SEG_SIS={CASO_ABIERTO:'Caso abierto',BORRADOR:'Borrador de la IA',MENSAJE_ENVIADO:'Mensaje enviado',ESTADO:'Estado del caso',INTERVENCION:'Intervención registrada',ALERTA:'Alerta',ETAPA:'Cambio de etapa'};
 const mockSeg=safeJSON(localStorage,'mockSeg',{});const saveSeg=()=>safeSet(localStorage,'mockSeg',JSON.stringify(mockSeg));
 const segCan=()=>SEG_ROLES.includes(ROLE);
 async function getSeg(id){
@@ -3198,7 +3203,11 @@ async function addSeg(id,tipo,nota){
  if(!live()){const e={cuando:new Date().toISOString(),tipo,texto:nota,autor:'tú (demostración)',rol:ROLE,origen:'nota'};(mockSeg[id]=mockSeg[id]||[]).push(e);saveSeg();return e}
  return api('POST','/api/v1/students/'+encodeURIComponent(id)+'/seguimiento',{tipo,nota})}
 const segFecha=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})};
-const segItem=(e,i,nueva)=>{const sys=e.origen!=='nota';return `<li class="${sys?'sys':''} ${nueva?'nueva':''}" style="--d:${Math.min(i,8)*50}ms"><span class="dt">${sys?'•':(SEG_TIPOS[e.tipo]||'N')[0]}</span><div><b>${esc(sys?(SEG_SIS[e.tipo]||'Evento'):(e.autor||'—'))}</b>${sys?'':`<span class="tipo">${esc(SEG_TIPOS[e.tipo]||e.tipo)}</span>`}<p>${esc(e.texto)}</p><small>${esc(segFecha(e.cuando))}${!sys&&e.rol?' · '+esc(ROLE_NAME[e.rol]||e.rol):''}</small></div></li>`};
+const SEG_ICO={ETAPA:'<path d="M5 21V4m0 0h11l-2 4 2 4H5"/>',CASO_ABIERTO:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',NOTA:'<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>',LLAMADA:'<path d="M6 3h3l2 5-2 1.5a11 11 0 0 0 5.5 5.5L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/>',REUNION:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1M16 5a3 3 0 0 1 0 6M21 20v-1a5 5 0 0 0-3.5-4.8"/>',TUTORIA:'<path d="M3 8l9-4 9 4-9 4-9-4zM7 10.5V15c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-4.5"/>',ACOMPANAMIENTO:'<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>',_:'<circle cx="12" cy="12" r="4"/>'};
+const segIco=t=>`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEG_ICO[t]||SEG_ICO._}</svg>`;
+const segFecha2=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})};
+const segItem=(e,i,nueva)=>{const sys=e.origen!=='nota',t=sys?e.tipo:(e.tipo||'NOTA'),tit=sys?(SEG_SIS[e.tipo]||'Registro del sistema'):(SEG_TIPOS[e.tipo]||e.tipo),txt=sys?String(e.texto||'').replace(/^Etapa:\s*/i,'').replace(/^./,c=>c.toUpperCase()):e.texto;
+ return `<li class="${sys?'sys':'nota'} ${nueva?'nueva':''}" data-t="${esc(t)}" style="--d:${Math.min(i,8)*50}ms"><span class="dt">${segIco(t)}</span><div class="sg-c"><div class="sg-h"><b>${esc(tit)}</b><time>${esc(segFecha2(e.cuando))}</time></div><p>${esc(txt)}</p>${sys?'':`<small>${esc(e.autor||'—')}${e.rol?' · '+esc(ROLE_NAME[e.rol]||e.rol):''}</small>`}</div></li>`};
 async function segInit(id,host){
  if(!segCan()||!host)return;
  host.innerHTML=`<section class="seg"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Seguimiento</h3><button class="btn y" type="button" id="segInf" style="padding:9px 16px;font-size:13px">Informe completo (PDF)</button></div><p class="mini2">Todo lo que se ha hecho con este estudiante, de lo más reciente a lo más antiguo. Las notas no se editan ni se borran: queda quién las escribió y cuándo.</p>
