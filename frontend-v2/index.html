@@ -1203,6 +1203,10 @@ body{background:#fff;color:var(--a-ink)}
 .ag-vacio{margin:0;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--ink2);font-size:14px;background:#fff}
 #backRes{margin-left:auto;font:600 12.5px var(--font-ui);background:var(--sun);color:var(--night);border:0;border-radius:99px;padding:8px 14px;cursor:pointer;white-space:nowrap}#backRes[hidden]{display:none}#backRes:hover{filter:brightness(.95)}
 @media(max-width:900px){#backRes{margin-left:0}}
+/* Globo de ayuda: flotante, dentro de la pantalla y por encima de todo (antes se cortaba y tapaba los títulos) */
+.ayuda::after{display:none!important}
+#tipf{position:fixed;left:0;top:0;z-index:2147483000;max-width:min(280px,calc(100vw - 24px));background:#1f1733;color:#fff;font:500 12.5px/1.45 var(--font-ui,system-ui);padding:9px 12px;border-radius:10px;box-shadow:0 12px 30px #0000004d;pointer-events:none;opacity:0;transition:opacity .12s;visibility:hidden}
+#tipf.on{opacity:1;visibility:visible}
 .mm-prod a small{font-size:14px;margin-top:4px}
 /* ===== Demo: inicio personalizado (estilo refinado, tokens PAKTAI) ===== */
 .side .lgcard{display:flex;align-items:center;gap:12px;justify-content:flex-start;margin:0 18px 14px;padding:12px 14px;border-radius:16px}
@@ -3653,6 +3657,17 @@ $('#out').onclick=()=>{if(live()&&!document.body.classList.contains('appmode')){
 
 $('#footContact').innerHTML=[CONTACT.whatsapp&&['https://wa.me/'+encodeURIComponent(CONTACT.whatsapp),'WhatsApp'],CONTACT.email&&['mailto:'+CONTACT.email,CONTACT.email]].filter(Boolean).map(c=>`<a href="${esc(c[0])}" target="_blank" rel="noopener">${esc(c[1])}</a>`).join('');
 (async()=>{const k0=(location.hash.match(/^#\/(\w+)/)||[])[1];if(!live()&&k0&&DET[k0]){DET_KEY=k0;return show('detalle')}if(!live())return show('plataforma');try{await load();show(home())}catch(e){if(e.message!==STALE){toast(e.message);login()}}})();   // la portada es la primera página; con sesión real se abre el portal
+
+// Globo de ayuda único: se coloca junto al «?», sin salirse de la pantalla.
+(()=>{if(window.__tipf)return;window.__tipf=1;const t=document.createElement('div');t.id='tipf';t.setAttribute('role','tooltip');document.body.appendChild(t);
+ let cur=null;const mostrar=el=>{cur=el;t.textContent=el.dataset.tip||'';t.classList.add('on');const r=el.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight,m=12;
+  let x=Math.min(Math.max(m,r.left+r.width/2-w/2),innerWidth-w-m),y=r.bottom+8;if(y+h>innerHeight-m)y=r.top-h-8;if(y<m)y=m;   // por debajo del «?» para no tapar el título de arriba
+  t.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`};
+ const ocultar=()=>{cur=null;t.classList.remove('on')};
+ document.addEventListener('mouseover',e=>{const a=e.target.closest?.('.ayuda');if(a)mostrar(a);else if(cur)ocultar()});
+ document.addEventListener('focusin',e=>{const a=e.target.closest?.('.ayuda');if(a)mostrar(a)});document.addEventListener('focusout',e=>{if(e.target.closest?.('.ayuda'))ocultar()});
+ document.addEventListener('click',e=>{const a=e.target.closest?.('.ayuda');if(a){e.preventDefault();cur===a&&t.classList.contains('on')&&matchMedia('(hover:none)').matches?ocultar():mostrar(a)}else if(cur&&matchMedia('(hover:none)').matches)ocultar()});
+ addEventListener('scroll',()=>cur&&ocultar(),{passive:true,capture:true});addEventListener('resize',ocultar)})();
 </script>
 </body>
 </html>
