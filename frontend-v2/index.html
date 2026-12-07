@@ -3699,7 +3699,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#bellPop').hidd
 function sideClose(){const s=$('#portalSide'),v=$('#sideVeil'),b=$('#sideToggle');if(s)s.classList.remove('open');if(v)v.classList.remove('on');if(b)b.setAttribute('aria-expanded','false')}
 $('#sideToggle')?.addEventListener('click',()=>{const s=$('#portalSide'),v=$('#sideVeil'),b=$('#sideToggle');if(!s)return;const open=!s.classList.contains('open');s.classList.toggle('open',open);v?.classList.toggle('on',open);b?.setAttribute('aria-expanded',String(open))});
 $('#sideVeil')?.addEventListener('click',sideClose);
-function syncOutBtn(){const b=$('#out');if(!b)return;b.textContent=live()?'Ir al portal':'Iniciar sesión';const d=$('#demoBtn');if(d)d.hidden=live()||document.body.classList.contains('appmode')}
+function syncOutBtn(){const b=$('#out');if(!b)return;b.textContent=live()?'Ir al portal':(conn.mock&&conn.token?'Volver al portal':'Iniciar sesión');const d=$('#demoBtn');if(d)d.hidden=document.body.classList.contains('appmode')}
 async function show(v){
  const nav=++NAV;
  sideClose();
@@ -3760,9 +3760,9 @@ document.querySelectorAll('.mega [data-det],#foot [data-det]').forEach(a=>a.oncl
 
 const exitApp=()=>{window.EPAKTI_INT?.salirDeClerk();window.EPAKTI_INT?.reiniciar();VER_COMO='';MEMO.clear();try{sessionStorage.clear()}catch{}conn.token='';conn.mock=false;ME=null;ROLE='rectoria';syncOutBtn();show('plataforma')};
 $('#backSite').onclick=()=>show('plataforma');
-$('#demoBtn').onclick=guard(()=>show('demo'));
+$('#demoBtn').onclick=guard(()=>{if(live()){conn.mock=true;safeSet(sessionStorage,'api_mock','1');ME=null}return show('demo')});
 $('#backRes').onclick=guard(()=>show('demo'));   // pide cuenta de Google o correo (Clerk) y abre el demo
-$('#out').onclick=()=>{if(live()&&!document.body.classList.contains('appmode')){return show(home())}if(document.body.classList.contains('appmode')){try{sessionStorage.clear()}catch{}conn.token='';conn.mock=false;ME=null;ROLE='rectoria';syncOutBtn()}goTo('acceso')};   // con sesión activa vuelve directo al portal; si no, abre la ventana de acceso
+$('#out').onclick=()=>{if(live()&&!document.body.classList.contains('appmode')){return show(home())}if(conn.mock&&conn.token&&document.body.classList.contains('appmode')){conn.mock=false;try{sessionStorage.removeItem('api_mock')}catch{}ME=null;return show(home())}if(document.body.classList.contains('appmode')){try{sessionStorage.clear()}catch{}conn.token='';conn.mock=false;ME=null;ROLE='rectoria';syncOutBtn()}goTo('acceso')};   // con sesión activa vuelve directo al portal; si no, abre la ventana de acceso
 // La portada se vuelve a pintar: re-enganchar los enlaces del menú a la pestaña de servicios
 
 $('#footContact').innerHTML=[CONTACT.whatsapp&&['https://wa.me/'+encodeURIComponent(CONTACT.whatsapp),'WhatsApp'],CONTACT.email&&['mailto:'+CONTACT.email,CONTACT.email]].filter(Boolean).map(c=>`<a href="${esc(c[0])}" target="_blank" rel="noopener">${esc(c[1])}</a>`).join('');
