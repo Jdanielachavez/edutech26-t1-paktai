@@ -1218,6 +1218,8 @@ body{background:#fff;color:var(--a-ink)}
 .pr-row:hover{box-shadow:0 6px 18px rgba(74,42,153,.12);transform:translateY(-1px)}.pr-row:focus-visible{outline:2px solid #4A2A99;outline-offset:2px}
 .pr-who b{display:block;font-size:15px}.pr-who small{color:var(--ink2);font-size:12.5px}.pr-niv{font-weight:700;font-size:13.5px;min-width:56px;text-align:right}
 @media(max-width:640px){.pr-row{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'who who niv' 'sem tag tag'}.pr-who{grid-area:who}.pr-niv{grid-area:niv}.pr-sem{grid-area:sem}.pr-row .tagp{grid-area:tag;justify-self:start;min-width:0;max-width:100%;white-space:normal;font-size:12px}}
+.cal-asis button.cal-d{border:0;cursor:pointer;font:inherit;padding:0;transition:transform .12s,box-shadow .12s}.cal-asis button.cal-d:hover{transform:scale(1.08)}.cal-asis button.cal-d:focus-visible{outline:2px solid #4A2A99;outline-offset:2px}.cal-asis .cal-d.sel{box-shadow:0 0 0 2px #fff,0 0 0 4px #4A2A99}
+.cal-det{margin:12px 0 0;padding:11px 14px;border-radius:12px;background:#F4F1FB;color:var(--ink2);font-size:13.5px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cal-det b{color:var(--ink);font-size:14px}.cal-det .est{font-weight:600;color:#4A2A99}.cal-det p{margin:0;flex-basis:100%}.cal-det small{font-weight:600;color:var(--ink2);margin-right:4px}
 .cal-asis .cal-leg i{width:12px;height:12px;border-radius:4px}
 @media(max-width:560px){.cal-asis .cal-grid{grid-template-columns:48px repeat(5,minmax(0,1fr));gap:4px}.cal-asis .cal-d{height:26px}}
 #backRes{margin-left:auto;font:600 12.5px var(--font-ui);background:var(--sun);color:var(--night);border:0;border-radius:99px;padding:8px 14px;cursor:pointer;white-space:nowrap}#backRes[hidden]{display:none}#backRes:hover{filter:brightness(.95)}
@@ -1479,6 +1481,69 @@ th.srt{cursor:pointer;user-select:none;white-space:nowrap}th.srt:hover{color:var
 .inf-prob div::before{content:counter(p);position:absolute;left:14px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--a-acc);color:#fff;display:grid;place-items:center;font:700 13px var(--font-ui)}
 .inf-prob b{display:block;font:650 15.5px var(--font-ui)}.inf-prob p{margin:4px 0 0;font-size:14.5px;line-height:1.55;color:var(--a-ink2)}
 .inf-ok{display:grid;gap:6px;padding:0;list-style:none;margin:0}.inf-ok li{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:14.5px}.inf-ok li::before{content:"✓";color:#287A5A;font-weight:700}
+.chk{display:grid;gap:4px;padding:10px 12px}.chk-it{display:flex;align-items:flex-start;gap:12px;padding:10px 8px;border-radius:12px;cursor:pointer;transition:background .15s}.chk-it:hover{background:#F6F3FC}
+.chk-it input{position:absolute;opacity:0;pointer-events:none}.chk-box{flex:none;width:22px;height:22px;margin-top:1px;border-radius:7px;border:2px solid #b9aedf;background:#fff;display:grid;place-items:center;transition:all .15s}
+.chk-it input:checked+.chk-box{background:#4A2A99;border-color:#4A2A99}.chk-it input:checked+.chk-box:after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk-it input:focus-visible+.chk-box{outline:2px solid #4A2A99;outline-offset:2px}.chk-t{font-size:15px;line-height:1.5;color:var(--ink)}.chk-it input:checked~.chk-t{color:var(--ink2);text-decoration:line-through;text-decoration-color:#b9aedf}
+.chk-prog{margin:6px 8px 2px;font:600 13px var(--font-ui);color:#4A2A99}
+.inf-logo{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:8px}.cal-lista{display:none}
+.sp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 12px}.sp-bar .busca{flex:1 1 280px;min-width:0}.sp-nee{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2);cursor:pointer}
+.sp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.sp-chips .chipf{border:0;background:var(--fill);color:var(--ink2);font:600 13px var(--font-ui);border-radius:99px;padding:8px 14px;cursor:pointer;transition:background .15s}.sp-chips .chipf:not(.on):hover{background:var(--fill-hi)}.sp-chips .chipf.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1.5px #4A2A99}.sp-chips .chipf{display:inline-flex;align-items:center;gap:7px}.sp-chips .chipf i{width:8px;height:8px;border-radius:50%}.sp-chips .chipf b{font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums}.sp-chips .chipf.on b{color:var(--ink)}
+.sp-card{padding:6px 8px}.sp-lbl{align-self:center;font:600 12.5px var(--font-ui);color:var(--ink2);margin-right:2px}.sp-insight{margin:0 0 12px;font-size:14px;color:var(--ink2);min-height:0}.sp-insight:empty{display:none}.sp-insight b{color:var(--ink)}.sp-t th{font-weight:600;color:var(--ink2);font-size:12.5px}.sp-t td{padding-top:12px;padding-bottom:12px}.sp-sen{font-size:14px;color:var(--ink2)}
+.rk{display:inline-flex;align-items:center;gap:7px;font:650 14px var(--font-ui);font-variant-numeric:tabular-nums}.rk i{width:9px;height:9px;border-radius:50%}
+@media(max-width:700px){.sp-t th:nth-child(3),.sp-t td:nth-child(3){display:none}}
+.wo{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.wo-i{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:'n b r' '. bar bar';gap:6px 12px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
+.wo-i.best{border-color:#4A2A99;background:#F7F4FD;box-shadow:0 6px 18px rgba(74,42,153,.10)}.wo-i.sin{opacity:.75}
+.wo-n{grid-area:n;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#EFEAFB;color:#4A2A99;font:700 13px var(--font-ui)}.wo-i.best .wo-n{background:#4A2A99;color:#fff}
+.wo-b{grid-area:b;min-width:0}.wo-b b{font:650 14.5px/1.3 var(--font-ui)}.wo-b small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px}
+.wo-tag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:99px;background:#F5C84C;color:#4a3300;font:700 11px var(--font-ui);vertical-align:1px}
+.wo-r{grid-area:r;text-align:right;font-variant-numeric:tabular-nums}.wo-r s{color:var(--muted);font-size:13px}.wo-r b{font:700 18px var(--font-ui);color:#14532d}.wo-r em{display:block;font-style:normal;font-size:12px;color:#14532d;font-weight:600}.wo-i.sin .wo-r em{color:var(--ink2);font-weight:500}
+.wo-bar{grid-area:bar;height:7px;border-radius:99px;background:#EEEBF5;overflow:hidden}.wo-bar i{display:block;height:100%;border-radius:99px;background:#34C759}
+.wo-j{margin:10px 2px 0;font-size:13.5px;color:var(--ink2)}.wo-j b{color:var(--ink)}.wo-j s{color:var(--muted)}
+@media(max-width:520px){.wo-i{grid-template-columns:28px minmax(0,1fr);grid-template-areas:'n b' '. r' '. bar'}.wo-r{text-align:left}}
+.mt-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.mt-card{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;border:1px solid var(--a-line);border-radius:18px;padding:16px 18px;background:#fff;break-inside:avoid}
+.mt-n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#EFEAFB;color:#4A2A99;font:700 15px var(--font-ui)}
+.mt-body h4{margin:2px 0 8px;font:650 16.5px/1.3 var(--font-ui);color:var(--a-ink)}
+.mt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.mt-chips span{font:600 12.5px var(--font-ui);padding:3px 10px;border-radius:99px;background:#F2EFE9;color:var(--a-ink2)}.mt-chips span:first-child{background:#EFEAFB;color:#4A2A99}
+.mt-body p{margin:0 0 12px;font-size:14.5px;line-height:1.55;color:var(--a-ink2)}
+.mt-res{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;border-radius:12px;padding:10px 14px;background:#EAF7EE}
+.mt-lbl{font:600 12.5px var(--font-ui);color:#1b6b3a}
+.mt-num{display:inline-flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}.mt-num s{color:var(--a-muted,#6b6783);font-size:14px}.mt-num i{font-style:normal;color:#1b6b3a}.mt-num b{font:700 20px var(--font-ui);color:#14532d}
+.mt-drop{margin-left:auto;font:700 12.5px var(--font-ui);color:#14532d;background:#fff;border-radius:99px;padding:3px 10px}
+.mt-human{background:#F6F4FB;color:var(--a-ink2);font-size:13.5px;line-height:1.5}
+.mt-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-top:14px;padding:16px 20px;border-radius:18px;background:#2a1d8f;color:#fff;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mt-total b{font:650 15px var(--font-ui)}.mt-total p{margin:3px 0 0;font-size:13.5px;opacity:.85;line-height:1.45}
+.mt-total .mt-num s{color:#ffffffb3;font-size:16px}.mt-total .mt-num i{color:#9be7b4}.mt-total .mt-num b{color:#fff;font-size:28px}
+@media(max-width:560px){.mt-card{grid-template-columns:1fr;gap:8px}.mt-drop{margin-left:0}}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ @page{size:A4;margin:11mm 12mm 13mm}
+ .inf-sheet{font-size:11px;line-height:1.45;color:#1a1530}
+ .inf-h{background:linear-gradient(100deg,#2a1d8f,#4A2A99);border:0;border-radius:12px;padding:12px 18px;align-items:center}
+ .inf-h b{display:inline-flex;align-items:center;color:#fff;font-size:13px}.inf-h b .inf-logo{width:26px;height:26px;background:#fff;border-radius:7px;padding:2px;margin-right:9px}
+ .inf-h span{color:#F5C84C;font-size:14px}.inf-h small{color:#ffffffd0;font-size:11px}
+ .inf-id{margin:14px 0 4px;gap:14px}.inf-id h2{font-size:26px}.inf-id p{font-size:12px;margin-top:4px}
+ .inf-gauge{min-width:210px}.inf-gauge strong{font-size:28px;margin-bottom:6px}.inf-gauge .g{font-size:10px}.ayuda{display:none!important}
+ .inf-resumen{font-size:12.5px;line-height:1.55;padding:12px 14px;border-left:4px solid #4A2A99;border-radius:10px;background:#F4F1FB;margin:10px 0 0}
+ .inf h3{font-size:14.5px;margin:16px 0 2px;padding-bottom:5px;border-bottom:1.5px solid #E5DFF5;break-after:avoid}
+ .inf h3 span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#4A2A99;color:#fff;font-size:11.5px;margin-right:8px}
+ .inf .q{font-size:10.5px;margin:3px 0 8px}
+ .inf-datos{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.inf-datos div{padding:8px 10px;border-radius:10px;background:#F6F4FB}.inf-datos b{font-size:13.5px;line-height:1.2}.inf-datos small{font-size:9.5px}
+ .cal-asis{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4px 18px;align-items:start;break-inside:avoid}
+ .cal-asis>.cal-sum,.cal-asis>.cal-leg{grid-column:1/-1}.cal-asis .cal-grid{grid-column:1;max-width:none;grid-template-columns:42px repeat(5,minmax(0,1fr));gap:3px}
+ .cal-asis .cal-d{height:13px;border-radius:4px;font-size:8.5px}.cal-asis .cal-grid .wk{font-size:9px}.cal-asis .cal-grid .dh{font-size:9px}
+ .cal-det{display:none!important}.cal-sum span{font-size:10.5px;padding:2px 9px}
+ .cal-lista{display:block;grid-column:2;grid-row:2}.cal-lista h5{margin:0 0 5px;font:700 11px var(--font-ui);color:#4A2A99}
+ .cal-lista ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}.cal-lista li{display:grid;grid-template-columns:62px 1fr;gap:0 6px;font-size:9.5px;padding:3px 7px;border-radius:6px;background:#F6F4FB;border-left:3px solid #d9483b}
+ .cal-lista li.J{border-left-color:#f6c85a}.cal-lista li.A{border-left-color:#f3a96b}.cal-lista time{color:#6b6783}.cal-lista li span{grid-column:2;color:#4a4358}
+ .inf-prob div{padding:9px 12px 9px 44px}.inf-prob div::before{left:10px;top:9px;width:24px;height:24px}.inf-prob b{font-size:12.5px}.inf-prob p{font-size:11px}
+ .mt-card{padding:10px 12px;gap:10px;grid-template-columns:26px minmax(0,1fr)}.mt-n{width:26px;height:26px;font-size:12px}.mt-body h4{font-size:13px;margin-bottom:5px}.mt-body p{font-size:11px;margin-bottom:7px}.mt-chips span{font-size:10px}
+ .mt-res{padding:6px 10px}.mt-num b{font-size:15px}.mt-lbl,.mt-drop{font-size:10px}.mt-human{font-size:10.5px}
+ .mt-total{padding:12px 16px}.mt-total .mt-num b{font-size:22px}.mt-total b{font-size:13px}.mt-total p{font-size:11px}
+ .inf .inf-pie{font-size:9.5px;margin-top:18px}
+}
 .inf-acc{display:grid;gap:10px}
 .inf-acc div{border:1px solid var(--a-line);border-radius:16px;padding:14px 16px}
 .inf-acc .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}.inf-acc b{font:650 16px var(--font-ui)}.inf-acc .who{font-size:13px;color:var(--a-acc);font-weight:600}
@@ -1866,7 +1931,7 @@ async function demoModels(method,p,body,query){
    apoyo_socioemocional:x=>{if(x.score_bienestar!=null)x.score_bienestar=Math.max(x.score_bienestar,3)},convenio_pago:x=>{x.overdueMonths=0;x.dummy_shock_financiero=0}};
   ks.forEach(k=>CH[k](a));const p0=dProb(M,r),p1=dProb(M,a),sorted=all.map(x=>dProb(M,x)).sort((x,y)=>x-y),pos=v=>100*sorted.filter(x=>x<v).length/sorted.length,thS=dBands(M,sorted),face=v=>({probabilidad:v,nivel:dNivel(M,v),semaforo:dSem(thS,v),semaforo_etiqueta:SEM_LABEL[dSem(thS,v)],percentil_en_colegio:pos(v)});
   return {id:r.id,acciones:ks.map(k=>({clave:k,...M.acciones[k]})),antes:face(p0),despues:face(p1),reduccion_relativa:p0?1-p1/p0:0,
-   nota:'Así quedaría el riesgo si la acción logra su objetivo. Es una estimación, no una promesa: solo el acompañamiento real dirá si funcionó.'}}
+   nota:''}}
  if(m=p.match(/^\/models\/territory$/)){const prov=new URLSearchParams(query||'').get('provincia'),t=M.provincias[prov];if(!t)throw new Error('Provincia no encontrada');
   const base=all.map(x=>dProb(M,x)),adj=all.map(x=>sigm(M.modelo.intercepto+dSum(dTerms(C,x))+t.ajuste_log_odds));
   return {...t,colegio:{probabilidad_media_base:base.reduce((a,b)=>a+b,0)/base.length,probabilidad_media_ajustada:adj.reduce((a,b)=>a+b,0)/adj.length,estudiantes:all.length}}}
@@ -2020,21 +2085,20 @@ async function estudiantes(){
  TRI=await getTriage();const L=TRI.estudiantes.slice(),cursos=[...new Set(L.map(e=>`${e.curso} ${e.paralelo}`))].sort();
  const NOM=await nombresMap(),nombre=e=>nombreDe(NOM,e);let Q='';
  L.sort((a,b)=>(ORDEN_COLOR[a.semaforo_docente_color]??9)-(ORDEN_COLOR[b.semaforo_docente_color]??9)||Math.max(riesgoPct(b,'permanencia')??0,riesgoPct(b,'academico_q2')??0)-Math.max(riesgoPct(a,'permanencia')??0,riesgoPct(a,'academico_q2')??0));
- const celda=(c,v)=>v==null?'<span class="mini2">—</span>':`${sem(c,Math.round(v)+' %')}`;
- const draw=()=>{const l=L.filter(e=>(!F.curso||`${e.curso} ${e.paralelo}`===F.curso)&&(!F.color||e.semaforo_docente_color===F.color)&&(!F.nee||!noNee(e.necesidad_educativa))&&coincide(Q,nombre(e),e.codigo_estudiante,e.curso,e.paralelo,e.necesidad_educativa));
-  $('#tb').innerHTML=`<table class="tt"><tr><th>Prioridad ${ayuda(AYUDA_PRIO)}</th><th>Estudiante</th><th>Señal detectada ${ayuda('Por qué el sistema lo puso en la lista: por sus faltas, por sus notas o por las dos.')}</th><th>Riesgo de dejar el colegio ${ayuda('Qué tan probable es que se retire este año si nadie interviene.')}</th><th>Riesgo de reprobar ${ayuda('Qué tan probable es que termine el 2.º quimestre con nota menor a 7.')}</th></tr>${l.map(e=>{const[ft,fc]=FOCO_TXT(e.foco_pedagogico),n=nombre(e);return `<tr class="go" data-c="${esc(e.codigo_estudiante)}"><td>${sem(e.semaforo_docente_color,PRIORIDAD[e.semaforo_docente_color]||e.semaforo_docente_color)}</td><td><b>${esc(n)}</b><div class="mini2">${esc(e.curso)} ${esc(e.paralelo)}${n!==e.codigo_estudiante?' · '+esc(e.codigo_estudiante):''}${neeTxt(e.necesidad_educativa)}</div></td><td>${fc?`<span class="tagp ${fc}">${esc(ft)}</span>`:`<span class="mini2">${esc(ft)}</span>`}</td><td>${celda(e.semaforo_permanencia_color,riesgoPct(e,'permanencia'))}</td><td>${celda(e.semaforo_academico_color,riesgoPct(e,'academico_q2'))}</td></tr>`}).join('')}</table>
-  <p class="note">${l.length?l.length+' estudiantes, de más urgente a menos.':'Ningún estudiante coincide con la búsqueda.'} Toca uno para ver su ficha. Los porcentajes dicen qué tan probable es que deje el colegio o repruebe el 2.º quimestre si nadie interviene. Esta vista no tiene datos de pagos (LOPDP/LOEI).</p>`;
+ const celda=(c,v)=>v==null?'<span class="mini2">—</span>':`<span class="rk"><i style="background:var(--${esc(c)})"></i>${Math.round(v)} %</span>`;
+ const base=e=>(!F.curso||`${e.curso} ${e.paralelo}`===F.curso)&&(!F.nee||!noNee(e.necesidad_educativa))&&coincide(Q,nombre(e),e.codigo_estudiante,e.curso,e.paralelo,e.necesidad_educativa,PRIORIDAD[e.semaforo_docente_color],FOCO_TXT(e.foco_pedagogico)[0]);
+ const draw=()=>{const B=L.filter(base),l=B.filter(e=>!F.color||e.semaforo_docente_color===F.color),c=countBy(B,'semaforo_docente_color'),conCurso=!F.curso;
+  document.querySelectorAll('.chipf').forEach(b=>{const k=b.dataset.s;b.classList.toggle('on',F.color===k);b.querySelector('b').textContent=k?(c[k]||0):B.length});
+  $('#tb').innerHTML=`<table class="tt sp-t"><tr><th>Estudiante</th><th>Prioridad</th><th>Señal detectada</th><th>Dejar el colegio</th><th>Reprobar</th></tr>${l.map(e=>{const ft=FOCO_TXT(e.foco_pedagogico)[0],n=nombre(e),sub=[conCurso?`${e.curso} ${e.paralelo}`:'',n!==e.codigo_estudiante?e.codigo_estudiante:'',noNee(e.necesidad_educativa)?'':'NEE: '+e.necesidad_educativa].filter(Boolean).map(esc).join(' · ');return `<tr class="go" data-c="${esc(e.codigo_estudiante)}"><td><b>${esc(n)}</b>${sub?`<div class="mini2">${sub}</div>`:''}</td><td>${sem(e.semaforo_docente_color,PRIORIDAD[e.semaforo_docente_color]||e.semaforo_docente_color)}</td><td class="sp-sen">${esc(ft)}</td><td>${celda(e.semaforo_permanencia_color,riesgoPct(e,'permanencia'))}</td><td>${celda(e.semaforo_academico_color,riesgoPct(e,'academico_q2'))}</td></tr>`}).join('')||'<tr><td colspan="5" class="mini2" style="padding:22px">Ningún estudiante coincide con la búsqueda.</td></tr>'}</table>`;
   document.querySelectorAll('tr.go').forEach(r=>r.onclick=guard(()=>detalle(r.dataset.c)))};
- const c=countBy(L,'semaforo_docente_color');
  $('#app').innerHTML=`<span class="badge">Semaforización pedagógica</span><h1>¿A quién <em>acompañar primero</em>?</h1>
- <p class="sub">Cada estudiante con su prioridad: quién podría dejar el colegio por las faltas y quién podría reprobar por las notas. Toca una fila para ver su ficha y el porqué.</p>
- <div class="semrow" style="margin-top:16px">${SEMS.map(s=>sem(s,PRIORIDAD[s]+' · '+(c[s]||0))).join('')}</div>
- <div class="filt"><select id="fc"><option value="">Todos los cursos</option>${cursos.map(x=>`<option ${x===F.curso?'selected':''}>${esc(x)}</option>`).join('')}</select>
- ${['',...SEMS].map(s=>`<button class="chipf ${F.color===s?'on':''}" data-s="${s}">${s?PRIORIDAD[s]:'Todos'}</button>`).join('')}
- <label class="chk" style="margin:0"><input type="checkbox" id="fn" ${F.nee?'checked':''}><span>Solo NEE</span></label>${buscador('qs','Buscar por nombre, código o curso')}</div><div class="card" id="tb"></div>`;
+ <p class="sub">Quién podría dejar el colegio por las faltas o repetir por las notas. Toca una fila para ver su ficha.</p>
+ <div class="sp-bar">${buscador('qs','Buscar: nombre, prioridad, señal…')}<select id="fc" aria-label="Curso"><option value="">Todos los cursos</option>${cursos.map(x=>`<option ${x===F.curso?'selected':''}>${esc(x)}</option>`).join('')}</select><label class="sp-nee"><input type="checkbox" id="fn" ${F.nee?'checked':''}><span>Solo NEE</span></label></div>
+ <div class="sp-chips" role="group" aria-label="Filtrar por prioridad">${['',...SEMS].map(k=>`<button type="button" class="chipf ${F.color===k?'on':''}" data-s="${k}">${k?`<i style="background:var(--${k})"></i>`:''}${k?PRIORIDAD[k]:'Todos'} <b></b></button>`).join('')}</div>
+ <div class="card sp-card" id="tb"></div>`;
  $('#qs').oninput=e=>{Q=normq(e.target.value);draw()};
  $('#fc').onchange=e=>{F.curso=e.target.value;draw()};$('#fn').onchange=e=>{F.nee=e.target.checked;draw()};
- document.querySelectorAll('.chipf').forEach(b=>b.onclick=()=>{F.color=b.dataset.s;document.querySelectorAll('.chipf').forEach(x=>x.classList.toggle('on',x===b));draw()});draw()}
+ document.querySelectorAll('.chipf').forEach(b=>b.onclick=()=>{F.color=b.dataset.s;draw()});draw()}
 
 async function casos(){
  const sub='Cada caso tiene una persona a cargo. El mensaje para la familia no sale hasta que una persona lo aprueba.';
@@ -2077,13 +2141,11 @@ async function detalle(id){
  <div class="facts"><div>Riesgo de reprobar el quimestre ${ayuda('Qué tan probable es que termine el 2.º quimestre con nota menor a 7.')}<b>${sem(f.semaforo_academico_operativo_color,r0(f.prob_operativa_academico_q2_pct))}</b></div><div>Si se hacen las dos acciones ${ayuda('Cómo quedaría su riesgo de dejar el colegio con el plan de asistencia y la tutoría juntos.')}<b style="color:#146c4a">${r0(f.prob_post_sensibilidad_combinada_pct)}</b></div></div>
  <h3>¿Por qué está en alerta?</h3><p class="mini2" style="margin:0 0 8px">Lo que más empuja su riesgo, de arriba hacia abajo.</p><div class="shap">${niveles.map(n=>bar(n[0],n[1])).join('')}</div>
  ${top.length?`<h3 style="margin-top:18px">Las razones principales ${ayuda('Los puntos dicen cuánto sube su riesgo por cada razón. Por ejemplo, +26 puntos: sin esa razón su riesgo sería 26 puntos menor.')}</h3><ul class="razones">${top.map(([x,pp])=>`<li><span>${esc(x)}</span>${pp==null?'':`<b>${pp>0?'+':''}${Math.round(pp)} puntos</b>`}</li>`).join('')}</ul>`:''}
- <h3 style="margin-top:18px">¿Qué pasaría si hacemos esto?</h3><div class="wi">${opts.map((o,i)=>`<button data-i="${i}" title="Cambio estimado: ${o[1].toLocaleString('es',{maximumFractionDigits:1})} puntos">${esc(o[0])}<b>queda en ${r0(Math.max(0,prob+o[1]))}</b></button>`).join('')}</div>
- <div class="res" id="res"></div><p class="note" style="margin-top:4px">Lo que recomendamos: <b>${esc(f.palanca_pedagogica_sugerida||'—')}</b> ${ayuda('Es una estimación de cuánto bajaría su riesgo si la acción funciona. No es una promesa: depende de cómo se acompañe al estudiante.')}</p>
+ <h3 style="margin-top:18px">¿Qué pasaría si hacemos esto?</h3>${opcionesHTML(opts.filter(o=>!/combinad/i.test(o[0])).map(o=>({nombre:o[0],antes:prob,despues:Math.max(0,prob+o[1])})),(()=>{const c=opts.find(o=>/combinad/i.test(o[0]));return c?{nombre:'Si se hacen las dos',antes:prob,despues:Math.max(0,prob+c[1])}:null})())}
+ <p class="note" style="margin-top:4px">Lo que recomendamos: <b>${esc(f.palanca_pedagogica_sugerida||'—')}</b></p>
  ${caso}`;
  $('#drawer .close').onclick=closeDrawer;
  openDrawer();$('#drawer').insertAdjacentHTML('beforeend','<div id="calSlot"></div><div id="segSlot"></div>');segInit(id,$('#segSlot'));if(segCan())asistenciaDias(id).then(d=>{const el=$('#calSlot');if(el)el.innerHTML='<h3 style="margin-top:22px">Calendario de asistencia</h3>'+calendarioAsistencia(d)}).catch(()=>{});
- const pick=i=>{document.querySelectorAll('.wi button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));$('#res').innerHTML=`<div class="antes"><span class="mini2">Hoy</span><b>${r0(prob)}</b></div><span class="flecha" aria-hidden="true">→</span><div class="despues"><span class="mini2">${esc(opts[i][0])}</span><b>${r0(Math.max(0,prob+opts[i][1]))}</b></div>`};
- document.querySelectorAll('.wi button').forEach(b=>b.onclick=()=>pick(+b.dataset.i));if(opts.length)pick(opts.length-1);
  const on=(i,fn)=>{const e=$(i);if(e)e.onclick=guard(fn)};
  on('#mk',async()=>{await createCase(id);await detalle(id)});on('#rf',()=>detalle(id));
  on('#sv',async()=>{await saveDraft(id,$('#dm').value.trim());toast('Mensaje guardado');await detalle(id)});
@@ -2099,7 +2161,7 @@ const ICO={eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><cir
 const ico=(n,s=20)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`;
 const SERV=[['s1','Alerta temprana','¿Te enteras del problema cuando el estudiante ya se fue?','Alertas tempranas calibradas de ausentismo recurrente, riesgo académico y morosidad, con quién debe acompañar primero.',['Lista diaria de alertas, de mayor a menor','Causa principal: asistencia, aprendizaje o pagos','Un responsable por cada caso'],'resultados','Un modelo logístico suma, para cada estudiante, el aporte de 11 factores: promedio bajo 7,5, caída de notas, faltas injustificadas y rachas, meses de pensión vencida, bienestar, rezago de edad, cambio de ciclo y NEE. La media del colegio se calibra a la tasa oficial de abandono (AMIE) del sector. El semáforo usa percentiles dentro de tu colegio: 5 % rojo, 15 % naranja, 20 % amarillo y el resto verde.','Cada día la lista ordena a quién acompañar primero y quién es responsable (tutor, DECE o Colecturía, según el factor que más pesa). Los casos críticos abren una intervención. Es un orden de prioridad, no una probabilidad individual validada.'],
  ['s2','La zona donde está el colegio','¿Un estudiante de Quito y uno de Chimborazo enfrentan lo mismo?','Enlazamos tu colegio con los datos oficiales de su parroquia, para no subestimar el riesgo donde más pesa.',['Datos oficiales de pobreza, internet y abandono por parroquia','Ajusta el riesgo a la realidad de cada zona','Simula tu colegio en distintos territorios'],'territorio','Cruzamos la provincia del colegio con la tasa de abandono AMIE del último período y con la pobreza y el desempleo de ENEMDU. El ajuste es ln(tasa provincial ÷ tasa nacional) y sube un poco el riesgo de todos los estudiantes por igual.','Sirve para saber cuánto riesgo absoluto esperar en tu zona y comparar territorios; no cambia el orden entre estudiantes. Hoy el dato es provincial: AMIE y ENEMDU públicos no traen parroquia ni acceso a internet.'],
- ['s3','Explicación y sensibilidad','¿Sabes qué pesa en cada alerta y qué acción la movería?','Mostramos en palabras simples qué pesa en cada caso y cómo cambiaría el riesgo con cada acción: es un escenario, no una promesa.',['Qué empuja la alerta: asistencia, aprendizaje o contexto','Sensibilidad ante asistencia, tutoría o ambas','Tableros para DECE, colecturía y vicerrectorado'],'resultados:ficha','El aporte de cada factor se calcula exacto, no estimado: se compara al estudiante con el promedio de su colegio. Las barras juntas explican todo el riesgo del estudiante. El simulador cambia las variables que una acción puede mover (por ejemplo, +1 punto de promedio con tutoría) y recalcula.','Antes de decidir, el tutor o el DECE ve por qué el estudiante está en alerta y cuánto bajaría el riesgo con cada acción o combinándolas. Son escenarios supuestos, no efectos causales: solo el seguimiento real confirma si funcionó.'],
+ ['s3','Explicación y sensibilidad','¿Sabes qué pesa en cada alerta y qué acción la movería?','Mostramos en palabras simples qué pesa en cada caso y cómo cambiaría el riesgo con cada acción.',['Qué empuja la alerta: asistencia, aprendizaje o contexto','Sensibilidad ante asistencia, tutoría o ambas','Tableros para DECE, colecturía y vicerrectorado'],'resultados:ficha','El aporte de cada factor se calcula exacto, no estimado: se compara al estudiante con el promedio de su colegio. Las barras juntas explican todo el riesgo del estudiante. El simulador cambia las variables que una acción puede mover (por ejemplo, +1 punto de promedio con tutoría) y recalcula.','Antes de decidir, el tutor o el DECE ve por qué el estudiante está en alerta y cuánto bajaría el riesgo con cada acción o combinándolas. Son escenarios supuestos, no efectos causales: solo el seguimiento real confirma si funcionó.'],
  ['s4','Asistente de IA para las familias','¿Contactar a todas las familias te toma una tarde?','Un asistente de IA redacta el mensaje de cada caso y una persona lo revisa y lo aprueba antes de enviarlo.',['Un borrador por familia, en segundos','Nada se envía sin aprobación humana','Queda registrado quién aprobó qué y cuándo'],'casos','Al abrir un caso, el sistema envía a n8n solo el expediente sin nombres (factor principal, causas, materia crítica). Amazon Nova Lite redacta el borrador y una validación estricta controla el formato. La IA solo redacta: nunca decide.','Una persona revisa, edita y aprueba el mensaje, elige el canal (correo o WhatsApp) y recién entonces se encola el envío. Queda registrado quién aprobó qué y cuándo.']];
 const SVC4=[
  ['s1','Alerta temprana','Señales a tiempo, ordenadas por prioridad','Detecta señales de ausentismo, bajo rendimiento o morosidad y las ordena por prioridad, con la siguiente acción sugerida.','Un modelo estadístico suma el aporte de 11 factores (faltas, notas, pensiones, bienestar, rezago de edad y más). El semáforo usa percentiles de tu colegio: 5 % rojo, 15 % naranja, 20 % amarillo y el resto verde.','Rectoría, tutoría, DECE, inspectoría y Colecturía, cada quien con su vista.','Una lista diaria y un responsable por caso. Es una señal para acompañar, no un veredicto.'],
@@ -2285,11 +2347,11 @@ const DET={
   roles:[['Rectorado, DECE, tutoría, inspección y Colecturía','Cada quien en su parte del proceso.']],
   no:['No mide aún la permanencia a final de año de forma automática.']},
  calculadora:{g:'Plataforma',ic:'chart',t:'Calculadora',sub:'Una estimación orientativa de cuánto podría conservar tu colegio.',
-  que:'La calculadora usa tus propios números para estimar el ingreso que se pierde por retiros y pensiones atrasadas, y cuánto podrías conservar con un acompañamiento a tiempo. Sirve para conversar, no como promesa: el efecto real se mide con un piloto.',
+  que:'La calculadora usa tus propios números para estimar el ingreso que se pierde por retiros y pensiones atrasadas, y cuánto podrías conservar con un acompañamiento a tiempo.',
   pasos:[['Escribe tus datos','Estudiantes y pensión mensual.'],['Ajusta las tasas','Retiros al año y familias con pensiones atrasadas.'],['Elige la mejora','Qué porcentaje esperas mejorar con E-Pakty.'],['Mira el resultado','Total del primer año, por mes y por componente.']],
   modelos:[['Permanencia','estudiantes × retiros × mejora × pensión × 10 meses.','Año lectivo de 10 meses'],['Pensiones','estudiantes × familias atrasadas × mejora × pensión × 2 meses.','Supuesto de 2 meses de atraso']],
   roles:[['Rectorado y directorio','Para estimar el impacto antes de un piloto.']],
-  no:['No es una promesa de resultado.','No usa datos de tu colegio: solo los números que escribes.']},
+  no:['No usa datos de tu colegio: solo los números que escribes.']},
  compromiso:{g:'Plataforma',ic:'chat',t:'Nuestro compromiso',sub:'Acompañamiento académico de calidad, con personas al centro.',
   que:'E-Pakty existe para que cada estudiante reciba apoyo a tiempo. Por eso cuidamos tres cosas: que cada alerta se pueda explicar, que cada persona vea solo lo que le corresponde y que ninguna decisión sobre un estudiante la tome una máquina.',
   pasos:[['Explicable','Cada alerta muestra qué influyó.'],['Privado','Cada quien ve solo lo suyo: los docentes no ven deudas y Colecturía no ve diagnósticos ni necesidades educativas, como manda la ley de datos personales.'],['Humano','La IA solo redacta borradores; una persona aprueba.'],['Trazable','Queda registrado quién hizo qué y cuándo.']],
@@ -2316,8 +2378,7 @@ function detalle_pg(){
   <section class="det-sec det-que" data-reveal><h2>Qué es</h2><p>${esc(d.que)}</p></section>
   <section class="det-sec" data-reveal><h2>Cómo se usa</h2><ol class="det-steps">${d.pasos.map((p,k)=>`<li style="--d:${k*90}ms"><span>${k+1}</span><div><b>${esc(p[0])}</b><p>${esc(p[1])}</p></div></li>`).join('')}</ol></section>
   <section class="det-sec" data-reveal><h2>${d.g==='Productos'?'Modelos que usa':'Qué hay detrás'}</h2><div class="det-mod">${d.modelos.map(m=>`<div class="lift"><b>${esc(m[0])}</b><p>${esc(m[1])}</p><small>${esc(m[2])}</small></div>`).join('')}</div></section>
-  <section class="det-sec det-two" data-reveal><div><h2>Quién lo usa</h2><ul class="det-roles">${d.roles.map(r=>`<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul></div>
-   <div class="det-no"><h2>Lo que no hace</h2><ul>${d.no.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></section>
+  <section class="det-sec" data-reveal><div><h2>Quién lo usa</h2><ul class="det-roles">${d.roles.map(r=>`<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul></div></section>
   <section class="det-next" data-reveal><span>Siguiente en ${esc(d.g)}</span><button data-det="${sigK}">${esc(sig.t)} →</button></section>
  </article>`;
  document.querySelectorAll('#app [data-det]').forEach(b=>b.onclick=e=>{e.preventDefault();openDet(b.dataset.det)});
@@ -2407,7 +2468,7 @@ function plataforma(){
    <div class="two2"><div><b id="r-ret">0</b><small>estudiantes que se quedan</small></div><div><b id="r-mes">US$ 0</b><small>recuperado por mes</small></div></div>
    <div class="comp"><div><span>Permanencia</span><i id="b-ret" style="--c:#F5C84C;--w:0%"></i><em id="v-ret">US$ 0</em></div><div><span>Pensiones</span><i id="b-mo" style="--c:#8E6CF0;--w:0%"></i><em id="v-mo">US$ 0</em></div></div>
    <div><small style="display:block;font-size:12.5px;color:#DCD3F2;margin-bottom:8px">Ingreso recuperado acumulado</small><div class="months" id="r-months">${Array.from({length:10},(_,i)=>`<i style="--h:0%;--d:${i*40}ms"></i>`).join('')}</div><span><span>Mes 1</span><span>Mes 10</span></span></div>
-   <p class="note3">Estimación orientativa con tus números (año lectivo de 10 meses). No es una promesa: el efecto real se mide con un piloto en tu colegio.</p></div></div></section>
+   <p class="note3">Estimación orientativa con tus números (año lectivo de 10 meses).</p></div></div></section>
 
  <section class="v-quote" id="ia" data-reveal><i class="ring r1"></i><i class="ring r2"></i>
   <p><span style="--d:.1s">Acompañamiento</span> <span style="--d:.35s">académico</span><br><span class="pu" style="--d:.7s">de calidad.</span></p>
@@ -2607,7 +2668,7 @@ async function demo(){
  const tri=can('estudiantes')?(await getTriage()).estudiantes:[],urg=tri.filter(e=>e.semaforo_docente_color==='ROJO').length,pron=tri.filter(e=>e.semaforo_docente_color==='NARANJA').length;
  const colegio=(document.querySelector('.sbar .school')?.textContent||'Tu colegio').trim(),hora=new Date().getHours(),saludo=hora<12?'Buenos días':hora<19?'Buenas tardes':'Buenas noches';
  const fecha=new Date().toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long'});
- $('#app').innerHTML=`<div class="dh"><header class="cs-head"><div><p class="cs-eyebrow">${esc(colegio)} · ${esc(fecha)}</p><h1 class="cs-h1">${saludo}, <em>${esc(ROLE_NAME[ROLE]||ROLE)}</em>.</h1>
+ $('#app').innerHTML=`<div class="dh"><header class="cs-head"><div><p class="cs-eyebrow">${esc(fecha)}</p><h1 class="cs-h1">${saludo}, <em>${esc(ROLE_NAME[ROLE]||ROLE)}</em>.</h1>
    <p class="cs-sub">${top.length?'Esta es la lista de hoy: quién necesita apoyo primero y qué se va a hacer con cada estudiante.':'Estos son los accesos disponibles para tu rol en la demostración.'}</p></div>
    ${top.length?`<dl class="cs-kpis"><div><dd>${urg}</dd><dt>Urgentes hoy</dt></div><div><dd>${pron}</dd><dt>Para acompañar pronto</dt></div><div><dd>${tri.length}</dd><dt>Estudiantes en seguimiento</dt></div></dl>`:''}</header>
   ${top.length?`<div class="scards">${top.map((s,i)=>`<button class="sc ${i===dSel?'on':''}" data-i="${i}"><span class="av">${esc(nom(s).split(' ').filter(w=>/^[A-ZÁÉÍÓÚÑ]/.test(w)).map(w=>w[0]).slice(0,2).join('')||'E')}</span><span><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · ${esc(PRIORIDAD[s.semaforo_docente_color]||'')}</small></span></button>`).join('')}</div>`:''}
@@ -2695,23 +2756,33 @@ async function dece(){
   return {k,n:al.length,mat,nota,faltas:al.reduce((a,r)=>a+(N(r.faltas_injustificadas_historicas)||0),0)/Math.max(1,al.length)}});
  const order={ALTA:0,MEDIA:1,PREVENTIVA:2};
  const rows=L.slice().sort((a,b)=>order[prio(a)]-order[prio(b)]||N(b.score_prioridad_dece)-N(a.score_prioridad_dece));
+ const cursosD=[...new Set(L.map(r=>`${r.curso} ${r.paralelo}`))].sort((x,y)=>x.localeCompare(y,'es',{numeric:true}));
+ const PRIO_TXT={ALTA:'Alta',MEDIA:'Media',PREVENTIVA:'Preventiva'},PRIO_COL={ALTA:'ROJO',MEDIA:'NARANJA',PREVENTIVA:'VERDE'};
+ let FP='',FC='',FK='';
  $('#app').innerHTML=`<span class="badge">DECE · inclusión</span><h1>¿A quién <em>apoyar primero</em>?</h1>
- <p class="sub">Estudiantes con necesidades educativas especiales (NEE), ordenados por urgencia, y la materia donde cada condición necesita más apoyo.</p>
- <p class="mini2" style="margin:12px 0 0;max-width:62ch">Esta pantalla no muestra ningún dato de pagos.</p>
- <div class="k4b"><div class="kc"><span>Con NEE</span><b>${N(d.total_nee)??L.length}</b></div><div class="kc"><span>Prioridad alta</span><b style="color:var(--ROJO)">${c.ALTA}</b><small>intervención inmediata DECE + tutor</small></div><div class="kc"><span>Prioridad media</span><b style="color:var(--NARANJA)">${c.MEDIA}</b><small>adaptación y monitoreo</small></div><div class="kc"><span>Preventiva</span><b>${c.PREVENTIVA}</b><small>seguimiento ordinario</small></div></div>
- <div class="cards3">${hall.map(h=>`<div class="kc"><span>${esc(h.k)} · ${h.n} estudiante${h.n===1?'':'s'}</span><b>${h.mat?esc(h.mat):'Sin materia crítica'}</b><small>${h.nota!=null?`nota media ${h.nota.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})} de 10`:'sin notas cargadas'} · ${h.faltas.toLocaleString('es',{maximumFractionDigits:1})} faltas sin justificar de media</small></div>`).join('')}</div>
- <div class="card" style="margin-top:18px"><div class="tbar"><h3 style="margin:0">Estudiantes con NEE ${ayuda(AYUDA_NEE)}</h3>${buscador('qd','Buscar por nombre, curso o condición')}</div><div id="dtb"></div></div>`;
+ <p class="sub">Estudiantes con necesidades educativas especiales (NEE), de más a menos urgente. Toca una fila para ver su ficha.</p>
+ <div class="sp-bar">${buscador('qd','Buscar: nombre, condición, materia…')}<select id="dcur" aria-label="Curso"><option value="">Todos los cursos</option>${cursosD.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
+ <div class="sp-chips" id="dpri" role="group" aria-label="Filtrar por prioridad">${['','ALTA','MEDIA','PREVENTIVA'].map(k=>`<button type="button" class="chipf${k===''?' on':''}" data-p="${k}">${k?`<i style="background:var(--${PRIO_COL[k]})"></i>`:''}${k?PRIO_TXT[k]:'Todos'} <b></b></button>`).join('')}</div>
+ <div class="sp-chips sp-cond" id="dcond" role="group" aria-label="Filtrar por condición"><span class="sp-lbl">Condición</span>${hall.map(h=>`<button type="button" class="chipf" data-k="${esc(h.k)}">${esc(h.k)} <b>${h.n}</b></button>`).join('')}</div>
+ <p class="sp-insight" id="dins" aria-live="polite"></p>
+ <div class="card sp-card" id="dtb"></div>`;
  const hay=v=>v!=null&&v!=='',tiene=f=>rows.some(e=>hay(f(e)));
- const cols=[['Promedio actual',e=>N(e.nota_media_corte)??notaMedia(e),'Su promedio general al último corte de notas, sobre 10.',v=>`<b style="color:${v<7?'var(--ROJO)':'inherit'}">${v.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}</b>`],
-  ['Le falta en su materia clave',e=>N(e.brecha_materia_critica_nee),'Cuántos puntos le faltan para llegar a 7,5 en la materia que más le cuesta por su condición (por ejemplo, Matemática en discalculia). 0 significa que ya llegó.',v=>v>0?`${v.toLocaleString('es',{maximumFractionDigits:1})} puntos`:'<span class="mini2">ya llega</span>'],
-  ['Materia foco',e=>materiaFoco(e),'La materia donde más necesita apoyo.',v=>esc(v)],
-  ['Materias bajo 7',e=>bajo7(e),'Cuántas materias tiene con nota menor a 7.',v=>v]].filter(c=>tiene(c[1]));
- const PRIO_TXT={ALTA:'Alta',MEDIA:'Media',PREVENTIVA:'Preventiva'};
- const drawD=()=>{const l=rows.filter(e=>coincide(Q,nombreDe(NOM,e),e.codigo_estudiante,e.curso,e.paralelo,e.necesidad_educativa));
-  $('#dtb').innerHTML=`<table class="tt"><tr><th>Prioridad ${ayuda('Alta: actuar ya con DECE y tutor. Media: adaptar y vigilar. Preventiva: seguimiento normal.')}</th><th>Estudiante</th><th>Condición</th>${cols.map(c=>`<th>${c[0]} ${ayuda(c[2])}</th>`).join('')}</tr>
-  ${l.map(e=>{const p=prio(e),n=nombreDe(NOM,e);return `<tr class="go" data-c="${esc(e.codigo_estudiante)}"><td>${sem(p==='ALTA'?'ROJO':p==='MEDIA'?'NARANJA':'VERDE',PRIO_TXT[p])}</td><td><b>${esc(n)}</b><div class="mini2">${esc(e.curso)} ${esc(e.paralelo)}${n!==e.codigo_estudiante?' · '+esc(e.codigo_estudiante):''}</div></td><td><span class="tagp tp-ac">${esc(e.necesidad_educativa)}</span></td>${cols.map(c=>{const v=c[1](e);return `<td>${hay(v)?c[3](v):'<span class="mini2">—</span>'}</td>`}).join('')}</tr>`}).join('')||`<tr><td colspan="${3+cols.length}" class="mini2">Ningún estudiante coincide con la búsqueda.</td></tr>`}</table>`;
+ const verde=v=>`<b style="color:${v<7?'var(--ROJO)':'inherit'}">${v.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}</b>`;
+ const cortar=t=>String(t).replace(/\s*\([^)]*\)\s*$/,'');
+ const drawD=()=>{const B=rows.filter(e=>(!FC||`${e.curso} ${e.paralelo}`===FC)&&(!FK||e.necesidad_educativa===FK)&&coincide(Q,nombreDe(NOM,e),e.codigo_estudiante,e.curso,e.paralelo,e.necesidad_educativa,PRIO_TXT[prio(e)],materiaFoco(e))),
+   l=B.filter(e=>!FP||prio(e)===FP),cc={ALTA:0,MEDIA:0,PREVENTIVA:0};B.forEach(e=>cc[prio(e)]++);
+  document.querySelectorAll('#dpri .chipf').forEach(b=>{const k=b.dataset.p;b.classList.toggle('on',FP===k);b.querySelector('b').textContent=k?cc[k]:B.length});
+  document.querySelectorAll('#dcond .chipf').forEach(b=>b.classList.toggle('on',FK===b.dataset.k));
+  const h=hall.find(x=>x.k===FK);$('#dins').innerHTML=h&&h.mat?`<b>${esc(h.k)}:</b> necesitan más apoyo en <b>${esc(h.mat)}</b>${h.nota!=null?` · nota media ${h.nota.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})} de 10`:''}.`:'';
+  $('#dtb').innerHTML=`<table class="tt sp-t"><tr><th>Estudiante</th><th>Prioridad</th><th>Condición</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>
+  ${l.map(e=>{const p=prio(e),n=nombreDe(NOM,e),sub=[FC?'':`${e.curso} ${e.paralelo}`,n!==e.codigo_estudiante?e.codigo_estudiante:''].filter(Boolean).map(esc).join(' · ');return `<tr class="go" data-c="${esc(e.codigo_estudiante)}"><td><b>${esc(n)}</b>${sub?`<div class="mini2">${sub}</div>`:''}</td><td>${sem(PRIO_COL[p],PRIO_TXT[p])}</td><td class="sp-sen">${esc(e.necesidad_educativa)}</td>${cols.map(c=>{const v=c[1](e);return `<td class="${c[4]||''}">${hay(v)?c[3](v):'<span class="mini2">—</span>'}</td>`}).join('')}</tr>`}).join('')||`<tr><td colspan="${3+cols.length}" class="mini2" style="padding:22px">Ningún estudiante coincide con la búsqueda.</td></tr>`}</table>`;
   document.querySelectorAll('#dtb tr.go').forEach(r=>r.onclick=guard(()=>detalle(r.dataset.c)))};
- $('#qd').oninput=e=>{Q=normq(e.target.value);drawD()};drawD()}
+ const cols=[['Promedio',e=>N(e.nota_media_corte)??notaMedia(e),'',verde],
+  ['Materia foco',e=>materiaFoco(e),'',v=>esc(cortar(v)),'sp-sen'],
+  ['Materias bajo 7',e=>bajo7(e),'',v=>v]].filter(c=>tiene(c[1]));
+ $('#qd').oninput=e=>{Q=normq(e.target.value);drawD()};$('#dcur').onchange=e=>{FC=e.target.value;drawD()};
+ document.querySelectorAll('#dpri .chipf').forEach(b=>b.onclick=()=>{FP=b.dataset.p;drawD()});
+ document.querySelectorAll('#dcond .chipf').forEach(b=>b.onclick=()=>{FK=FK===b.dataset.k?'':b.dataset.k;drawD()});drawD()}
 
 // ---- Colecturía en palabras de quien cobra, no de quien modela ----
 // El motor manda frases como "Micro Finanzas: Días de pago posteriores al día 5 (Fricción de caja) (+15.8 pp)".
@@ -2806,7 +2877,7 @@ async function admisiones(){
    <label class="chk"><input type="checkbox" id="a_venc"><span>La cuota de matrícula está vencida</span></label><label class="chk"><input type="checkbox" id="a_herm"><span>Un hermano tiene atraso en la matrícula</span></label>
   </div></fieldset>`:''}
   <div style="margin-top:6px"><button class="btn" id="ab" type="submit">Evaluar postulante</button></div>
- </form><div id="ar" class="adm-res"><div class="card adm-vacio"><b>El resultado aparece aquí</b><p class="mini2">Completa los datos y pulsa Evaluar. Es una alerta preventiva para preparar el acompañamiento, no una decisión de admisión.</p></div></div></div>`;
+ </form><div id="ar" class="adm-res"><div class="card adm-vacio"><b>El resultado aparece aquí</b><p class="mini2">Completa los datos y pulsa Evaluar.</p></div></div></div>`;
  const v=id=>$('#'+id)?.value;
  const tarjeta=(titulo,color,etq,pctv,pctTxt,extra,proto)=>`<div class="card adm-r"><span class="mini2">${titulo}</span><div class="adm-big" style="color:var(--${color||'AMARILLO'})">${pctv==null?'—':Math.round(pctv)+' %'}</div><p class="mini2" style="margin:0 0 8px">${pctTxt}</p>${sem(color,PRIORIDAD[color]||etq||color)}${extra?`<p class="mini2" style="margin-top:8px">${extra}</p>`:''}${proto?`<div class="rk-reco"><b>Qué hacer</b><p>${esc(proto)}</p></div>`:''}</div>`;
  $('#admF').onsubmit=guard(async ev=>{ev.preventDefault();
@@ -2817,8 +2888,7 @@ async function admisiones(){
   const b=$('#ab');b.disabled=true;b.textContent='Evaluando…';
   try{const a=await api('POST','/api/v1/admissions/evaluate-applicant',body),E=a.vista_admision_pedagogica_dece,Fn=a.vista_admision_financiera_solo_colecturia;
    $('#ar').innerHTML=`${E?tarjeta('Riesgo académico desde el día 1',E.semaforo_ingreso_educativo,E.etiqueta,N(E.prob_riesgo_academico_pct),'probabilidad de que le cueste alcanzar las notas',N(E.indice_estabilidad_educativa_0_100)!=null?`Estabilidad educativa: <b>${N(E.indice_estabilidad_educativa_0_100)} de 100</b> ${ayuda('Qué tan estable viene su trayectoria escolar: más alto es mejor.')}`:'',E.protocolo_dia_1):''}
-    ${Fn?tarjeta('Riesgo de atraso en la matrícula',Fn.semaforo_ingreso_financiero,Fn.etiqueta,N(Fn.prob_incumplimiento_pago_pct),'probabilidad de que la familia pague tarde',N(Fn.prob_morosidad_cronica_2m_pct)!=null?`Llegar a deber 2 meses o más: <b>${Math.round(N(Fn.prob_morosidad_cronica_2m_pct))} %</b>`:'',Fn.protocolo_matricula):''}
-    <p class="note">Es una alerta preventiva para preparar el acompañamiento, no una decisión de admisión.</p>`}
+    ${Fn?tarjeta('Riesgo de atraso en la matrícula',Fn.semaforo_ingreso_financiero,Fn.etiqueta,N(Fn.prob_incumplimiento_pago_pct),'probabilidad de que la familia pague tarde',N(Fn.prob_morosidad_cronica_2m_pct)!=null?`Llegar a deber 2 meses o más: <b>${Math.round(N(Fn.prob_morosidad_cronica_2m_pct))} %</b>`:'',Fn.protocolo_matricula):''}`}
   finally{b.disabled=false;b.textContent='Evaluar postulante'}})}
 
 
@@ -2924,6 +2994,12 @@ const lo=x=>(N(x)>0?'+':'')+N(x).toLocaleString('es',{maximumFractionDigits:2});
 const PESO=(v,mx)=>{const r=Math.abs(N(v)||0)/(Math.abs(mx)||1);return (N(v)<0?'Baja ':'Sube ')+(r>=.6?'mucho':r>=.3?'bastante':r>=.1?'algo':'poco')};
 const r0=x=>N(x)==null?'—':Math.round(N(x))+' %';          // 34 %
 const r0p=x=>N(x)==null?'—':Math.round(N(x)*100)+' %';     // 0,34 → 34 %
+// Opciones para bajar el riesgo, de la que más baja a la que menos; la primera se marca como la mejor.
+// it: {nombre, quien, antes, despues (en %), supuesto}. juntas: {nombre, antes, despues} (se muestra aparte).
+const pc1=v=>(Math.round(v*10)/10).toLocaleString('es',{minimumFractionDigits:0,maximumFractionDigits:1})+' %';
+function opcionesHTML(it,juntas){
+ const l=it.map(o=>({...o,baja:Math.max(0,o.antes-o.despues)})).sort((a,b)=>b.baja-a.baja),mx=Math.max(.1,l[0]?.baja||0);
+ return `<ol class="wo">${l.map((o,i)=>{const ef=o.baja>=.1;return `<li class="wo-i${i===0&&ef?' best':''}${ef?'':' sin'}"><span class="wo-n">${i+1}</span><div class="wo-b"><b>${esc(o.nombre)}</b>${i===0&&ef?'<span class="wo-tag">Mejor opción</span>':''}${o.quien?`<small>${esc(o.quien)}</small>`:''}</div>${ef?`<div class="wo-r"><span><s>${pc1(o.antes)}</s> → <b>${pc1(o.despues)}</b></span><em>baja ${(Math.round(o.baja*10)/10).toLocaleString('es')} ${Math.abs(o.baja-1)<.05?'punto':'puntos'}</em></div><div class="wo-bar" aria-hidden="true"><i style="width:${Math.max(6,o.baja/mx*100)}%"></i></div>`:'<div class="wo-r"><em>Sin efecto medible en este caso</em></div>'}</li>`}).join('')}</ol>${juntas&&juntas.antes-juntas.despues>=.1?`<p class="wo-j"><b>${esc(juntas.nombre)}:</b> <s>${pc1(juntas.antes)}</s> → <b>${pc1(juntas.despues)}</b></p>`:''}`}
 const NEED_DATA='<div class="card">Aún no hay datos cargados. La persona administradora debe subir los seis archivos CSV en <b>Carga de datos</b>.</div>';
 const noData=e=>/Aún no hay/.test(e.message);
 let RF={sem:'',curso:''};
@@ -2966,16 +3042,12 @@ async function fichaReal(id){
  <h2>${esc(x.nombre)}</h2><p class="sub" style="margin:0">${esc(x.curso)} ${esc(x.paralelo)} · ${esc(x.id)}</p>
  <div class="dl" style="margin-top:16px">${ent.map(r=>`<div><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join('')}</div>
  <h3 style="margin-top:22px">¿Por qué está en alerta?</h3><p class="mini2" style="margin:0 0 8px">Lo que más empuja su riesgo, de arriba hacia abajo.</p><div class="shap">${x.aportes.filter(a=>Math.abs(a.valor_log_odds)>=.005).map(bar).join('')||'<p class="mini2">Este estudiante está igual que el promedio del colegio en todos los factores.</p>'}</div>
- <p class="note" style="margin-top:4px">En rojo, lo que lo pone peor que el promedio de su colegio; en verde, lo que lo pone mejor. ${esc(x.como_leerlo)}</p>
- <h3 style="margin-top:22px">¿Qué pasaría si hacemos esto?</h3><div class="wi" id="acts">${acts.map(a=>`<button data-k="${esc(a.clave)}" title="${esc(a.supuesto)}">${esc(a.nombre)}<b>${esc(a.responsable)}</b></button>`).join('')}</div>
- <div class="res" id="res"><span class="mini2">Elige una o varias acciones.</span></div><p class="note" id="supu" style="margin-top:4px"></p>${caso}`;
+ <h3 style="margin-top:22px">¿Qué pasaría si hacemos esto?</h3><div id="acts"><span class="mini2">Calculando qué ayuda más…</span></div>${caso}`;
  $('#drawer .close').onclick=closeDrawer;
  openDrawer();$('#drawer').insertAdjacentHTML('beforeend','<div id="calSlot"></div><div id="segSlot"></div>');segInit(id,$('#segSlot'));if(segCan())asistenciaDias(id).then(d=>{const el=$('#calSlot');if(el)el.innerHTML='<h3 style="margin-top:22px">Calendario de asistencia</h3>'+calendarioAsistencia(d)}).catch(()=>{});
- const chosen=new Set(),run=guard(async()=>{if(!chosen.size){$('#res').innerHTML='<span class="mini2">Elige una o varias acciones.</span>';$('#supu').textContent='';return}
-  const s=await api('POST','/api/v1/models/simulate/'+encodeURIComponent(id),{acciones:[...chosen]});
-  $('#res').innerHTML=`<s>${r0p(s.antes.probabilidad)}</s><b>${r0p(s.despues.probabilidad)}</b><span class="mini2">${chip(s.antes.semaforo)} → ${chip(s.despues.semaforo)} · bajaría ${Math.round(s.reduccion_relativa*100)} %</span>`;
-  $('#supu').innerHTML=s.acciones.map(a=>esc(a.nombre)+': '+esc(a.supuesto)).join('<br>')+'<br>'+esc(s.nota)});
- document.querySelectorAll('#acts button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;chosen.has(k)?chosen.delete(k):chosen.add(k);b.classList.toggle('on',chosen.has(k));run()});
+ (async()=>{try{const rs=await Promise.all(acts.map(a=>api('POST','/api/v1/models/simulate/'+encodeURIComponent(id),{acciones:[a.clave]}).then(r=>({nombre:a.nombre,quien:a.responsable,antes:r.antes.probabilidad*100,despues:r.despues.probabilidad*100}),()=>null)));
+  const ok=rs.filter(Boolean),all=acts.length>1?await api('POST','/api/v1/models/simulate/'+encodeURIComponent(id),{acciones:acts.map(a=>a.clave)}).catch(()=>null):null;
+  const el=$('#acts');if(el)el.innerHTML=ok.length?opcionesHTML(ok,all?{nombre:'Si se hacen todas',antes:all.antes.probabilidad*100,despues:all.despues.probabilidad*100}:null):'<span class="mini2">No se pudo calcular ahora.</span>'}catch(e){if(e.message===STALE)throw e}})();
  const on=(i,fn)=>{const e=$(i);if(e)e.onclick=guard(fn)};
  on('#mk',async()=>{await createCase(id);await fichaReal(id)});on('#rf',()=>fichaReal(id));
  on('#sv',async()=>{await saveDraft(id,$('#dm').value.trim());toast('Mensaje guardado');await fichaReal(id)});
@@ -3231,6 +3303,15 @@ async function aula(){
   <div class="cal-grid" role="img" aria-label="Faltas sin justificar por día"><span></span>${['L','M','X','J','V'].map(x=>`<span class="dh">${x}</span>`).join('')}${Object.keys(sem).sort().map(w=>`<span class="wk">${fm(w)}</span>`+[0,1,2,3,4].map(k=>{const d=sem[w][k];if(!d)return '<span class="cal-d x"></span>';const cls=pico(d.f);const lab=`${fm(d.f)}: ${d.I} sin justificar de ${d.tot}`;return `<span class="cal-d c-${cls}" title="${esc(lab)}">${d.I||''}</span>`}).join('')).join('')}</div>
   <div class="cal-leg"><span><i style="background:#d9ecd8"></i>Pocas faltas</span><span><i style="background:#f6c85a"></i>Algunas</span><span><i style="background:#f3a96b"></i>Bastantes</span><span><i style="background:#d9483b"></i>Muchas</span></div></div>`;
 
+ // Mi agenda: lista para marcar lo que ya se hizo; se guarda en este navegador, por paralelo y semana.
+ const agClave='epakty_agenda_'+(tutorReal?ME.course+(ME.parallel||''):AULA_SEL)+'_'+lun(new Date().toISOString().slice(0,10));
+ let agHecho={};try{agHecho=JSON.parse(localStorage.getItem(agClave)||'{}')}catch{}
+ const agItems=[
+  ...(S.por_semaforo.ROJO>0?[['rojo',`Llamar hoy a las familias de los <b>${S.por_semaforo.ROJO}</b> estudiantes en rojo.`]]:[]),
+  ...(S.por_semaforo.NARANJA>0?[['naranja',`Reunir esta semana a los <b>${S.por_semaforo.NARANJA}</b> estudiantes en naranja.`]]:[]),
+  ...(faltasHoy>0?[['asist',`Revisar las faltas de <b>${faltasHoy}</b> estudiantes con asistencia bajo 80 %.`]]:[]),
+  ['dece','Abrir caso con el DECE si alguno repite motivo semana a semana.'],
+  ['cierre','Al cierre de la semana, revisar en el calendario de arriba el día en rojo.']];
  const prioridad=L.filter(e=>e.semaforo==='ROJO'||e.semaforo==='NARANJA').sort((a,b)=>b.probabilidad-a.probabilidad).slice(0,6);
  $('#app').innerHTML=`<span class="badge">Mi aula · ${esc(tutorReal?ME.course+' '+(ME.parallel||''):AULA_SEL)}</span><h1>Mi <em>aula</em> hoy</h1>
   <p class="sub">Un resumen pensado para ti: qué pasa con tu paralelo, cuándo faltan más y a quién acompañar antes.</p>
@@ -3253,13 +3334,10 @@ async function aula(){
   <div class="pr-list">${prioridad.map(e=>{const [cls]=TAG[e.factor_principal]||['tp-ot'];return `<button type="button" class="pr-row go" data-c="${esc(e.id)}"><span class="pr-sem">${chip(e.semaforo)}</span><span class="pr-who"><b>${esc(e.nombre)}</b><small>${esc(e.curso)} ${esc(e.paralelo)}</small></span><span class="tagp ${cls}">${esc(e.factor_principal)}</span><span class="pr-niv">${NIVEL_TXT[e.nivel]||esc(e.nivel||'')}</span></button>`}).join('')}</div>
 
   <h3 class="paso"><span>4</span>Mi agenda</h3>
-  <p class="q">Pequeños avisos para no perder de vista quién necesita seguimiento esta semana.</p>
-  <div class="card"><ul class="ticks" style="margin:0">
-   ${S.por_semaforo.ROJO>0?`<li>Llamar hoy a las familias de los ${S.por_semaforo.ROJO} estudiantes en rojo.</li>`:''}
-   ${S.por_semaforo.NARANJA>0?`<li>Reunir esta semana a los ${S.por_semaforo.NARANJA} estudiantes en naranja.</li>`:''}
-   ${faltasHoy>0?`<li>Revisar las faltas de ${faltasHoy} estudiantes con asistencia bajo 80 %.</li>`:''}
-   <li>Abrir caso con el DECE si alguno repite motivo semana a semana.</li>
-   <li>Al cierre de cada semana, revisar en el calendario de arriba el día en rojo.</li></ul></div>`;
+  <p class="q">Marca cada pendiente cuando lo hayas hecho. Se reinicia cada semana.</p>
+  <div class="card chk" id="ckList">${agItems.map((t,n)=>`<label class="chk-it"><input type="checkbox" data-k="${esc(t[0])}"${agHecho[t[0]]?' checked':''}><span class="chk-box" aria-hidden="true"></span><span class="chk-t">${t[1]}</span></label>`).join('')}<p class="chk-prog" id="ckProg" aria-live="polite"></p></div>`;
+ const ckProg=()=>{const t=document.querySelectorAll('#ckList .chk-it input'),h=[...t].filter(x=>x.checked).length;$('#ckProg').textContent=h===t.length?'¡Todo hecho esta semana!':`${h} de ${t.length} hechas`};
+ document.querySelectorAll('#ckList input').forEach(c=>c.onchange=()=>{agHecho[c.dataset.k]=c.checked;try{localStorage.setItem(agClave,JSON.stringify(agHecho))}catch{}ckProg()});ckProg();
  document.querySelectorAll('.pr-row.go').forEach(r=>r.onclick=guard(()=>fichaReal(r.dataset.c)));
  $('#aulaSel')&&($('#aulaSel').onchange=guard(e=>{AULA_SEL=e.target.value;return show('aula')}))}
 async function evaluaciones(){
@@ -3334,7 +3412,9 @@ const CAL_COD={P:'presente',I:'falta_injustificada',J:'falta_justificada',A:'atr
 async function asistenciaDias(id){
  if(live()){const r=await api('GET','/api/v1/students/'+encodeURIComponent(id)+'/asistencia');return r.dias||[]}
  const M=await modeloDemo(),A=M.asistencia,s=(A&&A.por_estudiante[id])||'';
- return [...s].map((c,i)=>CAL_COD[c]?{fecha:A.fechas[i],estado:CAL_COD[c]}:null).filter(Boolean)}
+ const MOT={falta_justificada:['Cita médica con certificado','Enfermedad con certificado médico','Trámite familiar autorizado','Viaje familiar avisado'],falta_injustificada:['La familia no avisó','Sin justificación presentada','No se pudo contactar a la familia'],atraso:['Llegó tarde por transporte','Llegó tarde sin aviso','Retraso por cita médica']};
+ const h=[...id].reduce((a,ch)=>a+ch.charCodeAt(0),0);
+ return [...s].map((c,i)=>{if(!CAL_COD[c])return null;const e=CAL_COD[c],l=MOT[e];return {fecha:A.fechas[i],estado:e,motivo:l?l[(h+i)%l.length]:''}}).filter(Boolean)}
 function calendarioAsistencia(dias){
  if(!dias||!dias.length)return '<p class="q">No hay asistencia cargada para este estudiante.</p>';
  const C={presente:0,falta_injustificada:0,falta_justificada:0,atraso:0};dias.forEach(d=>{if(d.estado in C)C[d.estado]++});
@@ -3342,11 +3422,15 @@ function calendarioAsistencia(dias){
  const lun=f=>{const d=new Date(f+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d.toISOString().slice(0,10)};
  const sem={};dias.forEach(d=>{(sem[lun(d.fecha)]=sem[lun(d.fecha)]||{})[(new Date(d.fecha+'T12:00:00').getDay()+6)%7]=d});
  const fm=f=>new Date(f+'T12:00:00').toLocaleDateString('es',{day:'numeric',month:'short'});
- const filas=Object.keys(sem).sort().map(w=>`<span class="wk">${fm(w)}</span>`+[0,1,2,3,4].map(k=>{const d=sem[w][k];return d?`<span class="cal-d ${cod[d.estado]||'x'}" title="${esc(fm(d.fecha)+': '+lbl[cod[d.estado]])}">${cod[d.estado]==='I'?'✕':cod[d.estado]==='J'?'J':cod[d.estado]==='A'?'T':''}</span>`:'<span class="cal-d x"></span>'}).join('')).join('');
+ const filas=Object.keys(sem).sort().map(w=>`<span class="wk">${fm(w)}</span>`+[0,1,2,3,4].map(k=>{const d=sem[w][k];return d?`<button type="button" class="cal-d ${cod[d.estado]||'x'}" data-f="${esc(fm(d.fecha))}" data-e="${esc(lbl[cod[d.estado]]||'')}" data-m="${esc(d.motivo||'')}" aria-label="${esc(fm(d.fecha)+': '+lbl[cod[d.estado]])}">${cod[d.estado]==='I'?'✕':cod[d.estado]==='J'?'J':cod[d.estado]==='A'?'T':''}</button>`:'<span class="cal-d x"></span>'}).join('')).join('');
+ const fl=f=>new Date(f+'T12:00:00').toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
+ const raros=dias.filter(d=>d.estado!=='presente'&&cod[d.estado]);
+ const lista=raros.length?`<div class="cal-lista"><h5>Días con falta o atraso</h5><ul>${raros.map(d=>`<li class="${cod[d.estado]}"><time>${esc(fl(d.fecha))}</time><b>${esc(lbl[cod[d.estado]])}</b>${d.motivo?`<span>${esc(d.motivo)}</span>`:''}</li>`).join('')}</ul></div>`:'';
  const pl=(n,s,p)=>`<b>${n}</b> ${n===1?s:p}`;
  return `<div class="cal cal-asis"><div class="cal-sum"><span class="i"><b>${C.falta_injustificada}</b> sin justificar</span><span class="j"><b>${C.falta_justificada}</b> justificadas</span><span class="a"><b>${C.atraso}</b> atrasos</span><span class="p"><b>${C.presente}</b> presentes</span><em>de ${dias.length} días de clase</em></div>
   <div class="cal-grid" role="img" aria-label="Calendario de asistencia por semana"><span></span>${['L','M','X','J','V'].map(x=>`<span class="dh">${x}</span>`).join('')}${filas}</div>
-  <div class="cal-leg"><span><i style="background:#d9ecd8"></i>Asistió</span><span><i style="background:#d9483b"></i>Faltó sin justificar</span><span><i style="background:#f6c85a"></i>Falta justificada (J)</span><span><i style="background:#f3a96b"></i>Atraso (T)</span></div></div>`}
+  <div class="cal-det" aria-live="polite"><span>Toca un día para ver el motivo.</span></div>
+  <div class="cal-leg"><span><i style="background:#d9ecd8"></i>Asistió</span><span><i style="background:#d9483b"></i>Faltó sin justificar</span><span><i style="background:#f6c85a"></i>Falta justificada (J)</span><span><i style="background:#f3a96b"></i>Atraso (T)</span></div>${lista}</div>`}
 // Resumen del informe en palabras de todos los días (sin etiquetas técnicas ni «riesgo» suelto).
 const infResumen=(nom,cur,par,sem,p,base,motivo)=>{
  const q={ROJO:'con urgencia',NARANJA:'pronto',AMARILLO:'de cerca',VERDE:''}[sem];
@@ -3398,7 +3482,7 @@ async function informe(){
  const dato=(b,t)=>`<div><b>${b}</b><small>${t}</small></div>`;
  const ev=(S.eventos||[]).slice(0,14);
  $('#app').innerHTML=`<div class="inf"><div class="inf-bar noprint"><button class="btn sec" id="infBack">← Volver</button><div class="sp">${live()?'<button class="btn sec" id="infIA">Explicar en palabras simples (IA)</button>':''}<button class="btn sec" id="infCopy">Copiar resumen</button><button class="btn y" id="infPdf">Descargar PDF</button></div></div>
-  <div class="inf-sheet"><div class="inf-h"><b>E-PAKTY</b><span>Informe de acompañamiento</span><small>${esc(segFecha(d.generado))}</small></div>
+  <div class="inf-sheet"><div class="inf-h"><b><img class="inf-logo" src="epakty-logo.png" alt="" width="24" height="24">E-PAKTY</b><span>Informe de acompañamiento</span><small>${esc(segFecha(d.generado))}</small></div>
    <div class="inf-id"><div><h2>${esc(E.nombre||E.id)}</h2><p>${esc(E.curso)} ${esc(E.paralelo)} · código ${esc(E.id)} · ${sem(d.semaforo,PRIORIDAD[d.semaforo]||d.semaforo_etiqueta)}</p></div>
     <div class="inf-gauge"><span class="gl">Riesgo de dejar el colegio ${ayuda('Qué tan probable es que se retire este año si nadie interviene. La barra va de 0 % (verde) a 100 % (rojo).')}</span><strong>${f1(d.riesgo_pct)} %</strong><div class="tr" role="img" aria-label="Riesgo ${f1(d.riesgo_pct)} por ciento; promedio del colegio ${f1(d.riesgo_promedio_colegio_pct)}"><i class="mk" style="left:${mk(d.riesgo_pct)}%"></i><i class="mk av" style="left:${mk(d.riesgo_promedio_colegio_pct)}%" title="Promedio del colegio"></i></div><div class="g"><span>0 %</span><span><i class="dot" aria-hidden="true"></i>Promedio del colegio: ${f1(d.riesgo_promedio_colegio_pct)} %</span><span>100 %</span></div></div></div>
    <p class="inf-resumen">${esc(d.resumen)}</p><div id="infIAbox"></div>
@@ -3409,13 +3493,12 @@ async function informe(){
    ${d.problemas.length?`<div class="inf-prob">${d.problemas.map(p=>`<div><b>${esc(p.titulo)}</b><p>${esc(p.explicacion)}</p></div>`).join('')}</div>`:'<p>No se ven factores de riesgo destacados. Conviene seguir observando.</p>'}
    ${(d.fortalezas||[]).length?`<h3><span>3</span>Lo que le está yendo bien</h3><ul class="inf-ok">${d.fortalezas.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
    <h3><span>${(d.fortalezas||[]).length?4:3}</span>¿Cómo mitigarlo?</h3><p class="q">Ordenadas de la que más ayuda a la que menos. Cada una dice quién la hace y cuándo.</p>
-   ${d.que_hacer.length?`<div class="inf-acc">${d.que_hacer.map(a=>`<div><div class="top"><b>${esc(a.accion)}</b><span class="who">${esc(a.responsable)} · ${esc(a.cuando)}</span></div><p>${esc(a.como)}</p>${a.tiene_efecto?`<div class="inf-efecto"><span>Hoy ${f1(a.antes)} %</span><div class="tr"><i class="a" style="width:${mk(a.antes)}%"></i><i class="d" style="width:${mk(a.despues)}%"></i></div><b>→ ${f1(a.despues)} %</b></div>`:'<div class="inf-efecto sin"><span>Esta ayuda no se mide en un porcentaje: acompaña a la familia y al estudiante, y su efecto se ve en las siguientes semanas de seguimiento.</span></div>'}</div>`).join('')}</div>`:'<p>Conversa con el estudiante y su familia para entender mejor la situación.</p>'}
-   ${d.todas_juntas?`<div class="inf-juntas"><b>Si se hacen todas juntas:</b> ${d.todas_juntas.acciones.map(esc).join(' + ')}. El riesgo bajaría de <b>${f1(d.todas_juntas.antes)} %</b> a <b>${f1(d.todas_juntas.despues)} %</b>, si logran su objetivo.</div>`:''}
+   ${d.que_hacer.length?`<ol class="mt-list">${d.que_hacer.map((a,n)=>`<li class="mt-card"><span class="mt-n">${n+1}</span><div class="mt-body"><h4>${esc(a.accion)}</h4><div class="mt-chips"><span>${esc(a.responsable)}</span><span>${esc(a.cuando)}</span></div><p>${esc(a.como)}</p>${a.tiene_efecto?`<div class="mt-res"><span class="mt-lbl">Riesgo del estudiante</span><span class="mt-num"><s>${f1(a.antes)} %</s><i aria-hidden="true">→</i><b>${f1(a.despues)} %</b></span><span class="mt-drop">baja ${f1(a.antes-a.despues)} ${Math.abs(a.antes-a.despues-1)<.05?'punto':'puntos'}</span></div>`:'<div class="mt-res mt-human"><span>Apoyo de acompañamiento: no se expresa en un porcentaje. Su efecto se ve en el seguimiento de las siguientes semanas.</span></div>'}</div></li>`).join('')}</ol>`:'<p>Conversa con el estudiante y su familia para entender mejor la situación.</p>'}
+   ${d.todas_juntas?`<div class="mt-total"><div><b>Si se hacen juntas</b><p>${d.todas_juntas.acciones.map(esc).join(' + ')}</p></div><div class="mt-num big"><s>${f1(d.todas_juntas.antes)} %</s><i aria-hidden="true">→</i><b>${f1(d.todas_juntas.despues)} %</b></div></div>`:''}
    <h3><span>${(d.fortalezas||[]).length?5:4}</span>¿En qué punto va el seguimiento?</h3>
    <div class="trk" style="margin:12px 0 4px">${ETAPAS.map((x,k)=>`<div class="tn ${k<etapaI?'ok':k===etapaI?'now':''}"><span class="d">${k<etapaI?'✓':k+1}</span><em>${x[1]}</em></div>`).join('')}</div>
    <p class="q" style="margin-top:8px">${S.docente?`Docente avisado: <b>${esc(S.docente)}</b>. `:'Aún no se ha avisado a un docente. '}${S.identificado_at?`Identificado el ${esc(fmtF(S.identificado_at))}.`:''}</p>
-   ${ev.length?`<ul class="inf-tl">${ev.map(e=>`<li><time>${esc(fmtF(e.cuando))}</time><span>${e.origen==='nota'?`<b>${esc(SEG_TIPOS[e.tipo]||e.tipo)}</b> · ${esc(e.autor||'')}: `:''}${esc(e.texto)}</span></li>`).join('')}</ul>`:'<p class="q">Todavía no hay acciones registradas.</p>'}
-   <p class="inf-pie"><b>Cómo leer este informe.</b> ${esc(d.como_leerlo)}</p></div></div>`;
+   ${ev.length?`<ul class="inf-tl">${ev.map(e=>`<li><time>${esc(fmtF(e.cuando))}</time><span>${e.origen==='nota'?`<b>${esc(SEG_TIPOS[e.tipo]||e.tipo)}</b> · ${esc(e.autor||'')}: `:''}${esc(e.texto)}</span></li>`).join('')}</ul>`:'<p class="q">Todavía no hay acciones registradas.</p>'}</div></div>`;
  let IA=null;const resumen=()=>`${IA?IA.resumen+'\n\nQué pasa:\n'+IA.que_pasa.map(x=>'- '+x).join('\n')+'\n\nQué hacer:\n'+IA.que_hacer.map(x=>'- '+x).join('\n')+'\n\n---\n':''}${d.resumen}\n\nQué problema tiene:\n${d.problemas.map((p,i)=>`${i+1}. ${p.titulo}. ${p.explicacion}`).join('\n')}\n\nCómo mitigarlo:\n${d.que_hacer.filter(a=>a.tiene_efecto).map(a=>`- ${a.accion} (${a.responsable}, ${a.cuando}): ${a.como}`).join('\n')}`;
  $('#infBack').onclick=guard(()=>show('seguimiento'));
  if($('#infIA'))$('#infIA').onclick=async()=>{const b=$('#infIA');b.disabled=true;b.textContent='Redactando…';
@@ -3444,7 +3527,7 @@ async function informecurso(){
  $('#app').innerHTML=`<div class="inf"><span class="badge">${esc(ROLE_NAME[ROLE]||ROLE)} · colegio</span><h1>¿Cómo está el <em>colegio</em> hoy?</h1>
   <p class="sub">Cuántos estudiantes necesitan acompañamiento, qué les pasa, en qué cursos se concentran y a quién hay que avisar primero.</p>
   <div class="inf-bar noprint"><div class="sp"><button class="btn sec" id="icCopy">Copiar resumen</button><button class="btn y" id="icPdf">Descargar PDF</button></div></div>
-  <div class="inf-sheet"><div class="inf-h"><b>E-PAKTY</b><span>Informe del colegio</span><small>${esc(segFecha(new Date().toISOString()))}</small></div>
+  <div class="inf-sheet"><div class="inf-h"><b><img class="inf-logo" src="epakty-logo.png" alt="" width="24" height="24">E-PAKTY</b><span>Informe del colegio</span><small>${esc(segFecha(new Date().toISOString()))}</small></div>
    <div class="ic-grid ic-4"><div><b>${filas.length}</b><small>a acompañar ${ayuda('Estudiantes en prioridad Urgente, Pronto u Observar, más los que ya tienen seguimiento abierto.')}</small></div><div><b style="color:var(--ROJO)">${R}</b><small>urgentes ${ayuda('Hay que actuar esta semana.')}</small></div><div><b style="color:var(--NARANJA)">${NA}</b><small>pronto ${ayuda('Actuar en las próximas semanas.')}</small></div><div><b>${esperando.length}</b><small>sin avisar hace +7 días ${ayuda('Identificados hace más de una semana y todavía sin docente avisado.')}</small></div></div>
    ${avance}
    <h3><span>1</span>¿Qué les pasa a los estudiantes?</h3><p class="q">La razón principal de cada uno de los ${filas.length} estudiantes a acompañar.</p>
@@ -3695,6 +3778,12 @@ $('#footContact').innerHTML=[CONTACT.whatsapp&&['https://wa.me/'+encodeURICompon
  document.addEventListener('focusin',e=>{const a=e.target.closest?.('.ayuda');if(a)mostrar(a)});document.addEventListener('focusout',e=>{if(e.target.closest?.('.ayuda'))ocultar()});
  document.addEventListener('click',e=>{const a=e.target.closest?.('.ayuda');if(a){e.preventDefault();cur===a&&t.classList.contains('on')&&matchMedia('(hover:none)').matches?ocultar():mostrar(a)}else if(cur&&matchMedia('(hover:none)').matches)ocultar()});
  addEventListener('scroll',()=>cur&&ocultar(),{passive:true,capture:true});addEventListener('resize',ocultar)})();
+
+// Calendario de asistencia: al tocar un día se muestra su estado y el motivo registrado.
+document.addEventListener('click',e=>{const b=e.target.closest('.cal-asis .cal-d[data-f]');if(!b)return;const box=b.closest('.cal-asis'),det=box.querySelector('.cal-det');
+ box.querySelectorAll('.cal-d.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+ const mot=b.dataset.m,ok=b.dataset.e==='Asistió',txt=ok?'Asistió a clases.':mot?esc(mot):'Sin motivo registrado en el archivo de asistencia.';
+ det.innerHTML=`<b>${esc(b.dataset.f)}</b><span class="est">${esc(b.dataset.e)}</span><p>${ok?txt:'<small>Motivo</small> '+txt}</p>`});
 </script>
 </body>
 </html>

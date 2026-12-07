@@ -268,7 +268,7 @@ class Repository:
         with self.transaction() as c:
             run = c.execute('SELECT run_id FROM paktai_edu.pipeline_runs WHERE institution_id=%s ORDER BY created_at DESC LIMIT 1', (self.settings.institution,)).fetchone()
             if not run: return []
-            return c.execute("""SELECT payload->>'fecha' AS fecha, payload->>'estado' AS estado FROM paktai_edu.bronze_rows
+            return c.execute("""SELECT payload->>'fecha' AS fecha, payload->>'estado' AS estado, payload->>'motivo' AS motivo FROM paktai_edu.bronze_rows
                 WHERE institution_id=%s AND run_id=%s AND source_table='asistencia' AND payload->>'codigo_estudiante'=%s ORDER BY 1""",
                              (self.settings.institution, run['run_id'], student_id)).fetchall()
 

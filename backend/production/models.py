@@ -222,8 +222,7 @@ def simulate(model: dict, row: dict, cohort: list[dict], action_keys: list[str],
             'antes': face(p_before),
             'despues': face(p_after),
             'reduccion_relativa': 1 - p_after / p_before if p_before else 0.0,
-            'nota': 'Así quedaría el riesgo si la acción logra su objetivo. Es una estimación, no una promesa: '
-                    'solo el acompañamiento real dirá si funcionó.'}
+            'nota': ''}
 
 
 # ================= 2. Contexto territorial =================
