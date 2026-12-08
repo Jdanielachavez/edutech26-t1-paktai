@@ -2686,8 +2686,8 @@ async function demo(){
   ${top.length?`<div class="dbot" id="dbot">${calHTML(calSel)}${agendaDia(calSel,tri.length?tri:top,nom)}</div>`:''}
   <p class="note">${live()?'':'Demostración con datos ficticios. Cambia de rol arriba para ver qué ve cada persona. '}</p></div>`;
  document.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{dSel=+b.dataset.i;demo()});
- $('#openF')?.addEventListener('click',guard(()=>detalle(x.codigo_estudiante)));
- bindCaso(x);
+ if(x){$('#openF')?.addEventListener('click',guard(()=>detalle(x.codigo_estudiante)));
+ bindCaso(x)}
  bindCal(tri.length?tri:top,nom);
  document.querySelectorAll('.tile').forEach(b=>b.onclick=guard(()=>show(b.dataset.go2)))}
 
