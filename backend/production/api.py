@@ -514,6 +514,14 @@ def create_app(settings=None, repository=None, engine=None):
         stamp = str(int(time.time()))
         h = {'Content-Type': 'application/json', 'X-Epakti-Timestamp': stamp, 'X-Epakti-Signature': 'sha256=' + hmac.new(config.n8n_hmac_secret.encode(), stamp.encode() + b'.' + raw, hashlib.sha256).hexdigest()}
         if os.getenv('N8N_WEBHOOK_TOKEN'): h['X-Epakti-Webhook-Token'] = os.environ['N8N_WEBHOOK_TOKEN']
+        if os.getenv('EPAKTI_DESPACHO_EN_PETICION', '1') == '0':
+            # n8n no es accesible desde aquí (corre junto al worker): la solicitud va a la cola y el worker la entrega.
+            def encolar():
+                with repo.transaction() as c:
+                    repo.enqueue(c, 'informe:' + rid, 'INFORME', {'informe': entrada, 'solicitud': rid})
+                    repo.audit(c, 'informe_redaccion_pedida', {'estudiante': data['estudiante']['id'], 'rol': identity['role'], 'via': 'cola'})
+            await run_in_threadpool(encolar)
+            return JSONResponse({'solicitud': rid, 'estado': 'PENDIENTE', 'poll_url': f'/api/v1/informes/redaccion/{rid}'}, status_code=202)
         def llamar():
             with httpx.Client(timeout=10, follow_redirects=False) as c:
                 return c.post(f"{config.n8n_base_url.rstrip('/')}/epakti-redactar-informe", content=raw, headers=h)

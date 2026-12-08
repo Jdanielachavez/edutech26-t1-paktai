@@ -30,7 +30,8 @@ from .validation import validate_source, keep_allowed, DataValidationError
 log = logging.getLogger('paktai')
 # Webhook de n8n para cada tipo de evento.
 WEBHOOKS = {'N8N': 'paktai-alerta', 'EMAIL': 'epakti-entrega-familia', 'WHATSAPP': 'epakti-entrega-familia',
-            'ADMIN': 'epakti-errores', 'LEAD': 'epakti-contacto-lead', 'EXAMEN': 'epakti-examen-ocr', 'AVISO_DOCENTE': 'epakti-aviso-docente'}
+            'ADMIN': 'epakti-errores', 'LEAD': 'epakti-contacto-lead', 'EXAMEN': 'epakti-examen-ocr', 'AVISO_DOCENTE': 'epakti-aviso-docente',
+            'INFORME': 'epakti-redactar-informe'}
 OUTBOX_MAX_ATTEMPTS = 6           # 30 s, 1 min, 2 min, 4 min, 8 min: aguanta una caída corta de n8n
 OUTBOX_BACKOFF_BASE_S = 30
 NUMERIC_FOR_ENGINE = ('attendance', 'unjustifiedAbsence', 'justifiedAbsence', 'late', 'racha_faltas_injustificadas',
@@ -174,6 +175,9 @@ def tick(repo, client, engine=None):
         if kind == 'EXAMEN' and state == 'FAILED':
             c.execute("UPDATE paktai_edu.evaluaciones SET estado='ERROR',error=%s,updated_at=now() WHERE id=%s AND estado='PROCESANDO'",
                       ('No se pudo enviar al lector de exámenes (n8n). Revisa Integraciones y vuelve a subir.', payload['evaluacion_id']))
+        if kind == 'INFORME' and state == 'FAILED':
+            c.execute("UPDATE paktai_edu.informes_ia SET estado='ERROR',error=%s,updated_at=now() WHERE id=%s AND estado='PENDIENTE'",
+                      ('n8n no respondió', payload['solicitud']))
         if state == 'SENT' and kind == 'LEAD':
             c.execute('UPDATE paktai_edu.public_contact_leads SET n8n_dispatched=true WHERE id=%s', (payload['lead_id'],))
     log.info(json.dumps({'event': 'outbox_attempt', 'id': str(event['id']), 'kind': kind, 'state': state, 'status': status, 'attempt': attempt}))

@@ -303,6 +303,27 @@ def test_report_drafting_is_async_and_validated(client, repo, populated, monkeyp
     assert client.post(f"/api/v1/informes/redaccion/{r2['solicitud']}", json=bueno, headers=H('a')).status_code == 403
 
 
+def test_report_drafting_goes_through_queue_when_n8n_is_local(client, repo, populated, monkeypatch):
+    """Sin acceso directo a n8n (EPAKTI_DESPACHO_EN_PETICION=0), la redacción queda en la cola y el worker la entrega."""
+    import httpx as _h
+    from backend.production import worker
+    monkeypatch.setenv('EPAKTI_DESPACHO_EN_PETICION', '0')
+    sent = []
+    real = _h.Client.post
+    def fake(self, url, *a, **k):
+        if not str(url).startswith(N8N): return real(self, url, *a, **k)
+        sent.append((str(url), json.loads(k['content']))); return _h.Response(202, request=_h.Request('POST', url))
+    monkeypatch.setattr(_h.Client, 'post', fake)
+    r = client.post('/api/v1/students/EST-001/informe/redactar', headers=H('a'))
+    assert r.status_code == 202 and not sent   # la petición no llama a n8n
+    rid = r.json()['solicitud']
+    with _h.Client() as cl:
+        while worker.tick(repo, cl): pass
+    url, body = next((u, b) for u, b in sent if u.endswith('/epakti-redactar-informe'))
+    assert body['solicitud'] == rid and 'nombre' not in json.dumps(body['informe'])
+    assert client.get(r.json()['poll_url'], headers=H('a')).json()['estado'] == 'PENDIENTE'
+
+
 def test_classroom_attendance_in_one_request(client, repo, populated):
     """Mi aula pide la asistencia del paralelo en una sola llamada; el tutor solo recibe la de su paralelo."""
     a = client.get('/api/v1/aula/asistencia', params={'curso': '8vo EGB', 'paralelo': 'A'}, headers=H('a')).json()
