@@ -792,3 +792,14 @@ def test_batch_sync_new_content_is_saved_and_withdrawn_students_go_inactive(clie
     if result['status'] == 'COMPLETED':
         assert result['result']['replayed'] is False and result['result']['bajas'] >= 1
         assert gone not in {r['id'] for r in repo.students()}
+
+
+def test_report_uses_the_same_risk_as_the_engine_ficha(client, populated):
+    sid = client.get('/api/v1/dashboard/docente-tutor/triage', headers=H('d')).json()['estudiantes'][0]['codigo_estudiante']
+    ficha = client.get(f'/api/v1/students/{sid}/ficha-360', headers=H('d')).json()
+    ficha = ficha.get('ficha', ficha)
+    inf = client.get(f'/api/v1/students/{sid}/informe', headers=H('d')).json()
+    if ficha.get('prob_operativa_permanencia_pct') not in (None, ''):
+        assert inf['fuente'] == 'motor'
+        assert inf['riesgo_pct'] == round(float(ficha['prob_operativa_permanencia_pct']), 1)
+        assert inf['semaforo'] == ficha['semaforo_docente_operativo_color']

@@ -472,7 +472,18 @@ def create_app(settings=None, repository=None, engine=None):
         etapa = next((e for e in (await run_in_threadpool(repo.etapas))['etapas'] if e['id_estudiante'] == row['id']), None)
         eventos = await run_in_threadpool(repo.timeline, row['id'])
         dias = await run_in_threadpool(repo.asistencia, row['id'])
-        return informes.informe_estudiante(model, row, cohort, etapa, eventos, config.environment, dias)
+        inf = informes.informe_estudiante(model, row, cohort, etapa, eventos, config.environment, dias)
+        # Riesgo, semáforo y acciones vienen del motor, igual que en el resto del portal. Sin motor: modelo de respaldo.
+        if engine is None: return {**inf, 'fuente': 'respaldo'}
+        try:
+            _, ficha = await call_engine('GET', f"/students/{row['id']}/ficha-360", identity)
+            _, tri = await call_engine('GET', '/dashboard/docente-tutor/triage', identity)
+        except HTTPException:
+            return {**inf, 'fuente': 'respaldo'}
+        ficha = (ficha or {}).get('ficha', ficha) if isinstance(ficha, dict) else {}
+        probs = [informes._num(e.get('prob_operativa_permanencia_pct') or e.get('prob_oof_ausentismo_pct')) for e in (tri or {}).get('estudiantes', [])]
+        probs = [x for x in probs if x is not None]
+        return informes.con_motor(inf, ficha, sum(probs) / len(probs) if probs else None)
 
     @app.get('/api/v1/students/{student_id}/informe')
     async def informe_estudiante(student_id: str, identity=Depends(roles(*SEGUIMIENTO))):

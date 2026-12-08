@@ -2096,6 +2096,25 @@ const normq=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0
 const PRIORIDAD={ROJO:'Urgente',NARANJA:'Pronto',AMARILLO:'Observar',VERDE:'Va bien'},ORDEN_COLOR={ROJO:0,NARANJA:1,AMARILLO:2,VERDE:3};
 const FOCO_TXT=f=>{f=String(f||'');if(/doble/i.test(f))return['Faltas y notas bajas','tp-ac'];if(/asistencia|permanencia/i.test(f))return['Faltas: podría dejar el colegio','tp-co'];if(/aprendizaje|notas/i.test(f))return['Notas bajas (menos de 7)','tp-fi'];if(/preventivo|regular/i.test(f))return['Seguimiento normal',''];return[f,'']};
 const riesgoPct=(e,k)=>N(e['prob_operativa_'+k+'_pct'])??N(e[k==='permanencia'?'prob_oof_ausentismo_pct':'prob_oof_riesgo_academico_q2_pct']);
+// Una sola fuente de riesgo para todo el portal: probabilidad, semáforo, prioridad y motivo salen del motor (EP-05).
+// Del modelo propio solo se toman datos observados (asistencia, promedio, materia crítica). Si el motor no responde,
+// se usa el modelo de respaldo y la pantalla lo dice (fuente:'respaldo'); nunca se mezclan cifras de los dos.
+const NIVEL_DE={ROJO:'Crítico',NARANJA:'Moderado',AMARILLO:'Moderado',VERDE:'Bajo'};
+const motivoMotor=e=>{const f=String(e.foco_pedagogico||''),pe=riesgoPct(e,'permanencia')??0,ac=riesgoPct(e,'academico_q2')??0;
+ if(/doble/i.test(f))return pe>=ac?'Faltas y bienestar':'Notas y aprendizaje';if(/asistencia|permanencia/i.test(f))return'Faltas y bienestar';if(/aprendizaje|notas/i.test(f))return'Notas y aprendizaje';return ac>pe?'Notas y aprendizaje':'Faltas y bienestar'};
+async function riesgoUnico(){
+ const [R,T]=await Promise.all([api('GET','/api/v1/models/risk'),getTriage().catch(e=>{if(e.message===STALE)throw e;return null})]);
+ if(!T||!(T.estudiantes||[]).length)return{...R,fuente:'respaldo'};
+ const obs={};(R.estudiantes||[]).forEach(r=>obs[r.id]=r);
+ const L=T.estudiantes.map(e=>{const o=obs[e.codigo_estudiante]||{},c=e.semaforo_docente_color||'VERDE',pr=riesgoPct(e,'permanencia');
+  return{...o,id:e.codigo_estudiante,nombre:o.nombre||e.nombre_ficticio||e.codigo_estudiante,curso:e.curso||o.curso,paralelo:e.paralelo||o.paralelo,
+   probabilidad:pr==null?null:pr/100,riesgo_academico:(riesgoPct(e,'academico_q2')??null)==null?null:riesgoPct(e,'academico_q2')/100,
+   semaforo:c,semaforo_etiqueta:SEM_LABEL[c]||c,nivel:NIVEL_DE[c]||'Bajo',factor_principal:motivoMotor(e),
+   tiene_nee:o.tiene_nee??(e.necesidad_educativa&&!/^ninguna$/i.test(e.necesidad_educativa)?1:0)}}).sort((a,b)=>(ORDEN_COLOR[a.semaforo]-ORDEN_COLOR[b.semaforo])||((b.probabilidad||0)-(a.probabilidad||0)));
+ const cnt=k=>L.filter(x=>x.nivel===k).length,ps=L.map(x=>x.probabilidad).filter(x=>x!=null);
+ return{estudiantes:L,fuente:'motor',modelo:R.modelo,resumen:{total:L.length,por_nivel:{'Crítico':cnt('Crítico'),'Moderado':cnt('Moderado'),'Bajo':cnt('Bajo')},
+  por_semaforo:Object.fromEntries(SEMS.map(c=>[c,L.filter(x=>x.semaforo===c).length])),probabilidad_media:ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null}}}
+const avisoRespaldo=R=>R&&R.fuente==='respaldo'?'<div class="errbox" style="margin:12px 0">El motor no respondió: estas cifras son del modelo de respaldo.</div>':'';
 async function estudiantes(){
  TRI=await getTriage();const L=TRI.estudiantes.slice(),cursos=[...new Set(L.map(e=>`${e.curso} ${e.paralelo}`))].sort();
  const NOM=await nombresMap(),nombre=e=>nombreDe(NOM,e);let Q='';
@@ -2118,8 +2137,10 @@ async function estudiantes(){
 async function casos(){
  const sub='Cada caso tiene una persona a cargo.';
  if(live()){await loadCases();
+  // La prioridad que se muestra es la del motor, igual que en el semáforo pedagógico.
+  const COL={};try{(await getTriage()).estudiantes.forEach(e=>COL[e.codigo_estudiante]=e.semaforo_docente_color)}catch(e){if(e.message===STALE)throw e}
   $('#app').innerHTML=`<h1>Un responsable <em>por caso</em></h1><p class="sub">${sub}</p>
-  ${casesList.length?casesList.map(c=>`<div class="card case" style="margin-bottom:12px"><div><b>${esc(c.nombre)}</b> <span class="tag">${esc(c.nivel_riesgo)}</span><p>${esc(c.curso)} ${esc(c.paralelo)} · ${esc(c.estado_caso.replace('_',' ').toLowerCase())}</p></div>
+  ${casesList.length?casesList.map(c=>`<div class="card case" style="margin-bottom:12px"><div><b>${esc(c.nombre)}</b> ${COL[c.id_estudiante]?sem(COL[c.id_estudiante],PRIORIDAD[COL[c.id_estudiante]]):`<span class="tag">${esc(c.nivel_riesgo)}</span>`}<p>${esc(c.curso)} ${esc(c.paralelo)} · ${esc(c.estado_caso.replace('_',' ').toLowerCase())}</p></div>
   <div class="casebar"><span class="tag">${c.delivery_state==='ENVIADA'?'Entregado a n8n':c.entrega_en_cola?'En cola de envío':c.tiene_borrador?'Borrador listo para revisar':'Esperando al asistente de IA'}</span><button class="btn sec" data-open="${esc(c.id_estudiante)}">Abrir</button></div></div>`).join(''):'<div class="card vacio"><h3>Todavía no hay casos abiertos</h3><p>Los casos se abren cuando la administración carga los datos del colegio y se calcula la priorización. Mientras tanto, puedes revisar a quién acompañar primero.</p><button class="btn sec" data-ir="resultados">Ver la priorización</button></div>'}`}
  else{const tri=await getTriage(),ids=Object.keys(mockCases),l=tri.estudiantes.filter(x=>ids.includes(x.codigo_estudiante));
   $('#app').innerHTML=`<h1>Un responsable <em>por caso</em></h1><p class="sub">${sub} En el demo ves los casos que abriste desde esta pantalla.</p>
@@ -3044,7 +3065,7 @@ const noData=e=>/Aún no hay/.test(e.message);
 let RF={sem:'',curso:''};
 
 async function resultados(){
- let R2;try{R2=await api('GET','/api/v1/models/risk')}catch(e){if(noData(e)){$('#app').innerHTML=`<span class="badge">Resultados</span><h1>Alerta <em>temprana</em></h1>${NEED_DATA}`;return}throw e}
+ let R2;try{R2=await riesgoUnico()}catch(e){if(noData(e)){$('#app').innerHTML=`<span class="badge">Resultados</span><h1>Alerta <em>temprana</em></h1>${NEED_DATA}`;return}throw e}
  const L=R2.estudiantes,S=R2.resumen,cursos=[...new Set(L.map(e=>`${e.curso} ${e.paralelo}`))].sort(),money=L[0]&&'meses_vencidos' in L[0];
  let D=null;if(segCan())try{D=await etapasData(L)}catch{}   // Colecturía y Admisiones no ven etapas: en ese caso la columna de fecha no aparece
  const eM={};(D?D.etapas:[]).forEach(x=>eM[x.id_estudiante]=x);const fechaDe=e=>(eM[e.id]&&eM[e.id].identificado_at)||(D&&D.fecha_carga)||null;
@@ -3054,8 +3075,8 @@ async function resultados(){
   const th=(k,t)=>`<th class="srt ${RF.k===k?'on':''}" data-k="${k}" tabindex="0" role="button" aria-label="Ordenar por ${t}">${t}${RF.k===k?(RF.d===1?' ↑':' ↓'):''}</th>`;
   $('#tb').innerHTML=`<table class="tt"><tr>${th('sem','Semáforo')}${th('nom','Estudiante')}${D?th('fecha','Identificado'):''}${th('mot','Motivo')}${th('prob','Riesgo')}${th('asis','Asistencia')}${th('prom','Promedio')}</tr>${l.map(e=>{const et=eM[e.id],f=fechaDe(e),ei=et?ETAPAS.findIndex(x=>x[0]===et.etapa):0;return `<tr class="go" data-c="${esc(e.id)}"><td>${chip(e.semaforo)}<div class="mini2">${esc(e.semaforo_etiqueta)}</div></td><td><b>${esc(e.nombre)}</b><div class="mini2">${esc(e.curso)} ${esc(e.paralelo)}${e.tiene_nee&&VE_NEE()?' · NEE':''}${e.materia_critica&&VE_NEE()?' · '+esc(e.materia_critica):''}</div></td>${D?`<td class="fdate">${f?fmtF(f):'—'}${f?`<small>${haceDias(f)}</small>`:''}${ei>0?`<span class="etp e${ei}">${ETAPAS[ei][1]}</span>`:''}</td>`:''}<td><span class="tagp ${/Notas/.test(e.factor_principal)?'tp-ac':/Faltas/.test(e.factor_principal)?'tp-co':/Pagos/.test(e.factor_principal)?'tp-fi':'tp-ot'}">${esc(e.factor_principal)}</span></td><td><b>${NIVEL_TXT[e.nivel]||esc(e.nivel||'')}</b><div class="mini2" title="Riesgo calculado para este estudiante">${r0p(e.probabilidad)}</div></td><td>${pct(e.asistencia)}</td><td>${N(e.promedio)==null?'—':N(e.promedio).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`}).join('')}</table><p class="note">${l.length} de ${L.length} estudiantes. Toca una fila para ver por qué y qué pasaría con cada acción. Toca un título de columna para ordenar.</p>`;
   document.querySelectorAll('th.srt').forEach(h=>{const go=()=>{if(RF.k===h.dataset.k)RF.d*=-1;else{RF.k=h.dataset.k;RF.d=h.dataset.k==='nom'||h.dataset.k==='fecha'?1:(h.dataset.k==='sem'?1:-1)}draw()};h.onclick=go;h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
-  document.querySelectorAll('tr.go').forEach(r=>r.onclick=guard(()=>fichaReal(r.dataset.c)))};
- $('#app').innerHTML=`<span class="badge">Resultados · ${esc(ROLE_NAME[ROLE]||ROLE)}</span><h1>¿A quién <em>acompañar primero</em>?</h1>
+  document.querySelectorAll('tr.go').forEach(r=>r.onclick=guard(()=>detalle(r.dataset.c)))};
+ $('#app').innerHTML=`<span class="badge">Resultados · ${esc(ROLE_NAME[ROLE]||ROLE)}</span><h1>¿A quién <em>acompañar primero</em>?</h1>${avisoRespaldo(R2)}
  <p class="sub">Los ${S.total} estudiantes del colegio, ordenados: arriba quien más necesita acompañamiento hoy.</p>
  <p class="mini2" style="margin:12px 0 0;max-width:62ch">Los colores comparan a los estudiantes de este mismo colegio entre ellos. Es una señal para acercarse, no una sentencia.</p>
  <div class="k4b">${[['ROJO','Intervención prioritaria'],['NARANJA','Apoyo focalizado'],['AMARILLO','Observación preventiva'],['VERDE','Acompañamiento regular']].map(([c,t])=>`<div class="kc"><span>${SEM_TXT[c]}</span><b style="color:var(--${c})">${S.por_semaforo[c]}</b><small>${t}</small></div>`).join('')}</div>
@@ -3063,35 +3084,6 @@ async function resultados(){
  ${['','ROJO','NARANJA','AMARILLO','VERDE'].map(s=>`<button class="chipf ${RF.sem===s?'on':''}" data-s="${s}">${s?SEM_TXT[s]:'Todos'}</button>`).join('')}<input id="fq" class="fq" type="search" placeholder="Buscar por nombre, código o curso" aria-label="Buscar estudiante" value="${esc(RF.q||'')}"></div><div class="card" id="tb"></div>`;
  $('#fc').onchange=e=>{RF.curso=e.target.value;draw()};$('#fq').oninput=e=>{RF.q=e.target.value;draw()};
  document.querySelectorAll('.chipf').forEach(b=>b.onclick=()=>{RF.sem=b.dataset.s;document.querySelectorAll('.chipf').forEach(x=>x.classList.toggle('on',x===b));draw()});draw()}
-
-async function fichaReal(id){
- const [x,acts]=await Promise.all([api('GET','/api/v1/models/explain/'+encodeURIComponent(id)),api('GET','/api/v1/models/actions')]);
- const cs=can('casos')?await getCase(id):null,mx=Math.max(.01,...x.aportes.map(a=>Math.abs(a.valor_log_odds)));
- const bar=a=>`<div class="r"><span>${esc(a.factor)}</span><div class="bx"><i style="width:${Math.abs(a.valor_log_odds)/mx*100}%;${a.valor_log_odds<0?'background:var(--VERDE)':''}"></i></div><b title="${lo(a.valor_log_odds)}">${PESO(a.valor_log_odds,mx)}</b></div>`;
- const E=x.entradas,ent=[['Promedio',N(E.promedio)==null?null:N(E.promedio).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})+' / 10'],['Faltas sin justificar',N(E.faltas_injustificadas_pct)==null?null:pct(E.faltas_injustificadas_pct)+' de las clases'],['Días seguidos que faltó',E.racha_faltas],['Cómo se siente (1 a 5)',E.bienestar??'sin dato'],['Sus notas',N(E.caida_ultimo_corte)==null?null:(N(E.caida_ultimo_corte)<0?'bajaron '+Math.abs(N(E.caida_ultimo_corte)).toLocaleString('es',{maximumFractionDigits:2})+' puntos':N(E.caida_ultimo_corte)>0?'subieron '+N(E.caida_ultimo_corte).toLocaleString('es',{maximumFractionDigits:2})+' puntos':'se mantuvieron')],['Meses de pensión atrasados',E.meses_vencidos]].filter(r=>r[1]!==undefined&&r[1]!==null);
- const closed=cs&&!['ABIERTA','EN_SEGUIMIENTO'].includes(cs.estado_caso),sent=cs&&cs.delivery_state==='ENVIADA',queued=cs&&(cs.entrega_en_cola||(!live()&&cs.delivery_state==='EN COLA')),editable=!!(cs&&cs.agent&&!closed&&!sent&&!queued);
- let action='';
- if(!cs)action='<button class="btn" id="mk">Crear intervención</button>';
- else if(!cs.agent)action='<span class="tag">Borrador en generación…</span> <button class="btn sec" id="rf">Actualizar</button>';
- else if(closed||sent||queued)action=`<span class="tag">${esc(closed?({RETENIDO:'Cerrado: se quedó en el colegio',RETIRO:'Cerrado: se retiró'}[cs.estado_caso]||cs.estado_caso):sent?'✓ Mensaje enviado':'En cola de envío')}</span>`;
- else action=`<div class="fm-send"><select id="ch"><option value="email">Correo</option><option value="whatsapp">WhatsApp</option></select><input id="rc" placeholder="correo@dominio.com o +593…"><button class="btn" id="ap">Aprobar envío</button></div>`;
- const caso=can('casos')?fichaCasoHTML(cs,editable,action,''):'';
- $('#drawer').innerHTML=`<button type="button" class="close" aria-label="Cerrar">×</button>
- ${chip(x.semaforo,x.semaforo_etiqueta)}<div class="bigrisk">${Math.round(x.probabilidad*100)}<small>%</small></div><p class="mini2" style="margin:0">riesgo de este estudiante · el promedio del colegio es ${r0p(x.probabilidad_base_cohorte)}</p>
- <h2>${esc(x.nombre)}</h2><p class="sub" style="margin:0">${esc(x.curso)} ${esc(x.paralelo)} · ${esc(x.id)}</p>
- <div class="dl" style="margin-top:16px">${ent.map(r=>`<div><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join('')}</div>
- <h3 style="margin-top:22px">¿Por qué está en alerta?</h3><p class="mini2" style="margin:0 0 8px">Lo que más empuja su riesgo, de arriba hacia abajo.</p><div class="shap">${x.aportes.filter(a=>Math.abs(a.valor_log_odds)>=.005).map(bar).join('')||'<p class="mini2">Este estudiante está igual que el promedio del colegio en todos los factores.</p>'}</div>
- <h3 style="margin-top:22px">¿Qué pasaría si hacemos esto?</h3><div id="acts"><span class="mini2">Calculando qué ayuda más…</span></div>${caso}`;
- $('#drawer .close').onclick=closeDrawer;
- openDrawer();$('#drawer').insertAdjacentHTML('beforeend','<div id="calSlot"></div><div id="segSlot"></div>');segInit(id,$('#segSlot'));if(segCan())asistenciaDias(id).then(d=>{const el=$('#calSlot');if(el)el.innerHTML='<h3 style="margin-top:22px">Calendario de asistencia</h3>'+calendarioAsistencia(d)}).catch(()=>{});
- (async()=>{try{const rs=await Promise.all(acts.map(a=>api('POST','/api/v1/models/simulate/'+encodeURIComponent(id),{acciones:[a.clave]}).then(r=>({nombre:a.nombre,quien:a.responsable,antes:r.antes.probabilidad*100,despues:r.despues.probabilidad*100}),()=>null)));
-  const ok=rs.filter(Boolean),all=acts.length>1?await api('POST','/api/v1/models/simulate/'+encodeURIComponent(id),{acciones:acts.map(a=>a.clave)}).catch(()=>null):null;
-  const el=$('#acts');if(el)el.innerHTML=ok.length?opcionesHTML(ok,all?{nombre:'Si se hacen todas',antes:all.antes.probabilidad*100,despues:all.despues.probabilidad*100}:null):'<span class="mini2">No se pudo calcular ahora.</span>'}catch(e){if(e.message===STALE)throw e}})();
- const on=(i,fn)=>{const e=$(i);if(e)e.onclick=guard(fn)};
- on('#mk',async()=>{await createCase(id);await fichaReal(id)});on('#rf',()=>fichaReal(id));
- on('#sv',async()=>{await saveDraft(id,$('#dm').value.trim());toast('Mensaje guardado');await fichaReal(id)});
- on('#ap',async()=>{const rc=$('#rc')?.value.trim()||(live()?'':'demo@colegio.ec');if(live()&&!rc)throw new Error('Escribe el destinatario');const dm=$('#dm');if(dm&&dm.value.trim()!==cs.agent.mensaje_representante)await saveDraft(id,dm.value.trim());
-  const res=await approve(id,$('#ch')?.value||'email',rc);toast(live()&&res?.environment?'En cola ('+res.environment+')':'Aprobado (demo)');await fichaReal(id)})}
 
 let TERR_PROV='Pichincha';
 async function territorio(){
@@ -3261,10 +3253,10 @@ async function segInit(id,host){
   finally{b.disabled=false;b.textContent='Guardar nota'}})}
 let SG={etapa:'',doc:'',q:'',k:'fecha',d:1};
 async function seguimiento(){
- let R2;try{R2=await api('GET','/api/v1/models/risk')}catch(e){$('#app').innerHTML=`<span class="badge">Seguimiento</span><h1>Seguimiento de <em>estudiantes</em></h1>${typeof noData==='function'&&noData(e)?NEED_DATA:`<div class="errbox">${esc(e.message)}</div>`}`;return}
+ let R2;try{R2=await riesgoUnico()}catch(e){$('#app').innerHTML=`<span class="badge">Seguimiento</span><h1>Seguimiento de <em>estudiantes</em></h1>${typeof noData==='function'&&noData(e)?NEED_DATA:`<div class="errbox">${esc(e.message)}</div>`}`;return}
  const L=R2.estudiantes,back=['admin','dece','rectoria'].includes(ROLE);let D;
  const cargarEt=async()=>{D=await etapasData(L)};
- try{await cargarEt()}catch(e){if(e.message===STALE)throw e;$('#app').innerHTML=`<span class="badge">Seguimiento</span><h1>Seguimiento de <em>estudiantes</em></h1><div class="errbox">${esc(e.message)}</div>`;return}
+ try{await cargarEt()}catch(e){if(e.message===STALE)throw e;$('#app').innerHTML=`<span class="badge">Seguimiento</span><h1>Seguimiento de <em>estudiantes</em></h1>${avisoRespaldo(R2)}<div class="errbox">${esc(e.message)}</div>`;return}
  const filasDe=()=>{const eM={};D.etapas.forEach(x=>eM[x.id_estudiante]=x);
   return L.filter(e=>e.semaforo!=='VERDE'||(eM[e.id]&&eM[e.id].etapa!=='IDENTIFICADO')).map(e=>{const et=eM[e.id]||{etapa:'IDENTIFICADO',identificado_at:D.fecha_carga};return {e,et,i:ETAPAS.findIndex(x=>x[0]===et.etapa)}})};
  const fechaEt=(et,i)=>[et.identificado_at,et.docente_avisado_at,et.reunion_familia_at,et.cerrado_at][i];
@@ -3293,7 +3285,7 @@ async function seguimiento(){
   document.querySelectorAll('#sgStg [data-et]').forEach(b=>b.onclick=()=>{SG.etapa=SG.etapa===b.dataset.et?'':b.dataset.et;draw()});
   $('#sgDoc').onchange=e=>{SG.doc=e.target.value;draw()};
   document.querySelectorAll('#sgTab th.srt').forEach(h=>{const go=()=>{if(SG.k===h.dataset.k)SG.d*=-1;else{SG.k=h.dataset.k;SG.d=1}draw()};h.onclick=go;h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
-  document.querySelectorAll('[data-f]').forEach(a=>a.onclick=guard(()=>live()?fichaReal(a.dataset.f):detalle(a.dataset.f)));
+  document.querySelectorAll('[data-f]').forEach(a=>a.onclick=guard(()=>detalle(a.dataset.f)));
   document.querySelectorAll('[data-informe]').forEach(a=>a.onclick=guard(()=>{INF_ID=a.dataset.informe;return show('informe')}));
   const mover=async(id,etapa,doc,msg)=>{await setEtapa(id,etapa,doc);toast(msg);await cargarEt();draw()};
   document.querySelectorAll('[data-prev]').forEach(b=>b.onclick=guard(()=>mover(b.dataset.prev,ETAPAS[+b.dataset.i-1][0],null,'Etapa devuelta')));
@@ -3304,7 +3296,7 @@ async function seguimiento(){
      await mover(id,sig,{docente_nombre:n,docente_correo:c},live()?'Aviso en cola: el correo sale en unos segundos':'Etapa registrada (demostración)')});return}
    await mover(id,sig,null,sig==='CERRADO'?'Seguimiento cerrado':'Reunión registrada')}))};
  $('#sgQ').oninput=e=>{SG.q=e.target.value;draw()};
- document.querySelectorAll('[data-seg]').forEach(b=>b.onclick=guard(()=>live()?fichaReal(b.dataset.seg):detalle(b.dataset.seg)));
+ document.querySelectorAll('[data-seg]').forEach(b=>b.onclick=guard(()=>detalle(b.dataset.seg)));
  draw()}
 
 // ================= Análisis de evaluaciones: exámenes -> dificultad por pregunta y tema -> qué reforzar =================
@@ -3321,7 +3313,7 @@ const EV_CSV='codigo_estudiante,pregunta,correcta\nEST-001,1,1\nEST-001,2,0\nEST
 
 let AULA_SEL='';
 async function aula(){
- let R2;try{R2=await api('GET','/api/v1/models/risk')}catch(e){if(e.message===STALE)throw e;$('#app').innerHTML=`<span class="badge">Mi aula</span><h1>Mi <em>aula</em></h1><div class="errbox">${esc(e.message)}</div>`;return}
+ let R2;try{R2=await riesgoUnico()}catch(e){if(e.message===STALE)throw e;$('#app').innerHTML=`<span class="badge">Mi aula</span><h1>Mi <em>aula</em></h1><div class="errbox">${esc(e.message)}</div>`;return}
  // El tutor ve su paralelo; administración y rectorado eligen uno (pedir los 241 de golpe tardaba minutos).
  const PAR=[...new Set(R2.estudiantes.map(e=>`${e.curso} ${e.paralelo}`))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
  const tutorReal=ROLE==='tutor'&&!!ME?.course;
@@ -3358,7 +3350,7 @@ async function aula(){
   ['dece','Abrir caso con el DECE si alguno repite motivo semana a semana.'],
   ['cierre','Al cierre de la semana, revisar en el calendario de arriba el día en rojo.']];
  const prioridad=L.filter(e=>e.semaforo==='ROJO'||e.semaforo==='NARANJA').sort((a,b)=>b.probabilidad-a.probabilidad).slice(0,6);
- $('#app').innerHTML=`<span class="badge">Mi aula · ${esc(tutorReal?ME.course+' '+(ME.parallel||''):AULA_SEL)}</span><h1>Mi <em>aula</em> hoy</h1>
+ $('#app').innerHTML=`<span class="badge">Mi aula · ${esc(tutorReal?ME.course+' '+(ME.parallel||''):AULA_SEL)}</span><h1>Mi <em>aula</em> hoy</h1>${avisoRespaldo(R2)}
   <p class="sub">Un resumen pensado para ti: qué pasa con tu paralelo, cuándo faltan más y a quién acompañar antes.</p>
   ${!tutorReal&&PAR.length?`<div class="filt"><label class="mini2" for="aulaSel">${ROLE==='tutor'?'Paralelo del tutor que simulas':'Paralelo'}</label><select id="aulaSel">${PAR.map(x=>`<option ${x===AULA_SEL?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`:''}
   <div class="k4b"><div class="kc"><span>Mi paralelo</span><b>${S.total}</b><small>estudiantes</small></div>
@@ -3383,7 +3375,7 @@ async function aula(){
   <div class="card chk" id="ckList">${agItems.map((t,n)=>`<label class="chk-it"><input type="checkbox" data-k="${esc(t[0])}"${agHecho[t[0]]?' checked':''}><span class="chk-box" aria-hidden="true"></span><span class="chk-t">${t[1]}</span></label>`).join('')}<p class="chk-prog" id="ckProg" aria-live="polite"></p></div>`;
  const ckProg=()=>{const t=document.querySelectorAll('#ckList .chk-it input'),h=[...t].filter(x=>x.checked).length;$('#ckProg').textContent=h===t.length?'¡Todo hecho esta semana!':`${h} de ${t.length} hechas`};
  document.querySelectorAll('#ckList input').forEach(c=>c.onchange=()=>{agHecho[c.dataset.k]=c.checked;try{localStorage.setItem(agClave,JSON.stringify(agHecho))}catch{}ckProg()});ckProg();
- document.querySelectorAll('.pr-row.go').forEach(r=>r.onclick=guard(()=>fichaReal(r.dataset.c)));
+ document.querySelectorAll('.pr-row.go').forEach(r=>r.onclick=guard(()=>detalle(r.dataset.c)));
  $('#aulaSel')&&($('#aulaSel').onchange=guard(e=>{AULA_SEL=e.target.value;return show('aula')}))}
 async function evaluaciones(){
  if(!EV_ROLES.includes(ROLE)){$('#app').innerHTML='<h1>Evaluaciones</h1><div class="errbox">Tu rol no tiene acceso a esta pantalla.</div>';return}
@@ -3487,6 +3479,17 @@ const infResumen=(nom,cur,par,sem,p,base,motivo)=>{
  const cab=q?`${quien} necesita acompañamiento ${q}.`:`${quien} va bien por ahora.`;
  const m=motivo?` Lo que más pesa: ${motivo.charAt(0).toLowerCase()+motivo.slice(1).replace(/\.$/,'')}.`:(q?' No se ven motivos destacados.':'');
  return `${cab} ${cmp}${m}`};
+// Igual que el servidor: riesgo, semáforo y acciones del informe salen del motor (EP-06), como en el resto del portal.
+async function informeMotor(inf,id){
+ let f=null,T=null;try{[f,T]=await Promise.all([getFicha(id),getTriage()]);f=f.ficha||f}catch(e){if(e.message===STALE)throw e;return{...inf,fuente:'respaldo'}}
+ const p0=N(f.prob_operativa_permanencia_pct);if(p0==null)return{...inf,fuente:'respaldo'};
+ const p=Math.round(p0*10)/10,ps=(T.estudiantes||[]).map(e=>riesgoPct(e,'permanencia')).filter(x=>x!=null),base=ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length*10)/10:inf.riesgo_promedio_colegio_pct,sem=f.semaforo_docente_operativo_color||inf.semaforo;
+ const acc=[['seguimiento_asistencia','delta_sensibilidad_asistencia_pp'],['tutoria_academica','delta_sensibilidad_tutoria_nee_pp']].map(([k,c])=>{const d=N(f[c]);if(d==null||!INF_PASOS[k])return null;const[n,q,cu,co]=INF_PASOS[k],de=Math.round(Math.max(0,p+d)*10)/10;
+  return{clave:k,accion:n,responsable:q,cuando:cu,como:co.replace('{mat}',k==='tutoria_academica'&&inf.estudiante.materia_critica?` (sobre todo ${inf.estudiante.materia_critica})`:''),antes:p,despues:de,baja_puntos:Math.round((p-de)*10)/10,tiene_efecto:p-de>=.1}}).filter(Boolean).sort((a,b)=>b.baja_puntos-a.baja_puntos);
+ const cb=N(f.delta_sensibilidad_combinada_pp),ef=acc.filter(a=>a.tiene_efecto);
+ return{...inf,fuente:'motor',semaforo:sem,semaforo_etiqueta:SEM_LABEL[sem]||sem,riesgo_pct:p,riesgo_promedio_colegio_pct:base,que_hacer:acc.length?acc:inf.que_hacer,
+  todas_juntas:acc.length?(cb!=null&&ef.length>1?{acciones:ef.map(a=>a.accion),antes:p,despues:Math.round(Math.max(0,p+cb)*10)/10}:null):inf.todas_juntas,
+  resumen:infResumen(inf.estudiante.nombre,inf.estudiante.curso,inf.estudiante.paralelo,sem,p,base,inf.problemas.length?inf.problemas[0].titulo:'')}}
 async function informeDatos(id){
  if(live())return api('GET','/api/v1/students/'+encodeURIComponent(id)+'/informe');
  // Demostración: se arma igual que el servidor, con los datos sintéticos del modelo en el navegador
@@ -3497,13 +3500,13 @@ async function informeDatos(id){
  acc.sort((a,b)=>b.baja_puntos-a.baja_puntos);const ef=acc.filter(a=>a.tiene_efecto);let juntas=null;
  if(ef.length>1){try{const s=await api('POST','/api/v1/models/simulate/'+encodeURIComponent(id),{acciones:ef.map(a=>a.clave)});juntas={acciones:ef.map(a=>a.accion),antes:Math.round(s.antes.probabilidad*1000)/10,despues:Math.round(s.despues.probabilidad*1000)/10}}catch{}}
  const p=Math.round(x.probabilidad*1000)/10,base=Math.round(x.probabilidad_base_cohorte*1000)/10,et=(await etapasData([{id}])).etapas.find(e=>e.id_estudiante===id),ev=await getSeg(id).catch(()=>[]);
- return {generado:new Date().toISOString(),entorno:'demostración',estudiante:{id,nombre:x.nombre,curso:x.curso,paralelo:x.paralelo,promedio:E.promedio,asistencia_pct:it.asistencia,faltas_injustificadas_pct:E.faltas_injustificadas_pct,materia_critica:it.materia_critica},
+ return informeMotor({generado:new Date().toISOString(),entorno:'demostración',estudiante:{id,nombre:x.nombre,curso:x.curso,paralelo:x.paralelo,promedio:E.promedio,asistencia_pct:it.asistencia,faltas_injustificadas_pct:E.faltas_injustificadas_pct,materia_critica:it.materia_critica},
   asistencia:{dias:await asistenciaDias(id)},
   semaforo:x.semaforo,semaforo_etiqueta:x.semaforo_etiqueta,riesgo_pct:p,riesgo_promedio_colegio_pct:base,
   resumen:infResumen(x.nombre,x.curso,x.paralelo,x.semaforo,p,base,pos.length?pos[0].t[0]:''),
   problemas:pos.map(o=>({titulo:o.t[0],explicacion:o.t[1],peso:Math.round(o.a.valor_log_odds*100)/100})),fortalezas:[],que_hacer:acc,todas_juntas:juntas,
   seguimiento:{etapa:(et&&et.etapa)||'IDENTIFICADO',docente:et&&et.docente_nombre,identificado_at:et&&et.identificado_at,eventos:ev},
-  como_leerlo:'El porcentaje es una señal de alerta, no un pronóstico de que el estudiante se va a retirar: compara a este estudiante con el promedio de su colegio.'}}
+  como_leerlo:'El porcentaje es una señal de alerta, no un pronóstico de que el estudiante se va a retirar: compara a este estudiante con el promedio de su colegio.'},id)}
 async function informe(){
  if(!INF_ID||!segCan()){$('#app').innerHTML='<h1>Informe</h1><div class="errbox">Abre el informe desde Seguimiento o desde la ficha de un estudiante.</div>';return}
  let d;try{d=await informeDatos(INF_ID)}catch(e){if(e.message===STALE)throw e;$('#app').innerHTML=`<div class="inf"><div class="inf-bar noprint"><button class="btn sec" id="infBack">← Volver</button></div><div class="errbox">${esc(e.message)}</div></div>`;$('#infBack').onclick=()=>show('seguimiento');return}
@@ -3553,7 +3556,7 @@ async function informe(){
  $('#infCopy').onclick=guard(async()=>{await navigator.clipboard.writeText(resumen());toast('Resumen copiado')});
  $('#infPdf').onclick=()=>{const t=document.title;document.title='Informe '+E.id+' '+(E.nombre||'');window.print();setTimeout(()=>document.title=t,800)}}
 async function informecurso(){
- let R2;try{R2=await api('GET','/api/v1/models/risk')}catch(e){if(e.message===STALE)throw e;$('#app').innerHTML=`<span class="badge">Informe</span><h1>Informe del <em>colegio</em></h1><div class="errbox">${esc(e.message)}</div>`;return}
+ let R2;try{R2=await riesgoUnico()}catch(e){if(e.message===STALE)throw e;$('#app').innerHTML=`<span class="badge">Informe</span><h1>Informe del <em>colegio</em></h1><div class="errbox">${esc(e.message)}</div>`;return}
  const L=R2.estudiantes,D=await etapasData(L),eM={};D.etapas.forEach(x=>eM[x.id_estudiante]=x);
  const filas=L.filter(e=>e.semaforo!=='VERDE'||(eM[e.id]&&eM[e.id].etapa!=='IDENTIFICADO')).map(e=>{const et=eM[e.id]||{etapa:'IDENTIFICADO',identificado_at:D.fecha_carga};return {e,et,i:ETAPAS.findIndex(x=>x[0]===et.etapa),dias:Math.floor((Date.now()-new Date(et.identificado_at))/86400000)}});
  const COL=['#8E6CF0','#F5C84C','#5FD08A','#34C759'];
@@ -3569,7 +3572,7 @@ async function informecurso(){
  const motivos=Object.entries(cm).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const[nm,cls,col,tip]=MOT[k]||['Otros motivos','tp-ot','#4A4358','Otras razones que también pesan en su riesgo.'];const pct=Math.round(n/(filas.length||1)*100);
   return `<div class="mv"><div class="mv-h"><span class="tagp ${cls}">${nm}</span>${ayuda(tip)}<b>${n}</b><small>estudiantes · ${pct} %</small></div><div class="mv-bar"><i style="width:${pct}%;background:${col}"></i></div></div>`}).join('');
  const avance=`<div class="ic-avance"><div class="ic-av-h"><b>Avance del seguimiento</b>${ayuda('En qué etapa va cada estudiante: primero se identifica, luego se avisa a su docente, después hay reunión con la familia y al final se cierra.')}</div>${barra(tot)}<div class="ic-lg">${ETAPAS.map((x,i)=>`<span style="--c:${COL[i]}">${x[1]} · <b>${tot[i]}</b></span>`).join('')}</div></div>`;
- $('#app').innerHTML=`<div class="inf"><span class="badge">${esc(ROLE_NAME[ROLE]||ROLE)} · colegio</span><h1>¿Cómo está el <em>colegio</em> hoy?</h1>
+ $('#app').innerHTML=`<div class="inf"><span class="badge">${esc(ROLE_NAME[ROLE]||ROLE)} · colegio</span><h1>¿Cómo está el <em>colegio</em> hoy?</h1>${avisoRespaldo(R2)}
   <p class="sub">Cuántos estudiantes necesitan acompañamiento, qué les pasa, en qué cursos se concentran y a quién hay que avisar primero.</p>
   <div class="inf-bar noprint"><div class="sp"><button class="btn sec" id="icCopy">Copiar resumen</button><button class="btn y" id="icPdf">Descargar PDF</button></div></div>
   <div class="inf-sheet"><div class="inf-h"><b><img class="inf-logo" src="epakty-logo.png" alt="" width="24" height="24">E-PAKTY</b><span>Informe del colegio</span><small>${esc(segFecha(new Date().toISOString()))}</small></div>
@@ -3721,7 +3724,7 @@ const svcIntro=v=>{const x=SVC&&SERV.find(t=>t[0]===SVC&&t[5].split(':')[0]===v)
  <div class="svfoot"><span>Estás viendo el servicio funcionando con datos ficticios de un colegio.</span><button class="btn sec" id="svx" style="padding:7px 14px;font-size:13px">Cerrar explicación</button></div></div>`};
 async function openService(id){SVC=id;const t=SERV.find(x=>x[0]===id)[5],[v,extra]=t.split(':');
  await show(v);
- if(extra==='ficha'){const r=document.querySelector('tr.go');if(r)await fichaReal(r.dataset.c)}}
+ if(extra==='ficha'){const r=document.querySelector('tr.go');if(r)await detalle(r.dataset.c)}}
 function injectIntro(v){const h=svcIntro(v);if(!h)return;$('#app').insertAdjacentHTML('afterbegin',h);$('#svx')?.addEventListener('click',()=>{SVC=null;document.querySelector('.svintro')?.remove()})}
 const APP=['aula','informe','informecurso','evaluaciones','seguimiento','servicios','usuarios','cuenta','panel','resultados','modelos','territorio','territorios','estado','demo','resumen','estudiantes','dece','colecturia','vice','admisiones','casos','carga','mlops','tenants','datalake','n8nobs','ceodash'];
 // Menú por grupos. Las pantallas internas de E-Pakty viven en una sola entrada con pestañas (MOD_TABS).
