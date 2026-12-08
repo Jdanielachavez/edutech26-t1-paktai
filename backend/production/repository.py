@@ -232,15 +232,45 @@ class Repository:
             case, new = self._case(c, student)
             if new:
                 self.enqueue(c, 'case:' + str(case['id']), 'N8N', {'estudiantes': [self.case_payload(student, case['id'])]})
+                self._plantilla(c, case['id'], student)
             self.audit(c, 'intervention_requested', {'case_id': str(case['id']), 'created': new})
             return {'id': str(case['id']), 'created': new, 'state': case['estado_caso']}
+
+    PLANTILLAS = {
+        'FINANCIERO': ('Colecturía', 'Queremos conversar con usted sobre los pagos pendientes para encontrar juntos una opción que le acomode y que {n} pueda seguir en el colegio sin preocupaciones.',
+                       'Contactar a la familia para ofrecer un plan de pagos.',
+                       ['Revisar el estado de cuenta de la familia.', 'Llamar a la familia y proponer un plan de pagos.', 'Dar seguimiento al plan en dos semanas.']),
+        'ACADEMICO': ('Docente Tutor', 'Queremos acompañar a {n} en sus estudios. Nos gustaría reunirnos con usted para contarle cómo va y acordar juntos cómo apoyarle en las materias donde más lo necesita.',
+                      'Organizar refuerzo en las materias con menor nota.',
+                      ['Identificar las materias con menor nota.', 'Reunirse con la familia y acordar un plan de refuerzo.', 'Revisar el avance cada semana.']),
+        'SOCIOEMOCIONAL_CONDUCTUAL': ('DECE', 'Queremos acompañar a {n} y saber cómo se siente. Nos gustaría conversar con usted para conocer su punto de vista y acordar juntos cómo apoyarle.',
+                                      'Programar una conversación con el estudiante y su familia.',
+                                      ['Conversar con el estudiante en un espacio tranquilo.', 'Reunirse con la familia para acordar apoyos.', 'Dar seguimiento cada semana durante el mes.']),
+    }
+
+    def _plantilla(self, c, case_id, student):
+        """Borrador inmediato con texto base, para que el caso nunca quede esperando a la IA.
+        Si la IA responde después, su versión lo reemplaza (complete_draft acepta `origen: plantilla`)."""
+        resp, msg, accion, pasos = self.PLANTILLAS.get(student.get('driver_principal'), self.PLANTILLAS['ACADEMICO'])
+        borrador = {'mensaje_representante': 'Estimada familia: ' + msg.format(n='su representado/a'),
+                    'accion_interna_colegio': accion, 'responsable_asignado': resp, 'plan_3_pasos': pasos,
+                    'human_review_required': True, 'origen': 'plantilla'}
+        c.execute("UPDATE paktai_edu.intervenciones_dece SET agent=%s WHERE id=%s AND agent IS NULL", (Jsonb(borrador), case_id))
+
+    def ensure_draft(self, case):
+        """Casos anteriores sin borrador: se les pone el texto base al abrirlos."""
+        if case['agent'] or case['estado_caso'] not in ('ABIERTA', 'EN_SEGUIMIENTO'): return case
+        student = self.student(case['id_estudiante'])
+        if not student: return case
+        with self.transaction() as c: self._plantilla(c, case['id'], student)
+        return self.case(case['id'])
 
     def complete_draft(self, case_id, agent, lease_token):
         with self.transaction() as c:
             # El borrador solo se acepta mientras la reserva siga vigente.
             case = c.execute('''UPDATE paktai_edu.intervenciones_dece SET agent=%s,updated_at=now()
                 WHERE id=%s AND institution_id=%s AND draft_lease=%s AND draft_lease_until>now()
-                AND agent IS NULL AND estado_caso IN ('ABIERTA','EN_SEGUIMIENTO') RETURNING id''',
+                AND (agent IS NULL OR agent->>'origen'='plantilla') AND estado_caso IN ('ABIERTA','EN_SEGUIMIENTO') RETURNING id''',
                              (Jsonb(agent), case_id, self.settings.institution, lease_token)).fetchone()
             return bool(case)
 
@@ -464,7 +494,7 @@ class Repository:
         lease = uuid4()
         with self.transaction() as c:
             case = c.execute("""UPDATE paktai_edu.intervenciones_dece SET draft_lease=%s,draft_lease_until=now()+interval '5 minutes'
-                WHERE id=%s AND institution_id=%s AND agent IS NULL AND estado_caso IN ('ABIERTA','EN_SEGUIMIENTO')
+                WHERE id=%s AND institution_id=%s AND (agent IS NULL OR agent->>'origen'='plantilla') AND estado_caso IN ('ABIERTA','EN_SEGUIMIENTO')
                 AND (draft_lease_until IS NULL OR draft_lease_until<now()) RETURNING id_estudiante""",
                              (lease, case_id, self.settings.institution)).fetchone()
             if not case: return {'claimed': False}

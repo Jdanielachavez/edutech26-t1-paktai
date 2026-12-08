@@ -728,7 +728,7 @@ def create_app(settings=None, repository=None, engine=None):
     def get_case(case_id: UUID, identity=Depends(roles('admin', 'dece'))):
         case = repo.case(case_id)
         if not case: raise HTTPException(404, 'Caso no encontrado')
-        return case
+        return repo.ensure_draft(case)
 
     @app.patch('/api/v1/interventions/{case_id}')
     def update(case_id: UUID, body: StateUpdate, identity=Depends(roles('admin', 'dece'))):
