@@ -16,10 +16,10 @@
 
   /* Neutros cálidos «papel» de la familia PAKTAI (mismos que www.paktai-ec.com). La marca sigue siendo morado + sol. */
   --paper:#F6F3EE;--paper2:#EEEAE2;--surface:#FFFFFF;
-  --ink:#16122C;--ink2:#4B4763;--muted:#6B6783;--line:#DCD7CD;
+  --ink:#16122C;--ink2:#4B4763;--muted:#5C5775;--line:#DCD7CD;
 
   /* Portada estilo Apple: mismos colores de marca, neutros grises */
-  --a-bg:#F6F3EE;--a-gray:#EEEAE2;--a-ink:#16122C;--a-ink2:#4B4763;--a-muted:#6B6783;--a-line:#DCD7CD;
+  --a-bg:#F6F3EE;--a-gray:#EEEAE2;--a-ink:#16122C;--a-ink2:#4B4763;--a-muted:#5C5775;--a-line:#DCD7CD;
   --a-acc:var(--teal);--a-acc2:var(--teal2);
   --a-sun:var(--sun);--a-sun2:var(--sunsoft);--a-sun-ink:#5A3E00;
 
