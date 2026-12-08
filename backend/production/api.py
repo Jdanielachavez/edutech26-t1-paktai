@@ -127,7 +127,7 @@ def create_app(settings=None, repository=None, engine=None):
     def _despachar(max_envios=3):
         """Producción corre en Vercel (sin proceso en segundo plano): los eventos de la cola se envían a n8n al terminar la
         acción que los crea, y quedan pendientes con reintento si n8n no responde. Nunca rompe la petición."""
-        if not config.n8n_base_url: return 0
+        if not config.n8n_base_url or os.getenv('EPAKTI_DESPACHO_EN_PETICION', '1') == '0': return 0   # '0': solo el worker envía (pruebas)
         from . import worker
         enviados = 0
         try:

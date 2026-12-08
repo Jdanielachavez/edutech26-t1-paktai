@@ -3837,6 +3837,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('.cal-asis .cal-d
  box.querySelectorAll('.cal-d.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
  const mot=b.dataset.m,ok=b.dataset.e==='Asistió',txt=ok?'Asistió a clases.':mot?esc(mot):'Sin motivo registrado en el archivo de asistencia.';
  det.innerHTML=`<b>${esc(b.dataset.f)}</b><span class="est">${esc(b.dataset.e)}</span><p>${ok?txt:'<small>Motivo</small> '+txt}</p>`});
+
+// Accesibilidad: las filas de las tablas que abren una ficha se pueden alcanzar y abrir con el teclado (Tab y Enter).
+(()=>{const marca=r=>{if(r.getAttribute('tabindex')==null){r.tabIndex=0;r.setAttribute('role','button')}};
+ const barre=()=>document.querySelectorAll('tr.go:not([tabindex])').forEach(marca);
+ new MutationObserver(barre).observe(document.body,{childList:true,subtree:true});barre();
+ document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('tr.go');if(r&&r===e.target&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}})})();
 </script>
 </body>
 </html>

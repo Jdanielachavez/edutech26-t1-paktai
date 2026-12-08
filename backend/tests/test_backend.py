@@ -55,6 +55,9 @@ def stub():
 def engine(stub):
     client = EngineClient(stub, 'dev-stub-key-0123456789'); yield client; client.close()
 
+# El usuario es único en toda la plataforma: cada corrida usa nombres propios para no chocar con corridas anteriores.
+RUN = uuid4().hex[:8]
+
 
 @pytest.fixture(scope='module')
 def repo(stub):
@@ -321,11 +324,13 @@ def test_dispatch_requires_explicit_approval(client, populated):
 # ================= Envíos a n8n firmados (sin SMTP ni WhatsApp en el backend) =================
 def test_family_message_goes_to_n8n_signed(client, repo, populated, monkeypatch):
     monkeypatch.setenv('STAGING_EMAIL', 'test@example.org'); monkeypatch.setenv('STAGING_ALLOWLIST', 'test@example.org')
+    monkeypatch.setenv('EPAKTI_DESPACHO_EN_PETICION', '0')   # el envío lo hace el drain de la prueba, para revisar la firma
     case = repo.intervene('EST-004'); lease = repo.claim_draft(case['id'])
     draft = {'mensaje_representante': 'Apoyo', 'accion_interna_colegio': 'Revisar', 'responsable_asignado': 'DECE', 'plan_3_pasos': ['a', 'b', 'c']}
     path = '/api/v1/interventions/' + case['id']
     body = {'channel': 'email', 'recipient': 'family@example.org', 'approved': True}
-    assert client.post(path + '/approve-delivery', json=body, headers=H('a')).status_code == 409    # sin borrador
+    # Desde que cada caso nace con un borrador base, se puede aprobar sin esperar a la IA.
+    assert repo.case(case['id'])['agent']['origen'] == 'plantilla'
     assert client.post(path + '/draft', json={'lease_token': lease['lease_token'], 'draft': draft}, headers=H('w')).status_code == 200
     assert client.post(path + '/approve-delivery', json=body, headers=H('a')).json()['queued']
     assert not client.post(path + '/approve-delivery', json=body, headers=H('a')).json()['queued']
@@ -436,15 +441,15 @@ def _user_client(repo, engine):
 def test_admin_manages_users_end_to_end(repo, engine):
     c = _user_client(repo, engine)
     assert c.get('/api/v1/admin/users', headers=H('r')).status_code == 403                      # rectoría no administra usuarios
-    assert c.post('/api/v1/admin/users', json={'usuario': 'tutor.x', 'nombre': 'Tutor X', 'rol': 'tutor'}, headers=H('a')).status_code == 422
-    made = c.post('/api/v1/admin/users', json={'usuario': 'tutor.x', 'nombre': 'Tutor X', 'rol': 'tutor', 'curso': '8vo EGB', 'paralelo': 'A'}, headers=H('a'))
+    assert c.post('/api/v1/admin/users', json={'usuario': 'tutor.x.'+RUN, 'nombre': 'Tutor X', 'rol': 'tutor'}, headers=H('a')).status_code == 422
+    made = c.post('/api/v1/admin/users', json={'usuario': 'tutor.x.'+RUN, 'nombre': 'Tutor X', 'rol': 'tutor', 'curso': '8vo EGB', 'paralelo': 'A'}, headers=H('a'))
     assert made.status_code == 201 and len(made.json()['clave_temporal']) >= 10
     temp = made.json()['clave_temporal']
-    assert c.post('/api/v1/admin/users', json={'usuario': 'tutor.x', 'nombre': 'Otra', 'rol': 'dece'}, headers=H('a')).status_code == 409
+    assert c.post('/api/v1/admin/users', json={'usuario': 'tutor.x.'+RUN, 'nombre': 'Otra', 'rol': 'dece'}, headers=H('a')).status_code == 409
     assert 'password_hash' not in str(c.get('/api/v1/admin/users', headers=H('a')).json())    # nunca se devuelve el hash
-    bad = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': 'incorrecta'})
+    bad = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': 'incorrecta'})
     assert bad.status_code == 401
-    login = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': temp}).json()
+    login = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': temp}).json()
     assert login['role'] == 'tutor' and login['debe_cambiar_clave'] is True
     session = {'Authorization': 'Bearer ' + login['token']}
     me = c.get('/api/v1/me', headers=session).json()
@@ -453,16 +458,16 @@ def test_admin_manages_users_end_to_end(repo, engine):
     assert c.post('/api/v1/auth/change-password', json={'clave_actual': 'mala', 'clave_nueva': 'NuevaClave-2026'}, headers=session).status_code == 400
     assert c.post('/api/v1/auth/change-password', json={'clave_actual': temp, 'clave_nueva': 'corta'}, headers=session).status_code == 422
     assert c.post('/api/v1/auth/change-password', json={'clave_actual': temp, 'clave_nueva': 'NuevaClave-2026'}, headers=session).json() == {'cambiada': True}
-    assert c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': temp}).status_code == 401
-    ok = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': 'NuevaClave-2026'}).json()
+    assert c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': temp}).status_code == 401
+    ok = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': 'NuevaClave-2026'}).json()
     assert ok['debe_cambiar_clave'] is False
     # desactivar: ya no entra y su sesión vigente deja de servir
-    assert c.patch('/api/v1/admin/users/tutor.x', json={'activo': False}, headers=H('a')).status_code == 200
-    assert c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': 'NuevaClave-2026'}).status_code == 401
+    assert c.patch('/api/v1/admin/users/tutor.x.'+RUN, json={'activo': False}, headers=H('a')).status_code == 200
+    assert c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': 'NuevaClave-2026'}).status_code == 401
     assert c.get('/api/v1/me', headers={'Authorization': 'Bearer ' + ok['token']}).status_code == 401
     # restablecer: reactivar y entregar una clave temporal nueva
-    reset = c.patch('/api/v1/admin/users/tutor.x', json={'activo': True, 'restablecer_clave': True}, headers=H('a')).json()
-    again = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': reset['clave_temporal']}).json()
+    reset = c.patch('/api/v1/admin/users/tutor.x.'+RUN, json={'activo': True, 'restablecer_clave': True}, headers=H('a')).json()
+    again = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': reset['clave_temporal']}).json()
     assert again['debe_cambiar_clave'] is True
     assert c.patch('/api/v1/admin/users/no.existe', json={'activo': False}, headers=H('a')).status_code == 404
 
@@ -470,10 +475,10 @@ def test_admin_manages_users_end_to_end(repo, engine):
 def test_admin_cannot_deactivate_own_user(repo, engine):
     c = _user_client(repo, engine)
     pw = 'ClaveAdmin-12345'
-    assert c.post('/api/v1/admin/users', json={'usuario': 'admin.prueba', 'nombre': 'Admin', 'rol': 'admin', 'clave': pw}, headers=H('a')).status_code == 201
-    token = c.post('/api/v1/auth/login', json={'usuario': 'admin.prueba', 'clave': pw}).json()['token']
+    assert c.post('/api/v1/admin/users', json={'usuario': 'admin.prueba.'+RUN, 'nombre': 'Admin', 'rol': 'admin', 'clave': pw}, headers=H('a')).status_code == 201
+    token = c.post('/api/v1/auth/login', json={'usuario': 'admin.prueba.'+RUN, 'clave': pw}).json()['token']
     mine = {'Authorization': 'Bearer ' + token}
-    assert c.patch('/api/v1/admin/users/admin.prueba', json={'activo': False}, headers=mine).status_code == 409
+    assert c.patch('/api/v1/admin/users/admin.prueba.'+RUN, json={'activo': False}, headers=mine).status_code == 409
     assert c.get('/api/v1/admin/users', headers=mine).status_code == 200
 
 
@@ -685,13 +690,13 @@ def test_asistencia_es_la_del_archivo_cargado(client, repo, populated):
 
 def test_admin_deletes_user_but_not_itself(client):
     c = client
-    assert c.post('/api/v1/admin/users', json={'usuario': 'borrar.me', 'nombre': 'Borrar', 'rol': 'dece'}, headers=H('a')).status_code == 201
-    r = c.delete('/api/v1/admin/users/borrar.me', headers=H('a'))
+    assert c.post('/api/v1/admin/users', json={'usuario': 'borrar.me.'+RUN, 'nombre': 'Borrar', 'rol': 'dece'}, headers=H('a')).status_code == 201
+    r = c.delete('/api/v1/admin/users/borrar.me.'+RUN, headers=H('a'))
     assert r.status_code in (200, 409)
     if r.status_code == 200:
-        assert r.json() == {'usuario': 'borrar.me', 'eliminado': True}
-        assert c.delete('/api/v1/admin/users/borrar.me', headers=H('a')).status_code == 404
-    assert c.delete('/api/v1/admin/users/borrar.me', headers=H('r')).status_code == 403
+        assert r.json() == {'usuario': 'borrar.me.'+RUN, 'eliminado': True}
+        assert c.delete('/api/v1/admin/users/borrar.me.'+RUN, headers=H('a')).status_code == 404
+    assert c.delete('/api/v1/admin/users/borrar.me.'+RUN, headers=H('r')).status_code == 403
 
 
 def test_historial_de_cargas_y_visor(client, populated):
