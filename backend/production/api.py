@@ -122,6 +122,24 @@ def create_app(settings=None, repository=None, engine=None):
             return identity
         return check
 
+    def _despachar(max_envios=3):
+        """Producción corre en Vercel (sin proceso en segundo plano): los eventos de la cola se envían a n8n al terminar la
+        acción que los crea, y quedan pendientes con reintento si n8n no responde. Nunca rompe la petición."""
+        if not config.n8n_base_url: return 0
+        from . import worker
+        enviados = 0
+        try:
+            with httpx.Client(timeout=10, follow_redirects=False) as cl:
+                for _ in range(max_envios):
+                    if not worker.tick(repo, cl): break
+                    enviados += 1
+        except Exception: logging.getLogger('paktai').exception('despacho de la cola')
+        return enviados
+
+    @app.post('/api/v1/outbox/despachar')
+    async def despachar(identity=Depends(roles('worker', 'admin'))):
+        return {'enviados': await run_in_threadpool(_despachar, 10)}
+
     @app.get('/health')
     def health():
         try:
@@ -462,6 +480,7 @@ def create_app(settings=None, repository=None, engine=None):
         row, error = await run_in_threadpool(repo.set_etapa, student_id.upper(), body.etapa, body.docente_nombre, body.docente_correo,
                                              identity.get('user') or identity['role'], identity['role'] in ('admin', 'dece', 'rectoria'), resumen)
         if error: raise HTTPException(403 if 'Solo' in error else 422, error)
+        if body.etapa == 'DOCENTE_AVISADO': await run_in_threadpool(_despachar)
         return row
 
     @app.get('/api/v1/seguimiento/recientes')
@@ -700,6 +719,7 @@ def create_app(settings=None, repository=None, engine=None):
     def intervene(student_id: str, identity=Depends(roles('admin', 'dece'))):
         result = repo.intervene(student_id)
         if not result: raise HTTPException(404, 'Estudiante no encontrado')
+        if result['created']: _despachar()
         return result
 
     @app.post('/api/v1/interventions/{case_id}/claim')
@@ -747,6 +767,7 @@ def create_app(settings=None, repository=None, engine=None):
                                    {'case_id': str(case_id), 'recipient': destination, 'message': case['agent']['mensaje_representante'],
                                     'environment': config.environment})
             repo.audit(c, 'delivery_approved', {'case_id': str(case_id), 'role': identity['role'], 'channel': body.channel})
+        _despachar()
         return {'queued': bool(created), 'environment': config.environment}
 
     @app.post('/api/v1/interventions/log-outcome', status_code=201)                                     # EP-11
