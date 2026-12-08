@@ -1498,6 +1498,8 @@ th.srt{cursor:pointer;user-select:none;white-space:nowrap}th.srt:hover{color:var
 .sp-card{padding:6px 8px}.sp-lbl{align-self:center;font:600 12.5px var(--font-ui);color:var(--ink2);margin-right:2px}.sp-insight{margin:0 0 12px;font-size:14px;color:var(--ink2);min-height:0}.sp-insight:empty{display:none}.sp-insight b{color:var(--ink)}.sp-t th{font-weight:600;color:var(--ink2);font-size:12.5px}.sp-t td{padding-top:12px;padding-bottom:12px}.sp-sen{font-size:14px;color:var(--ink2)}
 .rk{display:inline-flex;align-items:center;gap:7px;font:650 14px var(--font-ui);font-variant-numeric:tabular-nums}.rk i{width:9px;height:9px;border-radius:50%}
 @media(max-width:700px){.sp-t th:nth-child(3),.sp-t td:nth-child(3){display:none}}
+.wo-i[role=button]{cursor:pointer;transition:border-color .15s,box-shadow .15s}.wo-i[role=button]:hover{border-color:#8E78D6}.wo-i[role=button]:focus-visible{outline:2px solid #4A2A99;outline-offset:2px}.wo-i.on{border-color:#4A2A99;box-shadow:0 0 0 3px #4A2A9922}.wo-juntas{border-style:dashed}.wo-juntas .wo-n{background:#EFEAFB;color:#4A2A99}.wo-juntas{grid-template-areas:'n b r'}
+.wo-res{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px;padding:14px 16px;border-radius:14px;background:#F7F4FD}.wo-res:empty{display:none}.wo-r1{display:grid;gap:2px}.wo-r1 b{font:800 28px/1 var(--font-ui);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.wo-r1.ok b{color:#146c4a}.wo-fl{font-size:22px;color:#6b6482}.wo-res p{margin:0 0 0 auto;font:600 14px var(--font-ui);color:#146c4a}
 .wo{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
 .wo-i{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:'n b r' '. bar bar';gap:6px 12px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
 .wo-i.best{border-color:#4A2A99;background:#F7F4FD;box-shadow:0 6px 18px rgba(74,42,153,.10)}.wo-i.sin{opacity:.75}
@@ -2674,7 +2676,7 @@ async function demo(){
  const NOM=await nombresMap(),nom=s=>nombreDe(NOM,s);
  let top=[];if(can('estudiantes')){const order={ROJO:0,NARANJA:1,AMARILLO:2,VERDE:3};top=(await getTriage()).estudiantes.slice().sort((a,b)=>order[a.semaforo_docente_color]-order[b.semaforo_docente_color]||(riesgoPct(b,'permanencia')??0)-(riesgoPct(a,'permanencia')??0)).slice(0,3)}
  if(dSel>=top.length)dSel=0;const x=top[dSel];
- const tilesHtml=`<div class="tiles">${tiles.map(t2=>`<button type="button" class="tile" data-go2="${t2[2]}"><span class="ic" style="background:${t2[3]};color:${t2[4]}">${ico(t2[0],24)}</span>${t2[1]}</button>`).join('')}</div>`;
+ const tilesHtml=`<div class="tiles">${tiles.filter(t2=>can(t2[2])&&!(!live()&&ROLE==='colecturia'&&t2[2]==='admisiones')).map(t2=>`<button type="button" class="tile" data-go2="${t2[2]}"><span class="ic" style="background:${t2[3]};color:${t2[4]}">${ico(t2[0],24)}</span>${t2[1]}</button>`).join('')}</div>`;
  const tri=can('estudiantes')?(await getTriage()).estudiantes:[],urg=tri.filter(e=>e.semaforo_docente_color==='ROJO').length,pron=tri.filter(e=>e.semaforo_docente_color==='NARANJA').length;
  const colegio=(document.querySelector('.sbar .school')?.textContent||'Tu colegio').trim(),hora=new Date().getHours(),saludo=hora<12?'Buenos días':hora<19?'Buenas tardes':'Buenas noches';
  const fecha=new Date().toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long'});
@@ -3018,8 +3020,19 @@ function fichaCasoHTML(cs,editable,action,states){
  ${a?`<div class="fm-card fm-eq"><div class="fm-h"><b>Para el equipo del colegio</b>${a.responsable_asignado?`<span class="fm-tag fm-resp">${esc(a.responsable_asignado)}</span>`:''}</div><p>${esc(a.accion_interna_colegio)}</p>${plan.length?`<ol class="fm-plan">${plan.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`:''}</div>`:''}
  <div class="fm-act">${action}</div>${states}</section>`}
 function opcionesHTML(it,juntas){
+ // Cada opción se puede tocar: abajo se ve cómo baja la probabilidad con esa acción. «Mejor opción» marca la que más la baja.
  const l=it.map(o=>({...o,baja:Math.max(0,o.antes-o.despues)})).sort((a,b)=>b.baja-a.baja),mx=Math.max(.1,l[0]?.baja||0);
- return `<ol class="wo">${l.map((o,i)=>{const ef=o.baja>=.1;return `<li class="wo-i${i===0&&ef?' best':''}${ef?'':' sin'}"><span class="wo-n">${i+1}</span><div class="wo-b"><b>${esc(o.nombre)}</b>${i===0&&ef?'<span class="wo-tag">Mejor opción</span>':''}${o.quien?`<small>${esc(o.quien)}</small>`:''}</div>${ef?`<div class="wo-r"><span><s>${pc1(o.antes)}</s> → <b>${pc1(o.despues)}</b></span><em>baja ${(Math.round(o.baja*10)/10).toLocaleString('es')} ${Math.abs(o.baja-1)<.05?'punto':'puntos'}</em></div><div class="wo-bar" aria-hidden="true"><i style="width:${Math.max(6,o.baja/mx*100)}%"></i></div>`:'<div class="wo-r"><em>Sin efecto medible en este caso</em></div>'}</li>`}).join('')}</ol>${juntas&&juntas.antes-juntas.despues>=.1?`<p class="wo-j"><b>${esc(juntas.nombre)}:</b> <s>${pc1(juntas.antes)}</s> → <b>${pc1(juntas.despues)}</b></p>`:''}`}
+ const dat=o=>`data-n="${esc(o.nombre)}" data-a="${o.antes}" data-d="${o.despues}"`;
+ const J=juntas&&juntas.antes-juntas.despues>=.1?{...juntas,baja:juntas.antes-juntas.despues}:null;
+ const fila=(o,i,ef)=>`<li class="wo-i${i===0&&ef?' best':''}${ef?'':' sin'}${i===0&&ef?' on':''}" ${ef?`role="button" tabindex="0" aria-pressed="${i===0}" ${dat(o)}`:''}><span class="wo-n">${i+1}</span><div class="wo-b"><b>${esc(o.nombre)}</b>${i===0&&ef?'<span class="wo-tag">Mejor opción</span>':''}${o.quien?`<small>${esc(o.quien)}</small>`:''}</div>${ef?`<div class="wo-r"><span><s>${pc1(o.antes)}</s> → <b>${pc1(o.despues)}</b></span><em>baja ${(Math.round(o.baja*10)/10).toLocaleString('es')} ${Math.abs(o.baja-1)<.05?'punto':'puntos'}</em></div><div class="wo-bar" aria-hidden="true"><i style="width:${Math.max(6,o.baja/mx*100)}%"></i></div>`:'<div class="wo-r"><em>Sin efecto medible en este caso</em></div>'}</li>`;
+ const m=l.find(o=>o.baja>=.1)||null;
+ return `<div class="wo-wrap"><ol class="wo">${l.map((o,i)=>fila(o,i,o.baja>=.1)).join('')}${J?`<li class="wo-i wo-juntas" role="button" tabindex="0" aria-pressed="false" ${dat(J)}><span class="wo-n">+</span><div class="wo-b"><b>${esc(J.nombre)}</b></div><div class="wo-r"><span><s>${pc1(J.antes)}</s> → <b>${pc1(J.despues)}</b></span><em>baja ${(Math.round(J.baja*10)/10).toLocaleString('es')} puntos</em></div></li>`:''}</ol>
+ <div class="wo-res" aria-live="polite">${m?woRes(m.nombre,m.antes,m.despues):''}</div></div>`}
+function woRes(nombre,a,d){const baja=Math.max(0,a-d);return `<div class="wo-r1"><span class="mini2">Hoy</span><b>${pc1(a)}</b></div><span class="wo-fl" aria-hidden="true">→</span><div class="wo-r1 ok"><span class="mini2">Con «${esc(nombre)}»</span><b>${pc1(d)}</b></div><p>Baja ${(Math.round(baja*10)/10).toLocaleString('es')} ${Math.abs(baja-1)<.05?'punto':'puntos'}</p>`}
+// Tocar (o Enter) una opción: se marca y muestra su resultado debajo.
+(()=>{const elige=li=>{const w=li.closest('.wo-wrap');if(!w||!li.dataset.n)return;w.querySelectorAll('.wo-i').forEach(x=>{x.classList.toggle('on',x===li);x.setAttribute('aria-pressed',x===li)});w.querySelector('.wo-res').innerHTML=woRes(li.dataset.n,+li.dataset.a,+li.dataset.d)};
+ document.addEventListener('click',e=>{const li=e.target.closest&&e.target.closest('.wo-i[role=button]');if(li)elige(li)});
+ document.addEventListener('keydown',e=>{const li=e.target.closest&&e.target.closest('.wo-i[role=button]');if(li&&li===e.target&&(e.key==='Enter'||e.key===' ')){e.preventDefault();elige(li)}})})();
 const NEED_DATA='<div class="card">Aún no hay datos cargados. La persona administradora debe subir los seis archivos CSV en <b>Carga de datos</b>.</div>';
 const noData=e=>/Aún no hay/.test(e.message);
 let RF={sem:'',curso:''};
@@ -3709,7 +3722,7 @@ const MOD_TABS=[['ceodash','CEO'],['mlops','MLOps'],['tenants','Colegios'],['dat
 const modFirst=()=>MOD_TABS.find(x=>can(x[0]))?.[0];
 // La vitrina general (Servicios y Resumen) es para administración; cada rol entra directo a su trabajo.
 const VITRINA=['servicios','demo'],veVitrina=()=>['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'].includes(ROLE)||!live();
-const sideOk=v=>v==='@mod'?live()&&!!modFirst():(!VITRINA.includes(v)||veVitrina())&&can(v)&&(live()?!(stubHidden()&&(STUB.includes(v)||v==='demo')):!LIVE_ONLY.includes(v));
+const sideOk=v=>!live()&&ROLE==='colecturia'&&v==='admisiones'?false:v==='@mod'?live()&&!!modFirst():(!VITRINA.includes(v)||veVitrina())&&can(v)&&(live()?!(stubHidden()&&(STUB.includes(v)||v==='demo')):!LIVE_ONLY.includes(v));
 function injectVerComo(){if(!live()||ME?.role!=='admin'||!VER_COMO)return;
  $('#app').insertAdjacentHTML('afterbegin',`<div class="vercomo" role="status"><span>Estás viendo el portal como <b>${esc(ROLE_NAME[VER_COMO])}</b>: su inicio, su menú y lo que puede ver.</span><button class="btn sec" id="vcX">Volver a mi vista</button></div>`);
  $('#vcX').onclick=guard(()=>{VER_COMO='';try{sessionStorage.removeItem('ver_como')}catch(_){}ROLE='admin';MEMO.clear();return show(home())})}
