@@ -3,7 +3,11 @@
   "name": "E-Pakty · Redactar informe en palabras simples (Nova Lite)",
   "active": false,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "saveManualExecutions": false,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "executionTimeout": 120
   },
   "nodes": [
     {
@@ -19,10 +23,11 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "epakti-redactar-informe",
-        "responseMode": "lastNode",
+        "responseMode": "onReceived",
         "authentication": "headerAuth",
         "options": {
-          "rawBody": true
+          "rawBody": true,
+          "responseCode": 202
         }
       },
       "credentials": {
@@ -72,7 +77,8 @@
           "name": "AWS (IAM) account"
         }
       },
-      "continueOnFail": true
+      "continueOnFail": true,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "n4",
@@ -88,7 +94,7 @@
       }
     },
     {
-      "id": "b604dbe2-56c0-4719-bc03-0ed3a1999c72",
+      "id": "085adcb3-9f82-4b6f-99d9-e23763a32833",
       "name": "Verificar firma HMAC",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -99,6 +105,34 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "jsCode": "// Firma HMAC-SHA256(secreto, timestamp + \".\" + cuerpo crudo), con no más de 5 minutos de diferencia. Falla cerrado.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst secret = $env.N8N_WEBHOOK_HMAC_SECRET || '';\nif (secret.length < 32) throw new Error('Secreto HMAC no configurado en n8n');\nconst sig = String(headers['x-epakti-signature'] || '');\nconst ts = String(headers['x-epakti-timestamp'] || '');\nif (!sig.startsWith('sha256=')) throw new Error('Falta X-Epakti-Signature');\nconst tsNum = Number(ts);\nif (!ts || !Number.isFinite(tsNum) || Math.abs(Date.now() / 1000 - tsNum) > 300) throw new Error('Envío vencido o sin X-Epakti-Timestamp');\nconst raw = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst esperado = 'sha256=' + crypto.createHmac('sha256', secret).update(Buffer.concat([Buffer.from(ts + '.'), raw])).digest('hex');\nconst a = Buffer.from(sig), b = Buffer.from(esperado);\nif (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('Firma inválida');\nreturn $input.all().map((i) => ({ json: i.json }));"
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{'http://host.docker.internal:8000/api/v1/informes/redaccion/'+($('Verificar firma HMAC').first().json.body||{}).solicitud}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Devolver a E-Pakty",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        0
+      ],
+      "id": "ep-redactar-devolver",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "epApiWorker",
+          "name": "E-Pakty API worker"
+        }
       }
     }
   ],
@@ -141,6 +175,17 @@
         [
           {
             "node": "Armar petición",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Devolver a E-Pakty",
             "type": "main",
             "index": 0
           }

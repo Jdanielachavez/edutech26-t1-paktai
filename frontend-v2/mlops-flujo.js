@@ -25,10 +25,10 @@ const MODELOS=[
  {k:'preingreso_educativo_m1',motor:'preingreso_educativo_m1',corto:'Admisión · académico',nombre:'Riesgo académico en admisión',obj:'y_reprobacion_q2',
   pred:'Qué estudiante que acaba de entrar puede necesitar refuerzo para alcanzar las notas, antes de su primer quimestre.',
   usa:'La prueba o libreta de ingreso y las adaptaciones declaradas en la matrícula.'},
- {k:'morosidad_cronica',motor:'morosidad_cronica',corto:'Mora 2+ meses',nombre:'Mora de dos meses o más',obj:'y_dos_incumpl_futuros',
+ {k:'morosidad_cronica',motor:'morosidad_cronica',corto:'Mora (2 meses o más)',nombre:'Mora de dos meses o más',obj:'y_dos_incumpl_futuros',
   pred:'Qué familias pueden acumular dos meses de pensión sin pagar, para ofrecerles un acuerdo antes de que la deuda crezca.',
   usa:'Cuotas vencidas, días de atraso y el historial de pago del hogar.'},
- {k:'preingreso_fin_cronica_m1',motor:'preingreso_fin_cronica_m1',corto:'Admisión · mora 2+',nombre:'Mora de dos meses o más en admisión',obj:'y_dos_incumpl_futuros',
+ {k:'preingreso_fin_cronica_m1',motor:'preingreso_fin_cronica_m1',corto:'Admisión · mora',nombre:'Mora de dos meses o más en admisión',obj:'y_dos_incumpl_futuros',
   pred:'Qué familia que acaba de matricularse podría acumular dos meses de deuda, mirando solo cómo pagó la matrícula.',
   usa:'El pago de la matrícula de septiembre y el historial de los hermanos.'},
  {k:'morosidad_incumplimiento',motor:'morosidad_incumplimiento',corto:'Pagos tardíos',nombre:'Pagos tardíos recurrentes',obj:'y_incumplimiento_futuro',
@@ -155,14 +155,14 @@ function renderBloque(b,m){const f=b.ficha(m);
  <details><summary>Ver detalle</summary><dl>${dato('Método',f.tecnica||SD)}${dato('Función de activación',f.activacion||SD)}${dato('Dimensiones',f.dim||SD)}</dl></details>`}
 
 const METRICAS=[
- {k:'auc',n:'AUC‑ROC',f:'n3',def:'¿El modelo pone de verdad por delante a los estudiantes en riesgo? Si se toma un caso real y uno que no lo es, mide con qué frecuencia le da más riesgo al real. 0,5 es puro azar y 1 sería perfecto.',mejor:1},
- {k:'ap',n:'AP',f:'n3',def:'¿Cuánto acierta el modelo cuando avisa, a lo largo de toda la lista? Resume en un número la precisión que mantiene a medida que amplía los avisos. Se compara con la prevalencia: ese sería el valor del azar.',mejor:1},
- {k:'brier',n:'Brier',f:'n3',def:'¿Son fiables las probabilidades que anuncia? Mide cuánto se aleja el porcentaje anunciado de lo que después ocurrió. Más bajo es mejor.',mejor:-1},
- {k:'calibracion_pp',n:'Calibración',f:'pp',def:'¿Lo que el modelo anuncia coincide con lo que pasa? Si le pone 30 % de riesgo a un grupo, debería ocurrirle al 30 % de ese grupo. Cerca de 0 significa que sí.',mejor:0},
- {k:'precision_20_global',n:'Precisión Top‑20',f:'pc',def:'¿Cuántos de los 20 estudiantes que el equipo revisaría primero tenían de verdad el problema?',mejor:1,k_:20},
- {k:'precision_40_global',n:'Precisión Top‑40',f:'pc',def:'¿Cuántos de los 40 estudiantes que el equipo revisaría primero tenían de verdad el problema?',mejor:1,k_:40},
- {k:'precision_60_global',n:'Precisión Top‑60',f:'pc',def:'¿Cuántos de los 60 estudiantes que el equipo revisaría primero tenían de verdad el problema?',mejor:1,k_:60},
- {k:'recall_40_global',n:'Captura Top‑40',f:'pc',def:'¿Qué parte de los casos reales aparece en la lista corta que el equipo alcanza a revisar? Con 40 estudiantes priorizados, cuántos de todos los casos quedan dentro.',mejor:1,k_:40}];
+ {k:'auc',n:'Acierto al ordenar (AUC‑ROC)',f:'n3',def:'¿El modelo pone de verdad por delante a los estudiantes en riesgo? Si se toma un caso real y uno que no lo es, mide con qué frecuencia le da más riesgo al real. 0,5 es puro azar y 1 sería perfecto.',mejor:1},
+ {k:'ap',n:'Precisión media (AP)',f:'n3',def:'¿Cuánto acierta el modelo cuando avisa, a lo largo de toda la lista? Resume en un número la precisión que mantiene a medida que amplía los avisos. Se compara con la prevalencia: ese sería el valor del azar.',mejor:1},
+ {k:'brier',n:'Error de probabilidad (Brier)',f:'n3',def:'¿Son fiables las probabilidades que anuncia? Mide cuánto se aleja el porcentaje anunciado de lo que después ocurrió. Más bajo es mejor.',mejor:-1},
+ {k:'calibracion_pp',n:'Porcentaje que se cumple (calibración)',f:'pp',def:'¿Lo que el modelo anuncia coincide con lo que pasa? Si le pone 30 % de riesgo a un grupo, debería ocurrirle al 30 % de ese grupo. Cerca de 0 significa que sí.',mejor:0},
+ {k:'precision_20_global',n:'Aciertos entre los 20 primeros',f:'pc',def:'¿Cuántos de los 20 estudiantes que el equipo revisaría primero tenían de verdad el problema?',mejor:1,k_:20},
+ {k:'precision_40_global',n:'Aciertos entre los 40 primeros',f:'pc',def:'¿Cuántos de los 40 estudiantes que el equipo revisaría primero tenían de verdad el problema?',mejor:1,k_:40},
+ {k:'precision_60_global',n:'Aciertos entre los 60 primeros',f:'pc',def:'¿Cuántos de los 60 estudiantes que el equipo revisaría primero tenían de verdad el problema?',mejor:1,k_:60},
+ {k:'recall_40_global',n:'Casos que encuentra con 40 revisados',f:'pc',def:'¿Qué parte de los casos reales aparece en la lista corta que el equipo alcanza a revisar? Con 40 estudiantes priorizados, cuántos de todos los casos quedan dentro.',mejor:1,k_:40}];
 
 const num=v=>v==null||v===''||isNaN(+v)?null:+v;
 const dec=(v,d)=>v.toFixed(d).replace('.',',');
@@ -289,8 +289,8 @@ function miniCal(){const B=res('calibracion')&&res('calibracion').bandas_semafor
 function colResultados(resumen=false){const x=M[SEL],S=SUITE.pruebas||[],lig=S.filter(vinculadas),C=(det()||{}).pruebas_cientificas_modelo;
  const apro=C?['correlacion_y_vif','monotonicidad','shap_global'].filter(k=>C[k]&&/aprob|ok|pas/i.test(String(C[k].estado))).length:0;
  return `<button type="button" class="mf-card mf-res" data-met="auc"><b>Acierto al ordenar <span>${valor(METRICAS[0],x)}</span></b><small>Pone delante a quien sí tiene el problema</small><span class="mf-bar" aria-hidden="true"><i style="width:${x&&num(x.auc)!=null?Math.max(0,x.auc*100):0}%"></i><u></u></span></button>
- <button type="button" class="mf-card mf-res" data-met="recall_40_global"><b>Casos que encuentra <span>${valor(METRICAS[7],x)}</span></b>${miniCaptura(x)}<small>Revisando a los 40 de mayor riesgo</small></button>
- <button type="button" class="mf-card mf-res" data-met="calibracion_pp"><b>Porcentaje fiable <span>${valor(METRICAS[3],x)}</span></b>${miniCal()}<small>Lo que anuncia frente a lo que pasó</small></button>
+ <button type="button" class="mf-card mf-res" data-met="recall_40_global"><b>Casos que encuentra <span>${valor(METRICAS[7],x)}</span></b>${miniCaptura(x)}<small>De los casos reales, cuántos están entre los 40 de mayor riesgo</small></button>
+ <button type="button" class="mf-card mf-res" data-met="calibracion_pp"><b>Porcentaje que se cumple <span>${valor(METRICAS[3],x)}</span></b>${miniCal()}<small>Si anuncia 30 %, de verdad ocurre cerca del 30 %</small></button>
  ${resumen?'':`<button type="button" class="mf-card mf-res" data-met="brier"><b>Error del porcentaje <span>${valor(METRICAS[2],x)}</span></b><small>Más bajo, mejor</small></button>`}
  <button type="button" class="mf-card mf-res" data-met="pruebas"><b>Revisiones del motor <span>${SUITE.pruebas_aprobadas??'—'}/${SUITE.total_pruebas_ejecutadas??'—'}</span></b><small>${S.length?'Automáticas, en cada arranque':'Sin dato documentado'}</small></button>
  ${C&&!resumen?`<button type="button" class="mf-card mf-res" data-met="ciencia"><b>Pruebas del modelo <span>${apro}/3</span></b><small>Variables, dirección del riesgo y explicación</small></button>`:''}`}
@@ -331,7 +331,7 @@ function catalogo(){return `<nav class="mf-cat" aria-label="Catálogo de modelos
  ${MODELOS.map(x=>{const a=M[x.k];
   return `<button type="button" class="mf-cat-i" data-mod="${x.k}" aria-current="${x.k===SEL?'true':'false'}">
    <b>${esc(x.corto)}</b><small>${esc(x.nombre)}</small>
-   <em>AUC ${a&&num(a.auc)!=null?n3(a.auc):'—'}</em></button>`}).join('')}</nav>`}
+   <em>Acierto ${a&&num(a.auc)!=null?n3(a.auc):'—'}</em></button>`}).join('')}</nav>`}
 
 // Encabezado del modelo: su nombre, qué anticipa en una frase y la línea de ficha técnica.
 function encabezado(){const m=actual(),d=det()||{},co=cohorte(m.k);

@@ -15,6 +15,7 @@ import logging
 import os
 import random
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -24,7 +25,7 @@ from .config import Settings
 from .delivery import tls_client, recipient_for
 from .engine import EngineClient, EngineUnavailable
 from .repository import Repository
-from .validation import validate_source, DataValidationError
+from .validation import validate_source, keep_allowed, DataValidationError
 
 log = logging.getLogger('paktai')
 # Webhook de n8n para cada tipo de evento.
@@ -61,7 +62,7 @@ def _strip_names(content: bytes) -> bytes:
     return out.getvalue().encode('utf-8')
 
 
-def push_to_engine(engine, settings, files, job_id, silver, poll_s=2, max_wait_s=120):
+def push_to_engine(engine, settings, files, job_id, silver, poll_s=2, max_wait_s=120, school_id=None):
     """Entrega la carga al motor. Motor en vivo de Wilo: sube los seis CSV y espera su trabajo (EP-02C + EP-02B).
     Stub del contrato (desarrollo): envía solo el seudónimo y variables numéricas por JSON (EP-02)."""
     if not engine.is_live():
@@ -73,16 +74,17 @@ def push_to_engine(engine, settings, files, job_id, silver, poll_s=2, max_wait_s
             raise Permanent(f'El motor rechazó la carga (HTTP {status})')
         return {'job_id': body.get('job_id'), 'status': body.get('status'), 'poll_url': body.get('poll_url')}
     upload = {name: (_strip_names(content) if name == 'estudiantes' else content) for name, content in files.items()}
-    data = {'school_id': engine.school_id or settings.institution, 'nombre': settings.engine_school_name,
+    school_id = school_id or engine.school_id
+    data = {'school_id': school_id or settings.institution, 'nombre': settings.engine_school_name,
             'dpa_parroquia_plantel': settings.engine_school_dpa, 'regimen': settings.engine_school_regime,
             'fecha_corte': settings.engine_cutoff}
-    status, body = engine.upload_csv('worker', upload, data, idempotency_key=job_id)
+    status, body = engine.upload_csv('worker', upload, data, idempotency_key=job_id, school_id=school_id)
     if status >= 400:
         raise Permanent(f'El motor rechazó la carga (HTTP {status}): {str(body.get("detail") or body)[:200]}')
     engine_job = body.get('job_id') or job_id
     deadline = time.monotonic() + max_wait_s
     while time.monotonic() < deadline:
-        status, job = engine.request('GET', f'/ingestion/jobs/{engine_job}', 'worker')
+        status, job = engine.request('GET', f'/ingestion/jobs/{engine_job}', 'worker', school_id=school_id)
         state = (job or {}).get('status')
         if state == 'COMPLETED':
             return {'job_id': engine_job, 'status': state, 'estudiantes_procesados': job.get('estudiantes_procesados'),
@@ -91,6 +93,18 @@ def push_to_engine(engine, settings, files, job_id, silver, poll_s=2, max_wait_s
             raise Permanent(f'El motor no pudo procesar la carga: {str(job.get("error") or job)[:200]}')
         time.sleep(poll_s)
     raise EngineUnavailable('El motor tardó más de lo esperado')
+
+
+def apply_triage(repo, engine, run_id):
+    """Tras la carga, el semáforo del motor (EP-05) pasa a Gold y abre los casos urgentes. Si el motor no lo entrega,
+    queda el modelo de respaldo y se dice en el resultado."""
+    try:
+        status, body = engine.request('GET', '/dashboard/docente-tutor/triage', 'dece', school_id=repo.colegio_motor())
+    except EngineUnavailable:
+        return {'fuente': 'respaldo', 'motivo': 'el motor no entregó el semáforo'}
+    if status >= 400 or not isinstance(body, dict):
+        return {'fuente': 'respaldo', 'motivo': f'el motor respondió HTTP {status}'}
+    return repo.apply_engine_triage(run_id, body.get('estudiantes') or []) or {'fuente': 'respaldo', 'motivo': 'el semáforo vino vacío'}
 
 
 # ================= Cola de salida =================
@@ -191,6 +205,7 @@ def process_job(repo, engine=None):
         with tempfile.TemporaryDirectory(prefix='paktai-job-') as directory:
             source = Path(directory)
             _write_sources(source, job['payload'])
+            keep_allowed(source)   # columnas fuera del contrato (cédula, correo, teléfono…) no se guardan ni se envían
             hashes = dict(job['hashes'] or {})
             hashes['amie'] = hashlib.sha256((ROOT / 'data/bronze/public/amie_abandono.csv').read_bytes()).hexdigest()
             run_id = hashlib.sha256(json.dumps({'hashes': hashes, 'model': VERSION, 'pipeline': '1.0.0'}, sort_keys=True).encode()).hexdigest()
@@ -198,7 +213,7 @@ def process_job(repo, engine=None):
             source_files = {p.stem: p.read_bytes() for p in source.glob('*.csv')}
             silver, gold, model = build(source, write_outputs=False)
             data_mode = job['payload'].get('modo_datos') or 'synthetic_official'
-            result = repo.save_pipeline(run_id, hashes, tables, silver, gold, model, data_mode=data_mode)
+            result = repo.save_pipeline(run_id, hashes, tables, silver, gold, model, data_mode=data_mode, abrir_casos=engine is None)
     except DataValidationError as error:
         # Datos inválidos: reintentar no los arregla.
         repo.finish_job(job_id, 'DEAD_LETTER', error=str(error)[:500], duration_ms=elapsed())
@@ -213,7 +228,7 @@ def process_job(repo, engine=None):
         result['motor'] = 'sin cambios: esta carga ya estaba procesada'
     elif engine is not None:
         try:
-            outcome = push_to_engine(engine, s, source_files, job_id, silver)
+            outcome = push_to_engine(engine, s, source_files, job_id, silver, school_id=repo.colegio_motor())
         except EngineUnavailable as error:
             retry = job['attempts'] < job['max_attempts']
             repo.finish_job(job_id, 'FAILED_RETRYABLE' if retry else 'DEAD_LETTER',
@@ -224,10 +239,39 @@ def process_job(repo, engine=None):
             repo.finish_job(job_id, 'DEAD_LETTER', error=str(error)[:300], duration_ms=elapsed())
             return True
         result['motor'] = outcome
+        result['cifras_motor'] = apply_triage(repo, engine, result['run_id'])
     else:
         result['motor'] = 'no configurado: solo modelo de referencia'
     repo.finish_job(job_id, 'COMPLETED', result=result, duration_ms=elapsed())
     return True
+
+
+def run_once(repo, client, engine, last_purge: float, now: float | None = None, jobs: bool = True) -> tuple[bool, float]:
+    current = time.time() if now is None else now
+    if current - last_purge > 24 * 3600:
+        log.info(json.dumps({'event': 'lopdp_purge', 'purged': repo.purge_expired_pii()}))
+        last_purge = current
+    busy = process_job(repo, engine) if jobs else False
+    # La cola de envíos es por colegio (RLS): se recorre la de cada uno.
+    for colegio in repo.colegio_ids():
+        repo.use_institution(colegio)
+        busy = tick(repo, client, engine) or busy
+    repo.use_institution(None)
+    return busy, last_purge
+
+
+def _jobs_loop(repo, engine):
+    errores = 0
+    while True:
+        try:
+            if not process_job(repo, engine): time.sleep(1)
+            errores = 0
+        except Exception as error:
+            errores += 1
+            log.error(json.dumps({'event': 'job_loop_error', 'error': type(error).__name__, 'detail': str(error)[:200]}))
+            time.sleep(min(60.0, 2.0 * (2 ** min(errores - 1, 5))))
+        finally:
+            repo.use_institution(None)
 
 
 def main():
@@ -236,15 +280,23 @@ def main():
     repo = Repository(settings); repo.open()
     engine = EngineClient(settings.engine_base_url, settings.engine_api_key, settings.engine_timeout_s, school_id=settings.engine_school_id, jwt_secret=settings.engine_jwt_secret) if settings.engine_base_url else None
     last_purge = 0.0
+    consecutive_errors = 0
+    # Las cargas (que esperan al motor hasta 2 minutos) corren en su propio hilo: la cola de avisos y mensajes no se detiene.
+    threading.Thread(target=_jobs_loop, args=(repo, engine), name='cargas', daemon=True).start()
     try:
         with tls_client() as client:
             while True:
-                if time.time() - last_purge > 24 * 3600:
-                    log.info(json.dumps({'event': 'lopdp_purge', 'purged': repo.purge_expired_pii()})); last_purge = time.time()
-                busy = process_job(repo, engine)
-                busy = tick(repo, client, engine) or busy
-                if not busy:
-                    time.sleep(1)
+                try:
+                    busy, last_purge = run_once(repo, client, engine, last_purge, jobs=False)
+                    consecutive_errors = 0
+                    if not busy:
+                        time.sleep(1)
+                except Exception as error:
+                    consecutive_errors += 1
+                    wait_s = min(60.0, 2.0 * (2 ** min(consecutive_errors - 1, 5)))
+                    log.error(json.dumps({'event': 'worker_loop_error', 'error': type(error).__name__,
+                                          'detail': str(error)[:200], 'retry_in_s': wait_s}))
+                    time.sleep(wait_s)
     finally:
         repo.close()
         if engine: engine.close()

@@ -13,5 +13,6 @@ def main():
         connection.execute((ROOT/'sql/04_schema_base_datos.sql').read_text())
         connection.execute((ROOT/'sql/11_colegios.sql').read_text())   # colegios administrados desde E-Pakty (idempotente)
         connection.execute((ROOT/'sql/12_piloto_y_purga.sql').read_text())   # pilotos autorizados, bajas y purga LOPDP (idempotente)
+        connection.execute((ROOT/'sql/13_motor_y_limites.sql').read_text())   # cifras del motor y límites compartidos (idempotente)
     print('Schema paktai_edu migrated. Grant paktai_service to the dedicated runtime login separately.')
 if __name__=='__main__':main()

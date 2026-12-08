@@ -160,7 +160,8 @@ def con_motor(inf, ficha, media_pct=None):
 
 
 # ---- Redacción con IA: la IA solo reescribe; estos dos pasos limitan lo que puede entrar y salir ----
-_PROHIBIDAS = ('pensi', 'deuda', 'morosid', 'financ', 'cobro', 'pago')
+_PROHIBIDAS = ('pensi', 'deuda', 'morosid', 'financ', 'cobro', 'pago', 'mora ', 'beca', 'cuota', 'cartera', 'colectur',
+               'matrícula', 'matricula', 'dinero', 'usd', 'dólar', 'dolar', '$')
 
 
 def entrada_para_ia(inf):

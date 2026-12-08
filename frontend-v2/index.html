@@ -1724,6 +1724,16 @@ body.appmode header.top.top{background:rgba(246,243,238,.85)!important}
 .snd[aria-pressed=false] .on,.snd[aria-pressed=true] .off{display:none}
 @media(prefers-reduced-motion:reduce){.v-hero,.v-hero .radar,.v-eye::before,.v-hero .ticker .tr{animation:none!important}.v-hero .btn.y:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.kc,.k4b>*{transition:none}}
+/* Móvil (≤480 px): marca y botones del encabezado en una sola fila; aviso de privacidad compacto. */
+@media(max-width:480px){
+ .top{gap:6px;padding:8px 8px 8px 12px;margin:8px 8px 0}
+ .top .brand img{width:26px;height:26px}.top .brand span{font-size:13.5px;letter-spacing:.1em}
+ .top #demoBtn,.top #out{padding:8px 10px;font-size:12px;white-space:nowrap}
+ .top .nav{gap:2px}.top .nav>button,.top .nav .mm-btn{padding:8px 10px;font-size:13.5px}
+ .ck{left:8px;right:8px;bottom:8px;padding:14px 16px;gap:10px;border-radius:18px}
+ .ck p{font-size:13px;line-height:1.45}
+ .ck .bts{flex-wrap:nowrap;gap:6px}.ck button{flex:1;padding:9px 8px;font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -1754,7 +1764,7 @@ body.appmode header.top.top{background:rgba(246,243,238,.85)!important}
 <div id="landinghost"><main id="app"></main></div>
 <div id="shell" class="shell">
   <div class="sbar"><button type="button" class="side-btn" id="sideToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="portalSide">☰</button><a class="lg js-home" href="./" aria-label="Ir al inicio del sitio" style="color:inherit;text-decoration:none"><img src="epakty-logo.png" alt="" width="30" height="30"><span>E-PAKTY</span></a><div class="school">Unidad Educativa Andina</div><button type="button" id="backRes" hidden>← Volver al resumen</button>
-    <div class="sp"><span class="bellw"><button type="button" class="bellb" id="bellBtn" aria-label="Avisos" aria-haspopup="true" aria-expanded="false"><span class="dot" id="icoBell"></span></button><div class="bellpop" id="bellPop" role="dialog" aria-label="Avisos" hidden></div></span><span class="chip2">2025 – 2026</span><span id="roleBox"></span><button type="button" id="backSite" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;opacity:.85;padding:4px 6px">Volver al sitio</button></div></div>
+    <div class="sp"><span class="bellw"><button type="button" class="bellb" id="bellBtn" aria-label="Avisos" aria-haspopup="true" aria-expanded="false"><span class="dot" id="icoBell"></span></button><div class="bellpop" id="bellPop" role="dialog" aria-label="Avisos" hidden></div></span><span class="chip2" id="anioLec"></span><span id="roleBox"></span><button type="button" id="backSite" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;opacity:.85;padding:4px 6px">Volver al sitio</button></div></div>
   <div class="side-veil" id="sideVeil"></div>
   <div class="sbody"><aside class="side" id="portalSide" aria-label="Navegación del portal"><div class="lgcard esc"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c0 1.2 2.2 2.5 5 2.5s5-1.3 5-2.5v-4.5"/><path d="M21 9v5"/></svg><div><small>Mi institución</small><b>Unidad Educativa Andina</b></div></div><div id="sideItems"></div></aside><div id="shellmain"></div></div>
 </div>
@@ -1964,20 +1974,24 @@ const saveMock=()=>safeSet(localStorage,'mockCases',JSON.stringify(mockCases));
 async function load(){await getMe();if(live()&&can('casos'))await loadCases()}
 async function loadCases(){
   for(const k of Object.keys(caseIds))delete caseIds[k];
-  try{casesList=await api('GET','/api/v1/interventions');casesList.forEach(c=>{caseIds[c.id_estudiante]=c.id})}catch{casesList=[]}}
-async function getCase(id){
-  if(!live()){const c=mockCases[id];return c?{estado_caso:'ABIERTA',delivery_state:c.queued?'EN COLA':'PENDIENTE_REVISION_HUMANA',agent:{mensaje_representante:c.msg||'Estimada familia: hemos notado que su representado podría necesitar apoyo adicional. Nos gustaría coordinar una reunión breve para acompañarle juntos.',accion_interna_colegio:'Revisar el caso con el tutor y el DECE.'}}:null}
-  if(!caseIds[id])return null;return api('GET','/api/v1/interventions/'+caseIds[id])}
-async function createCase(id){
-  if(!live()){mockCases[id]={};saveMock();return}
-  const r=await api('POST','/api/v1/intervene/'+encodeURIComponent(id));caseIds[id]=r.id}
-async function approve(id,channel,recipient){
-  if(!live()){mockCases[id].queued=true;saveMock();return}
-  return api('POST','/api/v1/interventions/'+caseIds[id]+'/approve-delivery',{channel,recipient,approved:true})}
-async function saveDraft(id,message){
-  if(!live()){mockCases[id].msg=message;saveMock();return}
-  return api('PATCH','/api/v1/interventions/'+caseIds[id]+'/draft',{mensaje_representante:message})}
-async function setState(id,estado){if(!live())return;return api('PATCH','/api/v1/interventions/'+caseIds[id],{estado_caso:estado})}
+  try{casesList=await api('GET','/api/v1/interventions');casesList.forEach(c=>{caseIds[ck(c.id_estudiante,c.canal)]=c.id})}catch{casesList=[]}}
+// Un estudiante puede tener un caso pedagógico (DECE) y otro de pagos (Colecturía): la llave lleva el canal.
+function ck(id,canal){return canal==='FINANCIERO'?'fin:'+id:id}
+const MOCK_DRAFT={PEDAGOGICO:{mensaje_representante:'Estimada familia: hemos notado que su representado podría necesitar apoyo adicional. Nos gustaría coordinar una reunión breve para acompañarle juntos.',accion_interna_colegio:'Revisar el caso con el tutor y el DECE.',responsable_asignado:'DECE',origen:'plantilla'},
+ FINANCIERO:{mensaje_representante:'Estimada familia: queremos conversar con usted sobre los pagos pendientes para encontrar juntos una opción que le acomode y que su representado/a pueda seguir en el colegio sin preocupaciones.',accion_interna_colegio:'Contactar a la familia para ofrecer un plan de pagos.',responsable_asignado:'Colecturía',plan_3_pasos:['Revisar el estado de cuenta de la familia.','Llamar a la familia y proponer un plan de pagos.','Dar seguimiento al plan en dos semanas.'],origen:'plantilla'}};
+async function getCase(id,canal){const k=ck(id,canal);
+  if(!live()){const c=mockCases[k];return c?{estado_caso:c.estado||'ABIERTA',canal:canal||'PEDAGOGICO',delivery_state:c.queued?'EN COLA':'PENDIENTE_REVISION_HUMANA',agent:{...MOCK_DRAFT[canal||'PEDAGOGICO'],...(c.msg?{mensaje_representante:c.msg}:{})}}:null}
+  if(!caseIds[k])return null;return api('GET','/api/v1/interventions/'+caseIds[k])}
+async function createCase(id,canal){const k=ck(id,canal);
+  if(!live()){mockCases[k]={canal:canal||'PEDAGOGICO'};saveMock();return}
+  const r=await api('POST','/api/v1/intervene/'+encodeURIComponent(id)+(canal?'?canal='+canal:''));caseIds[k]=r.id}
+async function approve(id,channel,recipient,canal){const k=ck(id,canal);
+  if(!live()){mockCases[k].queued=true;saveMock();return}
+  return api('POST','/api/v1/interventions/'+caseIds[k]+'/approve-delivery',{channel,recipient,approved:true})}
+async function saveDraft(id,message,canal){const k=ck(id,canal);
+  if(!live()){mockCases[k].msg=message;saveMock();return}
+  return api('PATCH','/api/v1/interventions/'+caseIds[k]+'/draft',{mensaje_representante:message})}
+async function setState(id,estado,canal){const k=ck(id,canal);if(!live()){if(mockCases[k]){mockCases[k].estado=estado;saveMock()}return}return api('PATCH','/api/v1/interventions/'+caseIds[k],{estado_caso:estado})}
 
 // ================= Roles, permisos de pantalla y formato =================
 let ROLE='rectoria',ME=null;
@@ -1996,18 +2010,21 @@ const home=()=>HOME_ROL[ROLE]||'servicios';
 const VER_COMO_ROLES=['tutor','dece','rectoria','inspeccion','colecturia','admisiones'];
 let VER_COMO=safeStore(sessionStorage,'ver_como');
 const ACCESS={modelos:['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],territorio:['admin','rectoria','dece'],territorios:['admin','rectoria'],aula:['tutor','admin','rectoria'],informe:['admin','rectoria','dece','tutor','inspeccion'],informecurso:['admin','rectoria','dece'],evaluaciones:['admin','rectoria','dece','tutor'],seguimiento:['admin','rectoria','dece','tutor','inspeccion'],servicios:'*',usuarios:['admin'],cuenta:['admin','rectoria','dece','tutor','inspeccion','colecturia','admisiones','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],panel:['admin'],resultados:VIEWERS,estado:OPERATORS,demo:'*',resumen:['admin','rectoria'],estudiantes:R.PED,dece:['dece','admin','rectoria'],colecturia:['colecturia','admin','rectoria'],
- vice:['admin','rectoria','inspeccion'],casos:['admin','dece'],admisiones:['admisiones','dece','colecturia','admin','rectoria'],
- carga:['admin'],mlops:['admin','epakti_ceo','epakti_mlops','epakti_ds'],tenants:['admin','epakti_ceo','epakti_cs','epakti_mlops'],datalake:['admin','epakti_ds','epakti_mlops','epakti_ceo'],n8nobs:['admin','epakti_mlops','epakti_cs','epakti_ceo'],ceodash:['admin','epakti_ceo']};
+ vice:['admin','rectoria','inspeccion'],casos:['admin','rectoria','dece','colecturia'],admisiones:['admisiones','dece','colecturia','admin','rectoria'],
+ carga:['admin','rectoria'],mlops:['admin','epakti_ceo','epakti_mlops','epakti_ds'],tenants:['admin','epakti_ceo','epakti_cs','epakti_mlops'],datalake:['admin','epakti_ds','epakti_mlops','epakti_ceo'],n8nobs:['admin','epakti_mlops','epakti_cs','epakti_ceo'],ceodash:['admin','epakti_ceo']};
 const can=v=>ACCESS[v]==='*'||(ACCESS[v]||[]).includes(ROLE);
 const SEMS=['ROJO','NARANJA','AMARILLO','VERDE'];
 const sem=(c,txt)=>`<span class="sem ${esc(c)}">${esc(txt??c)}</span>`;
-const usd=n=>N(n)==null?'—':'$'+N(n).toLocaleString('es',{maximumFractionDigits:0});
-const pct=n=>N(n)==null?'—':N(n).toLocaleString('es',{maximumFractionDigits:1})+' %';
+const miles=(n,d=0)=>{const [e,f]=Math.abs(+n).toFixed(d).split('.');return (n<0?'-':'')+e.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(f&&+f?','+f:'')};
+const usd=n=>N(n)==null?'—':'$'+miles(N(n));
+const pct=n=>N(n)==null?'—':N(n).toLocaleString('es',{useGrouping:'always',maximumFractionDigits:1})+' %';
 const frac=n=>N(n)==null?null:N(n)*100;
 const countBy=(l,k)=>Object.fromEntries(SEMS.map(c=>[c,l.filter(x=>x[k]===c).length]));
 const noNee=v=>['','ninguna','0',undefined,null].includes(v);
 // El nombre y el logo de la barra lateral son los del colegio de quien entró.
+function anioLectivo(d=new Date()){const y=d.getFullYear(),m=d.getMonth();return m>=8?`${y} – ${y+1}`:`${y-1} – ${y}`}
 function pintaColegio(){const c=ME&&ME.colegio,card=document.querySelector('.lgcard.esc');if(!c||!card)return;
+ const sc=document.querySelector('.sbar .school');if(sc)sc.textContent=c.nombre;if(c.provincia)TERR_PROV=c.provincia;
  const b=card.querySelector('b');if(b)b.textContent=c.nombre;
  const ant=card.querySelector('img.col-logo,svg');
  if(c.logo_url){const im=new Image();im.className='col-logo';im.alt='';im.src=c.logo_url;im.onerror=()=>{im.remove()};if(ant&&ant.tagName==='svg')ant.style.display='none';card.prepend(im)}}
@@ -2073,14 +2090,21 @@ async function resumen(){
   ${kpi('perder','Pérdida estimada sin intervención','Estimación del modelo: cuánto se dejaría de cobrar si los estudiantes en alerta se retiran.',usd(k.perdida_esperada_sin_intervencion_usd),'si no se actúa','var(--ROJO)')}</div>
  <div id="rkDet" class="card rk-det" hidden></div>
  <div class="grid2" style="margin-top:18px">${barras(cd,'estudiantes','Prioridad de los estudiantes','Por faltas y notas.')}${barras(cp,'colecturia','Prioridad de pagos de las familias','Solo la ven Colecturía y Rectoría.')}</div>
- <div class="card" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap"><div><h3 style="margin-bottom:6px">Avisar a los responsables</h3><p class="mini2" style="max-width:60ch">Envía un aviso por los 40 estudiantes más urgentes. Cada persona recibe solo lo suyo: docentes y DECE nada de pagos; Colecturía solo lo de pagos.</p></div><button class="btn y" id="disp">Aprobar y enviar 40 avisos</button></div>`;
+ <div class="card" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap"><div><h3 style="margin-bottom:6px">Avisar a los responsables</h3><p class="mini2" style="max-width:60ch">Envía un aviso por los estudiantes más urgentes. Cada persona recibe solo lo suyo: docentes y DECE nada de pagos; Colecturía solo lo de pagos.</p></div><div style="display:flex;gap:8px;align-items:center"><label class="mini2">Cuántos <input id="dispN" type="number" min="1" max="40" value="40" style="width:64px;padding:7px;border-radius:9px;border:1px solid var(--line)"></label><button class="btn y" id="disp">Ver a quién se avisa</button></div><div id="dispPrev" style="flex-basis:100%"></div></div>`;
  const det=$('#rkDet');
  const wire=()=>{det.querySelectorAll('[data-ir]').forEach(b=>b.onclick=guard(()=>show(b.dataset.ir)));det.querySelectorAll('[data-irc]').forEach(b=>b.onclick=guard(()=>{COL_F.color=b.dataset.irc;return show('colecturia')}));det.querySelectorAll('tr.go').forEach(r=>r.onclick=guard(()=>detalle(r.dataset.c)))};
  document.querySelectorAll('.rk-k').forEach(b=>b.onclick=()=>{const abierto=b.getAttribute('aria-expanded')==='true';document.querySelectorAll('.rk-k').forEach(x=>{x.setAttribute('aria-expanded','false');x.classList.remove('on')});
   if(abierto){det.hidden=true;return}b.setAttribute('aria-expanded','true');b.classList.add('on');det.innerHTML=DET[b.dataset.k]();det.hidden=false;wire();det.scrollIntoView({block:'nearest',behavior:'smooth'})});
  document.querySelectorAll('[data-f][data-dest]').forEach(b=>b.onclick=guard(()=>{if(b.dataset.dest==='colecturia'){COL_F.color=b.dataset.f;return show('colecturia')}F.color=b.dataset.f;return show('estudiantes')}));
- $('#disp').onclick=guard(async()=>{if(!confirm('¿Aprobar el envío de avisos por los 40 estudiantes más urgentes?'))return;
-  const r=await api('POST','/api/v1/n8n/dispatch-alerts',{cupo:40,approved:true});toast(live()?`Avisos enviados: ${r.total_alertas??40}`:'Demo: en el sistema real esto envía los avisos.')})}
+ let n=40;
+ // Primero una vista previa (el motor calcula a quién avisaría, sin enviar nada); recién después se aprueba.
+ $('#disp').onclick=guard(async()=>{n=Math.max(1,Math.min(40,parseInt($('#dispN').value,10)||40));
+  const pv=await api('POST','/api/v1/n8n/dispatch-alerts',{cupo:n,approved:true,dry_run:true}),L=pv.alertas_priorizadas_360||pv.alertas||[];
+  const porRol={};L.forEach(a=>{const r=a.rol_ejecutor||a.responsable||a.canal||'Equipo';porRol[r]=(porRol[r]||0)+1});
+  $('#dispPrev').innerHTML=`<div class="rk-reco" style="margin-top:12px"><b>Se avisará por ${pv.total_alertas??L.length??n} estudiantes</b>${Object.keys(porRol).length?`<p>${Object.entries(porRol).map(([r,c])=>`${esc(ROLE_NAME[String(r).toLowerCase()]||r)}: ${c}`).join(' · ')}</p>`:''}${L.length?`<p class="mini2">${L.slice(0,12).map(a=>esc(a.codigo_estudiante||a.id||'')).filter(Boolean).join(', ')}${L.length>12?'…':''}</p>`:''}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn y" id="dispOk">Aprobar y enviar</button><button class="btn sec" id="dispNo">Cancelar</button></div></div>`;
+  $('#dispNo').onclick=()=>{$('#dispPrev').innerHTML=''};$('#dispOk').onclick=guard(enviar)});
+ const enviar=async()=>{
+  const r=await api('POST','/api/v1/n8n/dispatch-alerts',{cupo:n,approved:true});$('#dispPrev').innerHTML='';toast(live()?`Avisos enviados: ${r.total_alertas??n}`:'Demo: en el sistema real esto envía los avisos.')}}
 
 let TRI=null,F={curso:'',color:'',nee:false},COL_F={color:''};
 // El motor no guarda nombres (privacidad); se toman de nuestra base cuando el rol puede verlos.
@@ -2138,15 +2162,57 @@ async function casos(){
  const sub='Cada caso tiene una persona a cargo.';
  if(live()){await loadCases();
   // La prioridad que se muestra es la del motor, igual que en el semáforo pedagógico.
-  const COL={};try{(await getTriage()).estudiantes.forEach(e=>COL[e.codigo_estudiante]=e.semaforo_docente_color)}catch(e){if(e.message===STALE)throw e}
+  const COL={};if(ROLE!=='colecturia')try{(await getTriage()).estudiantes.forEach(e=>COL[e.codigo_estudiante]=e.semaforo_docente_color)}catch(e){if(e.message===STALE)throw e}
   $('#app').innerHTML=`<h1>Un responsable <em>por caso</em></h1><p class="sub">${sub}</p>
   ${casesList.length?casesList.map(c=>`<div class="card case" style="margin-bottom:12px"><div><b>${esc(c.nombre)}</b> ${COL[c.id_estudiante]?sem(COL[c.id_estudiante],PRIORIDAD[COL[c.id_estudiante]]):`<span class="tag">${esc(c.nivel_riesgo)}</span>`}<p>${esc(c.curso)} ${esc(c.paralelo)} · ${esc(c.estado_caso.replace('_',' ').toLowerCase())}</p></div>
-  <div class="casebar"><span class="tag">${c.delivery_state==='ENVIADA'?'Entregado a n8n':c.entrega_en_cola?'En cola de envío':c.tiene_borrador?'Borrador listo para revisar':'Esperando al asistente de IA'}</span><button class="btn sec" data-open="${esc(c.id_estudiante)}">Abrir</button></div></div>`).join(''):'<div class="card vacio"><h3>Todavía no hay casos abiertos</h3><p>Los casos se abren cuando la administración carga los datos del colegio y se calcula la priorización. Mientras tanto, puedes revisar a quién acompañar primero.</p><button class="btn sec" data-ir="resultados">Ver la priorización</button></div>'}`}
- else{const tri=await getTriage(),ids=Object.keys(mockCases),l=tri.estudiantes.filter(x=>ids.includes(x.codigo_estudiante));
+  <div class="casebar">${c.canal==='FINANCIERO'&&ROLE==='admin'?'<span class="tag">Pagos</span>':''}<span class="tag">${c.delivery_state==='ENVIADA'?'Entregado a n8n':c.entrega_en_cola?'En cola de envío':c.tiene_borrador?'Borrador listo para revisar':'Esperando al asistente de IA'}</span><button class="btn sec" data-open="${esc(c.id_estudiante)}" data-canal="${esc(c.canal||'')}">Abrir</button></div></div>`).join(''):(ROLE==='colecturia'?'<div class="card vacio"><h3>Todavía no hay casos de pagos</h3><p>Abre el caso de una familia desde Pensiones y cartera: el asistente prepara el mensaje y tú lo apruebas.</p><button class="btn sec" data-ir="colecturia">Ir a Pensiones y cartera</button></div>':'<div class="card vacio"><h3>Todavía no hay casos abiertos</h3><p>Los casos se abren cuando la administración carga los datos del colegio y se calcula la priorización. Mientras tanto, puedes revisar a quién acompañar primero.</p><button class="btn sec" data-ir="resultados">Ver la priorización</button></div>')}`}
+ else if(ROLE==='colecturia'){await casosPagosDemo();return}
+ else{const tri=await getTriage(),ids=Object.keys(mockCases).filter(k=>!k.startsWith('fin:')),l=tri.estudiantes.filter(x=>ids.includes(x.codigo_estudiante));
   $('#app').innerHTML=`<h1>Un responsable <em>por caso</em></h1><p class="sub">${sub} En el demo ves los casos que abriste desde esta pantalla.</p>
   ${l.length?l.map(x=>`<div class="card case" style="margin-bottom:12px"><div><b>${esc(x.nombre_ficticio)}</b> ${sem(x.semaforo_docente_color)}<p>${esc(x.curso)} ${esc(x.paralelo)} · ${esc(x.foco_pedagogico)}</p></div><button class="btn sec" data-open="${esc(x.codigo_estudiante)}">Abrir</button></div>`).join(''):'<div class="card vacio"><h3>Todavía no hay intervenciones</h3><p>Abre a un estudiante desde el semáforo pedagógico, revisa su ficha 360 y crea el caso. Aquí verás su borrador, su estado y quién lo aprobó.</p><button class="btn sec" data-ir="estudiantes">Ir al semáforo pedagógico</button></div>'}`}
- document.querySelectorAll('[data-open]').forEach(b=>b.onclick=guard(()=>detalle(b.dataset.open)));
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=guard(()=>b.dataset.canal==='FINANCIERO'||ROLE==='colecturia'?casoPagos(b.dataset.open):detalle(b.dataset.open)));
  document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=guard(()=>show(b.dataset.ir)))}
+
+// ================= Casos de pagos (Colecturía) =================
+// Sin ficha pedagógica: Colecturía ve la familia, el mensaje y el registro de lo acordado.
+async function datosFamilia(id){
+ const[c,NOM]=await Promise.all([getCol().catch(()=>({})),nombresMap()]),e=(c.estudiantes_morosidad_shap||[]).find(x=>x.codigo_estudiante===id)||{},h=(c.hogares||[]).find(x=>x.representante_codigo===e.representante_codigo)||{};
+ return{e,h,nombre:nombreDe(NOM,{codigo_estudiante:id,...e})}}
+async function casosPagosDemo(){
+ const ids=Object.keys(mockCases).filter(k=>k.startsWith('fin:')).map(k=>k.slice(4)),fam=await Promise.all(ids.map(async id=>({id,...await datosFamilia(id),cs:await getCase(id,'FINANCIERO')})));
+ $('#app').innerHTML=`<h1>Un responsable <em>por caso</em></h1><p class="sub">Casos de pagos que abriste desde Pensiones y cartera.</p>
+ ${fam.length?fam.map(f=>`<div class="card case" style="margin-bottom:12px"><div><b>${esc(f.nombre)}</b> ${f.e.semaforo_pagos_color?sem(f.e.semaforo_pagos_color,PRIORIDAD[f.e.semaforo_pagos_color]):''}<p>${esc(f.e.curso||'')} ${esc(f.e.paralelo||'')} · ${f.cs?.delivery_state==='EN COLA'?'en cola de envío':'borrador listo para revisar'}</p></div><button class="btn sec" data-pago="${esc(f.id)}">Abrir</button></div>`).join(''):'<div class="card vacio"><h3>Todavía no hay casos de pagos</h3><p>Abre el caso de una familia desde Pensiones y cartera: el asistente prepara el mensaje y tú lo apruebas.</p><button class="btn sec" data-ir="colecturia">Ir a Pensiones y cartera</button></div>'}`;
+ document.querySelectorAll('[data-pago]').forEach(b=>b.onclick=guard(()=>casoPagos(b.dataset.pago)));
+ document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=guard(()=>show(b.dataset.ir)))}
+async function casoPagos(id){
+ const C='FINANCIERO';if(live()&&!caseIds[ck(id,C)])await loadCases();
+ const[cs,F]=await Promise.all([getCase(id,C),datosFamilia(id)]),{e,h}=F;
+ const closed=cs&&!['ABIERTA','EN_SEGUIMIENTO'].includes(cs.estado_caso),queued=cs&&(cs.entrega_en_cola||cs.delivery_state==='EN COLA'),sent=cs&&cs.delivery_state==='ENVIADA',editable=!!(cs&&cs.agent&&!closed&&!sent&&!queued);
+ let action='';
+ if(!cs)action='<button class="btn" id="mk">Abrir caso de pagos</button>';
+ else if(!cs.agent)action='<span class="tag">Borrador en preparación…</span> <button class="btn sec" id="rf">Actualizar</button>';
+ else if(closed||sent||queued)action=`<span class="tag">${closed?'Caso cerrado':sent?'✓ Mensaje enviado':'En cola de envío'}</span>`;
+ else action=`<div class="fm-send"><input id="rc" type="email" aria-label="Correo de la familia" placeholder="correo@dominio.com"><button class="btn" id="ap">Aprobar envío por correo</button></div>`;
+ const ESTADO_TXT={ABIERTA:'Abierto',EN_SEGUIMIENTO:'En seguimiento',RETENIDO:'Se quedó en el colegio',RETIRO:'Se retiró'};
+ const states=cs&&!closed?`<label class="caso-st">Estado del caso<select id="st">${Object.entries(ESTADO_TXT).map(([k,l])=>`<option value="${k}" ${k===cs.estado_caso?'selected':''}>${l}</option>`).join('')}</select></label>`:'';
+ const d=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+ $('#drawer').innerHTML=`<button type="button" class="close" aria-label="Cerrar">×</button>
+ ${e.semaforo_pagos_color?sem(e.semaforo_pagos_color,PRIORIDAD[e.semaforo_pagos_color]):''}<h2>${esc(F.nombre)}</h2><p class="sub" style="margin:0">${esc(e.curso||'')} ${esc(e.paralelo||'')} · ${esc(id)}${e.representante_codigo?' · representante '+esc(e.representante_codigo):''}</p>
+ <div class="cdet-g" style="margin-top:14px">${d('Cuotas vencidas',N(h.cuotas_vencidas_total)??N(e.cuotas_vencidas_pre)??0)}${d('Deuda vencida hoy',usd(N(h.monto_total_vencido_usd)||0))}${d('Pensión mensual',usd(N(h.pension_mensual_familiar_usd)??N(e.carga_mensual_hogar_usd)))}${d('Qué hacer',esc(accionPago(e.accion_recomendada_colecturia)))}</div>
+ ${fichaCasoHTML(cs,editable,action,states)}
+ <section class="fm"><h3>Registrar lo conversado</h3><form id="rg" class="cta-form"><label>Qué pasó<select id="rgt"><option value="CONVENIO_PAGO">Se acordó un convenio de pago</option><option value="OTRA">Llamada sin acuerdo</option></select></label>
+ <label>Lo que se comprometió la familia <small>(opcional)</small><textarea id="rgc" maxlength="1000" rows="3"></textarea></label><button class="btn sec" type="submit">Guardar registro</button></form></section>`;
+ $('#drawer .close').onclick=closeDrawer;openDrawer();
+ const on=(i,fn)=>{const x=$(i);if(x)x.onclick=guard(fn)};
+ on('#mk',async()=>{await createCase(id,C);toast('Caso de pagos abierto');await casoPagos(id)});on('#rf',()=>casoPagos(id));
+ on('#sv',async()=>{await saveDraft(id,$('#dm').value.trim(),C);toast('Mensaje guardado');await casoPagos(id)});
+ on('#ap',async()=>{const rc=$('#rc').value.trim();if(live()&&!rc)throw new Error('Escribe el correo de la familia');
+  const dm=$('#dm');if(dm&&dm.value.trim()!==cs.agent.mensaje_representante)await saveDraft(id,dm.value.trim(),C);
+  const res=await approve(id,'email',rc||'x@x.co',C);toast(live()?'En cola ('+res.environment+')':'Aprobado (demo)');await casoPagos(id)});
+ const st=$('#st');if(st)st.onchange=guard(async()=>{await setState(id,st.value,C);toast('Estado actualizado');await casoPagos(id)});
+ $('#rg').onsubmit=guard(async ev=>{ev.preventDefault();const tipo=$('#rgt').value,comp=$('#rgc').value.trim();
+  if(live())await api('POST','/api/v1/interventions/log-outcome',{codigo_estudiante:id,rol_ejecutor:'COLECTURIA',tipo_intervencion:tipo,canal_n8n:'colecturia-portal',intervencion_aplicada:tipo==='CONVENIO_PAGO'?1:0,fecha_ejecucion:new Date().toISOString(),...(comp?{compromiso_representante:comp}:{})});
+  toast(tipo==='CONVENIO_PAGO'?'Convenio registrado':'Llamada registrada');$('#rgc').value=''})}
 
 async function detalle(id){
  const[r,NOM]=await Promise.all([getFicha(id),nombresMap()]),f=r.ficha||{},cs=can('casos')?await getCase(id):null;
@@ -2158,7 +2224,7 @@ async function detalle(id){
   return[x,pp]};
  const top=String(f.top_3_impulsores_shap_pedagogico||'').split('|').map(s=>s.trim()).filter(Boolean).map(factor);
  const mx=Math.max(1,...niveles.map(n=>Math.abs(n[1]||0)));
- const bar=(n,v)=>`<div class="r"><span>${esc(n)}</span><div class="bx"><i style="width:${Math.abs(v||0)/mx*100}%;${v<0?'background:var(--VERDE)':''}"></i></div><b title="${v>0?'+':''}${(v??0).toLocaleString('es',{maximumFractionDigits:1})} puntos">${PESO(v,mx)}</b></div>`;
+ const bar=(n,v)=>`<div class="r"><span>${esc(n)}</span><div class="bx"><i style="width:${Math.abs(v||0)/mx*100}%;${v<0?'background:var(--VERDE)':''}"></i></div><b title="${v>0?'+':''}${(v??0).toLocaleString('es',{useGrouping:'always',maximumFractionDigits:1})} puntos">${PESO(v,mx)}</b></div>`;
  const opts=[['Plan de asistencia con Inspección',N(f.delta_sensibilidad_asistencia_pp)],['Tutoría y adaptación DECE',N(f.delta_sensibilidad_tutoria_nee_pp)],['Ambas acciones combinadas',N(f.delta_sensibilidad_combinada_pp)]].filter(o=>o[1]!=null);
  const closed=cs&&!['ABIERTA','EN_SEGUIMIENTO'].includes(cs.estado_caso);
  const sent=cs&&cs.delivery_state==='ENVIADA',queued=cs&&(cs.entrega_en_cola||(!live()&&cs.delivery_state==='EN COLA')),editable=!!(cs&&cs.agent&&!closed&&!sent&&!queued);
@@ -2166,7 +2232,7 @@ async function detalle(id){
  if(!cs)action='<button class="btn" id="mk">Crear intervención</button>';
  else if(!cs.agent)action='<span class="tag">Borrador en generación…</span> <button class="btn sec" id="rf">Actualizar</button>';
  else if(closed||sent||queued)action=`<span class="tag">${esc(closed?({RETENIDO:'Cerrado: se quedó en el colegio',RETIRO:'Cerrado: se retiró'}[cs.estado_caso]||cs.estado_caso):sent?'✓ Mensaje enviado':'En cola de envío')}</span>`;
- else action=`<div class="fm-send"><select id="ch"><option value="email">Correo</option><option value="whatsapp">WhatsApp</option></select><input id="rc" placeholder="correo@dominio.com o +593…"><button class="btn" id="ap">Aprobar envío</button></div>`;
+ else action=`<div class="fm-send"><input type="hidden" id="ch" value="email"><input id="rc" type="email" aria-label="Correo de la familia" placeholder="correo@dominio.com"><button class="btn" id="ap">Aprobar envío por correo</button></div>`;
  const ESTADO_TXT={ABIERTA:'Abierto',EN_SEGUIMIENTO:'En seguimiento',RETENIDO:'Se quedó en el colegio',RETIRO:'Se retiró'};
  const states=cs&&!closed?`<label class="caso-st">Estado del caso ${ayuda('Abierto: recién identificado. En seguimiento: ya se está acompañando. Se quedó en el colegio / Se retiró: cierra el caso con su resultado.')}<select id="st">${Object.entries(ESTADO_TXT).map(([s,l])=>`<option value="${s}" ${s===cs.estado_caso?'selected':''}>${l}</option>`).join('')}</select></label>`:'';
  const caso=can('casos')?fichaCasoHTML(cs,editable,action,states):'';
@@ -2191,18 +2257,18 @@ async function detalle(id){
 
 
 // ================= Presentación y vistas de producto (cifras de validación del MVP) =================
-const fmt=n=>n.toLocaleString('es');
+const fmt=n=>miles(n,Number.isInteger(n)?0:1);
 const ICO={eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.2M6.6 6.7C3.9 8.5 2 12 2 12s3.5 7 10 7c1.6 0 3-.3 4.3-.9M9.9 9.9a3 3 0 004.2 4.2"/>',home:'<path d="M3 11l9-8 9 8v10H3z"/>',bell:'<path d="M6 9a6 6 0 1112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M21 20c0-3-2-5-4-5.5"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',map:'<path d="M12 21s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',chart:'<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',out:'<path d="M10 4H4v16h6M15 8l5 4-5 4M20 12H9"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',wa:'<path d="M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-4-1z"/>'};
 const ico=(n,s=20)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`;
 const SERV=[['s1','Alerta temprana','¿Te enteras del problema cuando el estudiante ya se fue?','Alertas tempranas calibradas de ausentismo recurrente, riesgo académico y morosidad, con quién debe acompañar primero.',['Lista diaria de alertas, de mayor a menor','Causa principal: asistencia, aprendizaje o pagos','Un responsable por cada caso'],'resultados','Un modelo logístico suma, para cada estudiante, el aporte de varios factores: promedio bajo 7,5, caída de notas, faltas injustificadas y rachas, meses de pensión vencida, bienestar, rezago de edad y NEE. La media del colegio se calibra a la tasa oficial de abandono (AMIE) del sector. El semáforo usa percentiles dentro de tu colegio: 5 % rojo, 15 % naranja, 20 % amarillo y el resto verde.','Cada día la lista ordena a quién acompañar primero y quién es responsable (tutor, DECE o Colecturía, según el factor que más pesa). Los casos críticos abren una intervención. Es un orden de prioridad, no una probabilidad individual validada.'],
  ['s2','La zona donde está el colegio','¿Un estudiante de Quito y uno de Chimborazo enfrentan lo mismo?','Enlazamos tu colegio con los datos oficiales de su parroquia, para no subestimar el riesgo donde más pesa.',['Datos oficiales de pobreza, internet y abandono por parroquia','Ajusta el riesgo a la realidad de cada zona','Simula tu colegio en distintos territorios'],'territorio','Cruzamos la provincia del colegio con la tasa de abandono AMIE del último período y con la pobreza y el desempleo de ENEMDU. El ajuste es ln(tasa provincial ÷ tasa nacional) y sube un poco el riesgo de todos los estudiantes por igual.','Sirve para saber cuánto riesgo absoluto esperar en tu zona y comparar territorios; no cambia el orden entre estudiantes. Hoy el dato es provincial: AMIE y ENEMDU públicos no traen parroquia ni acceso a internet.'],
  ['s3','Explicación y sensibilidad','¿Sabes qué pesa en cada alerta y qué acción la movería?','Mostramos en palabras simples qué pesa en cada caso y cómo cambiaría el riesgo con cada acción.',['Qué empuja la alerta: asistencia, aprendizaje o contexto','Sensibilidad ante asistencia, tutoría o ambas','Tableros para DECE, colecturía y vicerrectorado'],'resultados:ficha','El aporte de cada factor se calcula exacto, no estimado: se compara al estudiante con el promedio de su colegio. Las barras juntas explican todo el riesgo del estudiante. El simulador cambia las variables que una acción puede mover (por ejemplo, +1 punto de promedio con tutoría) y recalcula.','Antes de decidir, el tutor o el DECE ve por qué el estudiante está en alerta y cuánto bajaría el riesgo con cada acción o combinándolas. Son escenarios supuestos, no efectos causales: solo el seguimiento real confirma si funcionó.'],
- ['s4','Asistente de IA para las familias','¿Contactar a todas las familias te toma una tarde?','Un asistente de IA redacta el mensaje de cada caso y una persona lo revisa y lo aprueba antes de enviarlo.',['Un borrador por familia, en segundos','Nada se envía sin aprobación humana','Queda registrado quién aprobó qué y cuándo'],'casos','Al abrir un caso, el sistema envía a n8n solo el expediente sin nombres (factor principal, causas, materia crítica). Amazon Nova Lite redacta el borrador y una validación estricta controla el formato. La IA solo redacta: nunca decide.','Una persona revisa, edita y aprueba el mensaje, elige el canal (correo o WhatsApp) y recién entonces se encola el envío. Queda registrado quién aprobó qué y cuándo.']];
+ ['s4','Asistente de IA para las familias','¿Contactar a todas las familias te toma una tarde?','Un asistente de IA redacta el mensaje de cada caso y una persona lo revisa y lo aprueba antes de enviarlo.',['Un borrador por familia, en segundos','Nada se envía sin aprobación humana','Queda registrado quién aprobó qué y cuándo'],'casos','Al abrir un caso, el sistema envía a n8n solo el expediente sin nombres (factor principal, causas, materia crítica). Amazon Nova Lite redacta el borrador y una validación estricta controla el formato. La IA solo redacta: nunca decide.','Una persona revisa, edita y aprueba el mensaje, y recién entonces se encola el envío. Queda registrado quién aprobó qué y cuándo.']];
 const SVC4=[
  ['s1','Alerta temprana','Señales a tiempo, ordenadas por prioridad','Detecta señales de ausentismo, bajo rendimiento o morosidad y las ordena por prioridad, con la siguiente acción sugerida.','Un modelo estadístico suma el aporte de 11 factores (faltas, notas, pensiones, bienestar, rezago de edad y más). El semáforo usa percentiles de tu colegio: 5 % rojo, 15 % naranja, 20 % amarillo y el resto verde.','Rectoría, tutoría, DECE, inspectoría y Colecturía, cada quien con su vista.','Una lista diaria y un responsable por caso. Es una señal para acompañar, no un veredicto.'],
  
  ['s3','Explicación y sensibilidad','Qué influyó y qué podría cambiar','Muestra qué influyó en cada alerta, con factores en lenguaje entendible, y qué podría cambiar si se realiza una acción.','Como el modelo es lineal, cada factor aporta una cantidad exacta: coeficiente × (valor del estudiante − promedio del colegio). El simulador vuelve a calcular el riesgo con la acción elegida.','Tutoría, DECE y Rectoría, antes de decidir.','Elegir la acción con más sentido. Las simulaciones son escenarios, nunca garantías.'],
- ['s4','Asistente para familias','Borradores cálidos, decisión humana','Prepara un borrador para la familia de cada caso. Nunca se envía solo.','n8n coordina el flujo y envía el expediente sin nombres a Amazon Nova Lite (amazon.nova-lite-v1:0), que solo redacta. No calcula riesgo ni decide.','DECE revisa, edita y aprueba; luego se elige correo o WhatsApp.','Estados claros: borrador, en revisión, aprobado, enviado o error. Todo queda registrado.']];
+ ['s4','Asistente para familias','Borradores cálidos, decisión humana','Prepara un borrador para la familia de cada caso. Nunca se envía solo.','n8n coordina el flujo y envía el expediente sin nombres a Amazon Nova Lite (amazon.nova-lite-v1:0), que solo redacta. No calcula riesgo ni decide.','DECE revisa, edita y aprueba; luego se envía por correo.','Estados claros: borrador, en revisión, aprobado, enviado o error. Todo queda registrado.']];
 const DEMOS=[['tutor:estudiantes','Ausentismo','Mira qué estudiantes acumulan faltas y quién debe acompañarlos primero.','Tutor/a'],
  ['rectoria:vice','Rendimiento','Dónde se concentran las notas bajo 7 y en qué primer bloque faltan más.','Rectoría'],
  ['colecturia:colecturia','Morosidad','Por qué cada familia se atrasa y qué intervención de pago conviene hacer.','Colecturía'],
@@ -2217,7 +2283,7 @@ function homeFx(){
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  document.documentElement.classList.add('js');
  document.querySelectorAll('#app [data-stagger]').forEach(box=>[...box.querySelectorAll(':scope>[data-reveal]')].forEach((el,i)=>el.style.setProperty('--d',Math.min(i,7)*110+'ms')));
- const countUp=el=>{const to=+el.dataset.count,dec=+(el.dataset.dec||0),suf=el.dataset.suf||'',f=n=>n.toLocaleString('es-EC',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;
+ const countUp=el=>{const to=+el.dataset.count,dec=+(el.dataset.dec||0),suf=el.dataset.suf||'',f=n=>n.toLocaleString('es-EC',{useGrouping:'always',minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;
   if(reduce){el.textContent=f(to);return}const t0=performance.now(),dur=1600;const step=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(2,-10*p);el.textContent=f(to*(p>=1?1:e));if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
  const enter=el=>{el.classList.add('is-in');el.querySelectorAll('[data-count]').forEach(countUp)};
  const items=[...document.querySelectorAll('#app [data-reveal]')];
@@ -2282,15 +2348,15 @@ function homeFx(){
  // Núcleo de sistemas: pasos que se encienden en orden
  const cs=[...document.querySelectorAll('#coreSteps li')];if(cs.length&&!reduce){let k=0;const tick=()=>{if(!document.body.contains(cs[0]))return;cs.forEach((l,j)=>l.classList.toggle('on',j===k));k=(k+1)%cs.length;setTimeout(tick,1600)};tick()}
  // Calculadora con escenarios
- const SC=[10,20,30];const usd=n=>'US$ '+Math.round(n).toLocaleString('es-EC');const val=id=>Math.max(0,parseFloat($('#'+id).value)||0);
+ const SC=[10,20,30];const usd=n=>'US$ '+miles(Math.round(n));const val=id=>Math.max(0,parseFloat($('#'+id).value)||0);
  const calc=()=>{if(!$('#cform'))return;const est=Math.min(20000,val('c-est')),pen=val('c-pen'),ab=val('c-ab')/100,mo=val('c-mo')/100,red=val('c-red')/100;
   $('#o-ab').textContent=val('c-ab')+' %';$('#o-mo').textContent=val('c-mo')+' %';$('#o-red').textContent=val('c-red')+' %';
   const ret=est*ab*red,iRet=ret*pen*10,iMo=est*mo*red*pen*2,tot=iRet+iMo,mx=Math.max(iRet,iMo,1);
-  $('#r-tot').textContent=usd(tot);$('#r-ret').textContent=ret.toLocaleString('es-EC',{maximumFractionDigits:1});$('#r-mes').textContent=usd(tot/10);
+  $('#r-tot').textContent=usd(tot);$('#r-ret').textContent=ret.toLocaleString('es-EC',{useGrouping:'always',maximumFractionDigits:1});$('#r-mes').textContent=usd(tot/10);
   $('#v-ret').textContent=usd(iRet);$('#v-mo').textContent=usd(iMo);$('#b-ret').style.setProperty('--w',(iRet/mx*100).toFixed(1)+'%');$('#b-mo').style.setProperty('--w',(iMo/mx*100).toFixed(1)+'%');
   [...document.querySelectorAll('#r-months i')].forEach((b,i)=>b.style.setProperty('--h',((i+1)/10*100).toFixed(0)+'%'))};
  if($('#cform')){$('#cform').addEventListener('input',calc);$('#cform').addEventListener('submit',e=>e.preventDefault());
-  const cc=$('.calc2');if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){calc();o.disconnect()}},{threshold:.25});o.observe(cc)}else calc()}
+  calc()}
  $('#pwt').onclick=()=>{const t=$('#t'),ver=t.type==='password';t.type=ver?'text':'password';const b=$('#pwt');b.setAttribute('aria-pressed',String(ver));b.setAttribute('aria-label',ver?'Ocultar contraseña':'Mostrar contraseña');b.innerHTML=ico(ver?'eyeoff':'eye',20)}}
 // Pie con la palabra E-PAKTY que sube desde la línea del suelo, con reflejo, estado y reloj de Quito
 function wordmarkFx(){
@@ -2608,7 +2674,7 @@ async function cargasHist(){
   <p class="mini2">Cada carga queda guardada y se compara con la anterior. Si suben cada semana, aquí se ve la evolución del colegio.${ROLE==='admin'?' Puedes eliminar cargas de prueba. Si eliminas la más reciente, las pantallas quedan vacías hasta la próxima carga.':''}</p>
   ${ROLE==='admin'?`<p style="margin:0 0 12px"><button class="btn sec" id="delAll" style="padding:6px 12px;font-size:12.5px;color:var(--danger,#b42318)">Borrar todas las cargas (${R.length})</button></p>`:''}
   <table class="tt"><tr><th>Fecha</th><th>Estudiantes</th><th>Urgentes</th><th>Pronto</th><th>Va bien</th><th>Archivos</th><th></th></tr>
-  ${R.map((r,i)=>{const p=R[i+1]||{};const nf=Object.values(r.filas||{}).reduce((a,b)=>a+b,0);return `<tr class="${r.run_id===VIS.run?'on':''}"><td><b>${fecha(r.created_at)}</b>${i===0?' <span class="tagp tp-ac">la más reciente</span>':''}</td><td>${r.estudiantes??'—'} ${dif(r.estudiantes,p.estudiantes)}</td><td>${r.criticos??'—'} ${dif(r.criticos,p.criticos)}</td><td>${r.moderados??'—'} ${dif(r.moderados,p.moderados)}</td><td>${r.bajos??'—'} ${dif(r.bajos,p.bajos,true)}</td><td class="mini2">${nf.toLocaleString('es')} filas en ${Object.keys(r.filas||{}).length} archivos</td><td style="white-space:nowrap"><button class="btn sec" data-run="${esc(r.run_id)}" style="padding:6px 12px;font-size:12.5px">Ver datos</button>${ROLE==='admin'?` <button class="btn sec" data-delrun="${esc(r.run_id)}" data-f="${esc(fecha(r.created_at))}" style="padding:6px 12px;font-size:12.5px;color:var(--danger,#b42318)">Eliminar</button>`:''}</td></tr>`}).join('')}</table></div>
+  ${R.map((r,i)=>{const p=R[i+1]||{};const nf=Object.values(r.filas||{}).reduce((a,b)=>a+b,0);return `<tr class="${r.run_id===VIS.run?'on':''}"><td><b>${fecha(r.created_at)}</b>${i===0?' <span class="tagp tp-ac">la más reciente</span>':''}</td><td>${r.estudiantes??'—'} ${dif(r.estudiantes,p.estudiantes)}</td><td>${r.criticos??'—'} ${dif(r.criticos,p.criticos)}</td><td>${r.moderados??'—'} ${dif(r.moderados,p.moderados)}</td><td>${r.bajos??'—'} ${dif(r.bajos,p.bajos,true)}</td><td class="mini2">${nf.toLocaleString('es',{useGrouping:'always'})} filas en ${Object.keys(r.filas||{}).length} archivos</td><td style="white-space:nowrap"><button class="btn sec" data-run="${esc(r.run_id)}" style="padding:6px 12px;font-size:12.5px">Ver datos</button>${ROLE==='admin'?` <button class="btn sec" data-delrun="${esc(r.run_id)}" data-f="${esc(fecha(r.created_at))}" style="padding:6px 12px;font-size:12.5px;color:var(--danger,#b42318)">Eliminar</button>`:''}</td></tr>`}).join('')}</table></div>
  <div class="card" style="margin-top:18px" id="visor"></div>`;
  const borrar=id=>api('DELETE','/api/v1/admin/cargas/'+encodeURIComponent(id));
  host.querySelectorAll('[data-delrun]').forEach(b=>b.onclick=guard(async()=>{const ult=b.dataset.delrun===R[0].run_id;
@@ -2628,16 +2694,28 @@ async function visorTabla(R){
  const cuerpo=guard(async()=>{const d=await api('GET',`/api/v1/admin/cargas/${encodeURIComponent(VIS.run)}/${VIS.tabla}?pagina=${VIS.pag}&q=${encodeURIComponent(VIS.q)}`);
   const cols=[...new Set(d.filas.flatMap(f=>Object.keys(f)))],pags=Math.max(1,Math.ceil(d.total/50));
   $('#vbody').innerHTML=d.filas.length?`<div class="vwrap"><table class="tt vt"><tr>${cols.map(c=>`<th>${esc(c.replace(/_/g,' '))}</th>`).join('')}</tr>${d.filas.map(f=>`<tr>${cols.map(c=>`<td>${esc(f[c]??'')}</td>`).join('')}</tr>`).join('')}</table></div>
-   <div class="vpag"><span class="mini2">${d.total.toLocaleString('es')} filas · página ${VIS.pag} de ${pags}</span><span><button class="btn sec" id="vprev" ${VIS.pag<=1?'disabled':''}>← Anterior</button> <button class="btn sec" id="vnext" ${VIS.pag>=pags?'disabled':''}>Siguiente →</button></span></div>`
+   <div class="vpag"><span class="mini2">${d.total.toLocaleString('es',{useGrouping:'always'})} filas · página ${VIS.pag} de ${pags}</span><span><button class="btn sec" id="vprev" ${VIS.pag<=1?'disabled':''}>← Anterior</button> <button class="btn sec" id="vnext" ${VIS.pag>=pags?'disabled':''}>Siguiente →</button></span></div>`
    :'<p class="mini2">Ninguna fila coincide con la búsqueda.</p>';
   $('#vprev')&&($('#vprev').onclick=()=>{VIS.pag--;cuerpo()});$('#vnext')&&($('#vnext').onclick=()=>{VIS.pag++;cuerpo()})});
  await cuerpo()}
 
+// Plantillas de los seis CSV: columnas del contrato, una fila de ejemplo y qué significa cada una.
+const PLANTILLAS_CSV={
+ estudiantes:['codigo,nombre_ficticio,curso,paralelo,anio_nacimiento,genero,necesidad_educativa,beca_porcentaje,representante_codigo,fecha_ingreso','EST-001,Nombre Apellido,8vo EGB,A,2013,M,ninguna,0,REP-001,2025-09-01','un estudiante por fila; necesidad_educativa puede quedar vacía; beca_porcentaje de 0 a 100; fechas AAAA-MM-DD.'],
+ docentes:['codigo,nombre_ficticio,materia_principal','DOC-01,Nombre Apellido,Matemática','un docente por fila.'],
+ asistencia:['codigo_estudiante,fecha,estado','EST-001,2025-09-01,presente','un día por estudiante; estado: presente, atraso, falta_justificada o falta_injustificada.'],
+ notas:['codigo_estudiante,anio_lectivo,quimestre,parcial,materia,nota','EST-001,2025-2026,1,1,Matemática,7.5','quimestre 1 o 2, parcial 1 a 3, nota de 0 a 10; la materia debe estar en el horario del curso.'],
+ pensiones:['codigo_estudiante,mes,valor,estado,fecha_pago','EST-001,2025-09,185,pagado,2025-09-03','mes AAAA-MM; estado: pagado, vencido o por_vencer; fecha_pago solo si está pagado.'],
+ horarios:['curso,paralelo,dia,hora_inicio,hora_fin,materia,docente_codigo','8vo EGB,A,lunes,07:15,07:55,Matemática,DOC-01','un bloque de clase por fila; docente_codigo debe existir en docentes.csv.']};
 function carga(){
  $('#app').innerHTML=`<span class="badge">Carga de datos</span><h1>El colegio carga <em>sus datos</em></h1>
  <p class="sub">Sube los seis archivos CSV. La carga se procesa en segundo plano: E-Pakty revisa cada archivo, calcula las alertas y abre un caso para los más urgentes.</p>
  <div class="card" style="margin-top:26px;max-width:760px">
   <div class="files">${FILES6.map(f=>`<div data-f="${f}.csv">${f[0].toUpperCase()+f.slice(1)}<small>${f}.csv</small></div>`).join('')}</div>
+  <details class="cta-det" style="margin:6px 0 14px"><summary>Descargar las plantillas</summary>
+   <p class="mini2" style="margin:4px 0 10px">Cada plantilla trae las columnas exactas y una fila de ejemplo. Columnas de más (cédula, correo, teléfono) se descartan solas.</p>
+   <div style="display:flex;flex-wrap:wrap;gap:8px">${FILES6.map(f=>`<button type="button" class="btn sec" data-tpl="${f}" style="padding:7px 12px;font-size:13px">${f}.csv</button>`).join('')}</div>
+   <ul class="leer">${FILES6.map(f=>`<li><b>${f}.csv</b>: ${esc(PLANTILLAS_CSV[f][2])}</li>`).join('')}</ul></details>
   <label class="dropz" id="dz" tabindex="0">
    <input id="fi" type="file" accept=".csv,text/csv" multiple hidden>
    <span class="dzi">${ico('upload',26)}</span>
@@ -2652,6 +2730,7 @@ function carga(){
  ${live()?'<div id="hist" style="margin-top:28px"></div>':''}`;
  if(live())cargasHist();
  const fi=$('#fi'),syn=$('#syn'),up=$('#up');
+ document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{const t=PLANTILLAS_CSV[b.dataset.tpl],a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(t[0]+'\n'+t[1]+'\n');a.download=b.dataset.tpl+'.csv';a.click()});
  const dz=$('#dz'),dzst=$('#dzst');
  const refresh=()=>{const names=[...fi.files].map(f=>f.name);
   document.querySelectorAll('.files div').forEach(d=>d.classList.toggle('ok',names.includes(d.dataset.f)));
@@ -2679,7 +2758,7 @@ const etapasHtml=j=>{
    falla=bad?(validaFalla?1:motorFalla?3:2):-1,
    nowIdx=done?6:j.status==='QUEUED'?1:(j.status==='PROCESSING'||j.status==='FAILED_RETRYABLE')?(j.status==='FAILED_RETRYABLE'?3:2):1;
   const E=[['Recibido','La API guardó los archivos y creó el trabajo.'],['Validado','Revisa columnas, tipos y duplicados de los seis archivos.'],['Calculado','Los modelos propios calculan riesgo y semáforo.'],['Enviado al motor','La carga viaja al motor TabM mini‑FiLM v2.4, sin nombres de estudiantes.'],['Procesado por el motor',M.estudiantes_procesados!=null?`${M.estudiantes_procesados} procesados · ${M.estudiantes_rechazados||0} rechazados`:'El motor calcula y guarda los resultados de los paneles.'],['Casos abiertos',done?`${R.critical_queued||0} casos urgentes enviados al asistente`:'Se abre un caso para los estudiantes más urgentes.']];
-  const hint=falla===1?'Revisa que los seis archivos tengan las columnas del formato y vuelve a subirlos.':falla===3?'El motor no respondió. Comprueba que el motor TabM mini‑FiLM y su conexión estén encendidos y pulsa Reintentar.':'Pulsa Reintentar. Si se repite, avisa al equipo con el número de trabajo.';
+  const hint=falla===1?'Revisa que los seis archivos tengan las columnas del formato y vuelve a subirlos.':falla===3?'El motor no respondió. Comprueba que el motor de predicción y su conexión estén encendidos y pulsa Reintentar.':'Pulsa Reintentar. Si se repite, avisa al equipo con el número de trabajo.';
   return `<div class="etapas">${E.map((e,i)=>{const st=falla===i?'fail':(falla>=0?(i<falla?'ok':'wait'):(done||i<nowIdx?'ok':i===nowIdx?'now':'wait'));return `<div class="etapa ${st}"><span class="p">${st==='ok'?'✓':st==='fail'?'✕':i+1}</span><div><b>${e[0]}${st==='fail'?' · aquí falló':''}</b><small>${esc(st==='fail'?(msg||'Error sin detalle')+' — '+hint:e[1])}</small></div></div>`}).join('')}</div>`};
  const showJob=j=>{const done=j.status==='COMPLETED',bad=j.status==='DEAD_LETTER',R=j.result||{};
   $('#upr').innerHTML=`<div class="${bad?'errbox':'okbox'}"><b>${esc(LABEL[j.status]||j.status)}</b>${j.attempts>1?` · intento ${j.attempts} de ${j.max_attempts}`:''}
@@ -2691,7 +2770,10 @@ ${etapasHtml(j)}
  const poll=async id=>{const nav=NAV;for(let k=0;k<180;k++){if(nav!==NAV)return;const j=await api('GET',`/api/v1/ingestion/jobs/${id}`);if(nav!==NAV)return;showJob(j);if(['COMPLETED','DEAD_LETTER'].includes(j.status))return j;await new Promise(r=>setTimeout(r,2000))}};
  up.onclick=async()=>{
   up.disabled=true;up.textContent='Enviando…';$('#upr').innerHTML='';
-  try{const fd=new FormData();[...fi.files].forEach(f=>fd.append('files',f,f.name));fd.append('synthetic_declaration',String(syn.checked&&(ME?.colegio?.modo_datos||'synthetic_official')==='synthetic_official'));
+  try{const fd=new FormData();
+   // Se comprimen en el navegador: los CSV bajan ~10 veces y caben en el límite por petición del servidor.
+   const gz=async f=>'CompressionStream' in window?new File([await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob()],f.name+'.gz',{type:'application/gzip'}):f;
+   for(const f of fi.files){const z=await gz(f);fd.append('files',z,z.name)}fd.append('synthetic_declaration',String(syn.checked&&(ME?.colegio?.modo_datos||'synthetic_official')==='synthetic_official'));
    const r=await apiForm('/api/v1/pipeline/batch',fd);up.textContent='Procesando en segundo plano…';await poll(r.job_id)}
   catch(e){$('#upr').innerHTML=`<div class="errbox"><b>No se pudo cargar.</b><br>${esc(e.message==='Failed to fetch'?'No se pudo conectar con la API (¿dirección, HTTPS o CORS?)':e.message)}</div>`}
   up.textContent='Cargar y analizar';refresh()}}
@@ -2702,12 +2784,13 @@ async function demo(){
  const tiles=[['bell','Rectoría','resumen','#fdd9d6','#a11f15'],['users','Semáforo pedagógico','estudiantes','#efebfb','#5a3de6'],['grid','DECE e inclusión','dece','#e7e1fb','#4a2fd1'],['chart','Colecturía','colecturia','#fdf0c9','#8a5a00'],['chart','Docentes y horarios','vice','#d6f3e7','#146c4a'],['chat','Intervenciones','casos','#fdf0c9','#8a5a00'],['users','Admisiones','admisiones','#efebfb','#5a3de6'],['chart','Dirección E-Pakty','ceodash','#e7e1fb','#4a2fd1'],['chart','Modelos MLOps','mlops','#efebfb','#5a3de6'],['grid','Colegios','tenants','#d6f3e7','#146c4a'],['upload','Carga de datos','carga','#d6f3e7','#146c4a']].filter(x=>can(x[2])&&(live()||!['mlops','tenants','ceodash','carga','modelos'].includes(x[2])));
  const NOM=await nombresMap(),nom=s=>nombreDe(NOM,s);
  let top=[];if(can('estudiantes')){const order={ROJO:0,NARANJA:1,AMARILLO:2,VERDE:3};top=(await getTriage()).estudiantes.slice().sort((a,b)=>order[a.semaforo_docente_color]-order[b.semaforo_docente_color]||(riesgoPct(b,'permanencia')??0)-(riesgoPct(a,'permanencia')??0)).slice(0,3)}
+ if(live()){try{await cargarCalEv()}catch(e){if(e.message===STALE)throw e;CAL_EV={}}}else CAL_EV=null;
  if(dSel>=top.length)dSel=0;const x=top[dSel];
  const tilesHtml=`<div class="tiles">${tiles.filter(t2=>can(t2[2])&&!(!live()&&ROLE==='colecturia'&&t2[2]==='admisiones')).map(t2=>`<button type="button" class="tile" data-go2="${t2[2]}"><span class="ic" style="background:${t2[3]};color:${t2[4]}">${ico(t2[0],24)}</span>${t2[1]}</button>`).join('')}</div>`;
  const tri=can('estudiantes')?(await getTriage()).estudiantes:[],urg=tri.filter(e=>e.semaforo_docente_color==='ROJO').length,pron=tri.filter(e=>e.semaforo_docente_color==='NARANJA').length;
- const colegio=(document.querySelector('.sbar .school')?.textContent||'Tu colegio').trim(),hora=new Date().getHours(),saludo=hora<12?'Buenos días':hora<19?'Buenas tardes':'Buenas noches';
+ const colegio=(ME?.colegio?.nombre||document.querySelector('.sbar .school')?.textContent||'Tu colegio').trim(),hora=new Date().getHours(),saludo=hora<12?'Buenos días':hora<19?'Buenas tardes':'Buenas noches';
  const fecha=new Date().toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long'});
- $('#app').innerHTML=`<div class="dh"><header class="cs-head"><div><p class="cs-eyebrow">${esc(fecha)}</p><h1 class="cs-h1">${saludo}, <em>${esc(ROLE_NAME[ROLE]||ROLE)}</em>.</h1>
+ $('#app').innerHTML=`<div class="dh"><header class="cs-head"><div><p class="cs-eyebrow">${esc(fecha)}</p><h1 class="cs-h1">${saludo}, <em>${esc(live()&&!VER_COMO&&ME?.nombre?String(ME.nombre).split(' ')[0]:ROLE==='admin'?'equipo E-Pakty':'equipo de '+(ROLE_NAME[ROLE]||ROLE))}</em>.</h1>
    <p class="cs-sub">${top.length?'Esta es la lista de hoy: quién necesita apoyo primero y qué se va a hacer con cada estudiante.':'Estos son los accesos disponibles para tu rol en la demostración.'}</p></div>
    ${top.length?`<dl class="cs-kpis"><div><dd>${urg}</dd><dt>Urgentes hoy</dt></div><div><dd>${pron}</dd><dt>Para acompañar pronto</dt></div><div><dd>${tri.length}</dd><dt>Estudiantes en seguimiento</dt></div></dl>`:''}</header>
   ${top.length?`<div class="scards">${top.map((s,i)=>`<button class="sc ${i===dSel?'on':''}" data-i="${i}"><span class="av">${esc(nom(s).split(' ').filter(w=>/^[A-ZÁÉÍÓÚÑ]/.test(w)).map(w=>w[0]).slice(0,2).join('')||'E')}</span><span><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · ${esc(PRIORIDAD[s.semaforo_docente_color]||'')}</small></span></button>`).join('')}</div>`:''}
@@ -2755,15 +2838,22 @@ function bindCaso(x){const c=caso(x);
 
 let calSel=new Date().getDate();
 const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'],DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-const casosDia=(n,y,m)=>{const wd=new Date(y,m,n).getDay();return wd===0||wd===6?0:(n*7)%5};
+let CAL_EV=null;   // en vivo: {día: [{id, txt}]} con lo que de verdad pasó este mes
+async function cargarCalEv(){const D=await etapasData(),d=new Date(),y=d.getFullYear(),m=d.getMonth(),ev={};
+ const T={docente_avisado_at:'Se avisó al docente',reunion_familia_at:'Reunión con la familia',cerrado_at:'Caso cerrado'};
+ (D.etapas||[]).forEach(e=>Object.entries(T).forEach(([k,txt])=>{if(!e[k])return;const f=new Date(e[k]);if(f.getFullYear()===y&&f.getMonth()===m)(ev[f.getDate()]=ev[f.getDate()]||[]).push({id:e.id_estudiante,txt,hora:f.toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'})})}));
+ CAL_EV=ev}
+const casosDia=(n,y,m)=>{if(CAL_EV)return(CAL_EV[n]||[]).length;const wd=new Date(y,m,n).getDay();return wd===0||wd===6?0:(n*7)%5};
 function calHTML(sel){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),start=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();let cells=[];
  for(let i=0;i<start;i++)cells.push(`<td class="off">${prev-start+i+1}</td>`);
  for(let n=1;n<=days;n++){const c=casosDia(n,y,m),cls=[n===d.getDate()?'today':'',n===sel?'sel':''].filter(Boolean).join(' ');
   cells.push(`<td class="${cls}"><button type="button" class="cd" data-d="${n}" aria-pressed="${n===sel}" aria-label="${n} de ${MESES[m].toLowerCase()}, ${c?c+' pendientes':'sin pendientes'}"><b>${n}</b>${c?`<i>${c}</i>`:''}</button></td>`)}
  let next=1;while(cells.length%7)cells.push(`<td class="off">${next++}</td>`);
  let rows='';for(let i=0;i<cells.length;i+=7)rows+=`<tr>${cells.slice(i,i+7).join('')}</tr>`;
- return `<div class="cal cal-mes"><div class="ch"><small>${y}</small>${MESES[m]}</div><table><tr>${['LUN','MAR','MIE','JUE','VIE','SAB','DOM'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table><p class="cal-tip">Toca un día para ver sus pendientes.</p></div>`}
-function agendaDia(n,lista,nom){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),c=casosDia(n,y,m),dia=DIAS[new Date(y,m,n).getDay()],HORAS=['08:30 – 09:00','10:30 – 11:00','11:30 – 12:00','14:00 – 14:30','15:00 – 15:30'];
+ return `<div class="cal cal-mes"><div class="ch"><small>${y}</small>${MESES[m]}</div><table><tr>${['LUN','MAR','MIE','JUE','VIE','SAB','DOM'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table><p class="cal-tip">${CAL_EV?'Toca un día para ver lo que se hizo.':'Toca un día para ver sus pendientes.'}</p></div>`}
+function agendaDia(n,lista,nom){if(CAL_EV){const dia=DIAS[new Date(new Date().getFullYear(),new Date().getMonth(),n).getDay()],L=CAL_EV[n]||[],por={};lista.forEach(s=>por[s.codigo_estudiante]=s);
+  return `<div class="agenda" id="agenda" aria-live="polite"><div class="ah">${dia} ${n} · ${L.length?L.length+' acción'+(L.length===1?'':'es'):'sin acciones'}</div>${L.map(x=>{const s=por[x.id]||{codigo_estudiante:x.id};return `<div class="ag" style="border-left-color:var(--${esc(s.semaforo_docente_color||'AMARILLO')})"><b>${esc(nom(s))}</b><small>${esc([s.curso,s.paralelo].filter(Boolean).join(' '))}${s.curso?' · ':''}${esc(x.txt)}</small><em>${esc(x.hora)}</em></div>`}).join('')||'<p class="ag-vacio">Nada registrado este día.</p>'}</div>`}
+ const d=new Date(),y=d.getFullYear(),m=d.getMonth(),c=casosDia(n,y,m),dia=DIAS[new Date(y,m,n).getDay()],HORAS=['08:30 – 09:00','10:30 – 11:00','11:30 – 12:00','14:00 – 14:30','15:00 – 15:30'];
  const orden={ROJO:0,NARANJA:1,AMARILLO:2,VERDE:3},base=lista.slice().sort((a,b)=>orden[a.semaforo_docente_color]-orden[b.semaforo_docente_color]);
  const items=Array.from({length:c},(_,i)=>{const s=base[(n*3+i*7)%Math.max(1,base.length)];if(!s)return '';const acc=ACCIONES_CASO(s.foco_pedagogico)[(n+i)%4];
   return `<div class="ag" style="border-left-color:var(--${esc(s.semaforo_docente_color)})"><b>${esc(nom(s))}</b><small>${esc(s.curso)} ${esc(s.paralelo)} · ${esc(acc)}</small><em>${HORAS[i]}</em></div>`}).join('');
@@ -2806,13 +2896,13 @@ async function dece(){
  <p class="sp-insight" id="dins" aria-live="polite"></p>
  <div class="card sp-card" id="dtb"></div>`;
  const hay=v=>v!=null&&v!=='',tiene=f=>rows.some(e=>hay(f(e)));
- const verde=v=>`<b style="color:${v<7?'var(--ROJO)':'inherit'}">${v.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}</b>`;
+ const verde=v=>`<b style="color:${v<7?'var(--ROJO)':'inherit'}">${v.toLocaleString('es',{useGrouping:'always',minimumFractionDigits:2,maximumFractionDigits:2})}</b>`;
  const cortar=t=>String(t).replace(/\s*\([^)]*\)\s*$/,'');
  const drawD=()=>{const B=rows.filter(e=>(!FC||`${e.curso} ${e.paralelo}`===FC)&&(!FK||e.necesidad_educativa===FK)&&coincide(Q,nombreDe(NOM,e),e.codigo_estudiante,e.curso,e.paralelo,e.necesidad_educativa,PRIO_TXT[prio(e)],materiaFoco(e))),
    l=B.filter(e=>!FP||prio(e)===FP),cc={ALTA:0,MEDIA:0,PREVENTIVA:0};B.forEach(e=>cc[prio(e)]++);
   document.querySelectorAll('#dpri .chipf').forEach(b=>{const k=b.dataset.p;b.classList.toggle('on',FP===k);b.querySelector('b').textContent=k?cc[k]:B.length});
   document.querySelectorAll('#dcond .chipf').forEach(b=>b.classList.toggle('on',FK===b.dataset.k));
-  const h=hall.find(x=>x.k===FK);$('#dins').innerHTML=h&&h.mat?`<b>${esc(h.k)}:</b> necesitan más apoyo en <b>${esc(h.mat)}</b>${h.nota!=null?` · nota media ${h.nota.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})} de 10`:''}.`:'';
+  const h=hall.find(x=>x.k===FK);$('#dins').innerHTML=h&&h.mat?`<b>${esc(h.k)}:</b> necesitan más apoyo en <b>${esc(h.mat)}</b>${h.nota!=null?` · nota media ${h.nota.toLocaleString('es',{useGrouping:'always',minimumFractionDigits:2,maximumFractionDigits:2})} de 10`:''}.`:'';
   $('#dtb').innerHTML=`<table class="tt sp-t"><tr><th>Estudiante</th><th>Prioridad</th><th>Condición</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>
   ${l.map(e=>{const p=prio(e),n=nombreDe(NOM,e),sub=[FC?'':`${e.curso} ${e.paralelo}`,n!==e.codigo_estudiante?e.codigo_estudiante:''].filter(Boolean).map(esc).join(' · ');return `<tr class="go" data-c="${esc(e.codigo_estudiante)}"><td><b>${esc(n)}</b>${sub?`<div class="mini2">${sub}</div>`:''}</td><td>${sem(PRIO_COL[p],PRIO_TXT[p])}</td><td class="sp-sen">${esc(e.necesidad_educativa)}</td>${cols.map(c=>{const v=c[1](e);return `<td class="${c[4]||''}">${hay(v)?c[3](v):'<span class="mini2">—</span>'}</td>`}).join('')}</tr>`}).join('')||`<tr><td colspan="${3+cols.length}" class="mini2" style="padding:22px">Ningún estudiante coincide con la búsqueda.</td></tr>`}</table>`;
   document.querySelectorAll('#dtb tr.go').forEach(r=>r.onclick=guard(()=>detalle(r.dataset.c)))};
@@ -2874,7 +2964,9 @@ async function colecturia(){
   const e=E.find(x=>x.codigo_estudiante===tr.dataset.rep),h=HOG[e.representante_codigo]||{},pm=p2m(e);tr.classList.add('on');
   const d=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
   tr.insertAdjacentHTML('afterend',`<tr class="cdet"><td colspan="5"><div class="cdet-g">${d('Hijos en el colegio',N(h.n_hijos_matriculados)??N(e.n_hijos_representante)??'—')}${d('Pensión mensual de la familia',usd(N(h.pension_mensual_familiar_usd)??N(e.carga_mensual_hogar_usd)))}${d('Cuotas vencidas',N(h.cuotas_vencidas_total)??N(e.cuotas_vencidas_pre)??0)}${d('Deuda vencida hoy',usd(N(h.monto_total_vencido_usd)||0))}${d('Pagos tardíos',N(h.pagos_tardios_realizados)??N(e.pagos_tardios_pre)??0)}${d('Día en que suele pagar',N(e.dia_pago_medio_pre)==null?'—':'día '+Math.round(N(e.dia_pago_medio_pre)))}${d('Beca',N(e.tasa_beca)?Math.round(N(e.tasa_beca)*100)+' %':'sin beca')}${d('Riesgo de deber 2 meses o más',pm==null?'—':Math.round(pm)+' %')}</div>
-   <div class="rk-reco"><b>Qué hacer</b><p>${esc(accionPago(e.accion_recomendada_colecturia))}. ${N(h.monto_total_vencido_usd)>0?'Proponer un calendario de pagos para la deuda vencida antes de que crezca.':'Recordar la fecha de pago unos días antes del vencimiento.'}</p></div></td></tr>`)});
+   <div class="rk-reco"><b>Qué hacer</b><p>${esc(accionPago(e.accion_recomendada_colecturia))}. ${N(h.monto_total_vencido_usd)>0?'Proponer un calendario de pagos para la deuda vencida antes de que crezca.':'Recordar la fecha de pago unos días antes del vencimiento.'}</p></div>
+   ${can('casos')?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-pago="${esc(e.codigo_estudiante)}">Abrir caso y mensaje</button></div>`:''}</td></tr>`);
+  const b=$('#ctb [data-pago]');if(b)b.onclick=guard(()=>casoPagos(b.dataset.pago))});
  draw()}
 
 async function vice(){
@@ -2883,9 +2975,9 @@ async function vice(){
  const prom=D.length?D.reduce((a,d)=>a+(pctBajo(d)||0),0)/D.length:0,mx=Math.max(1,...D.map(d=>pctBajo(d)||0));
  const avg=P.reduce((a,b)=>a+(frac(b.tasa_falta_injustificada)||0),0)/Math.max(1,P.length);
  $('#app').innerHTML=`<span class="badge">Vicerrectorado · inspección</span><h1>Docentes y <em>horarios</em></h1><p class="sub">Dónde se concentran las notas bajo 7, para decidir dónde reforzar.${P.length?' Y qué clase de primera hora tiene más faltas y atrasos.':''}</p>
- <div class="k4b"><div class="kc"><span>Docentes</span><b>${D.length}</b></div><div class="kc"><span>Notas bajo 7 (promedio) ${ayuda('De todas las notas que puso cada docente, qué porcentaje quedó por debajo de 7. Aquí, el promedio entre docentes.')}</span><b>${prom.toLocaleString('es',{maximumFractionDigits:1})} %</b></div><div class="kc"><span>Por encima del promedio</span><b style="color:var(--ROJO)">${D.filter(d=>(pctBajo(d)||0)>prom).length}</b><small>docentes</small></div><div class="kc"><span>Estudiantes atendidos</span><b>${D.reduce((a,d)=>a+(N(d.estudiantes_atendidos)||0),0).toLocaleString('es')}</b><small>suma de todas sus clases</small></div></div>
+ <div class="k4b"><div class="kc"><span>Docentes</span><b>${D.length}</b></div><div class="kc"><span>Notas bajo 7 (promedio) ${ayuda('De todas las notas que puso cada docente, qué porcentaje quedó por debajo de 7. Aquí, el promedio entre docentes.')}</span><b>${prom.toLocaleString('es',{useGrouping:'always',maximumFractionDigits:1})} %</b></div><div class="kc"><span>Por encima del promedio</span><b style="color:var(--ROJO)">${D.filter(d=>(pctBajo(d)||0)>prom).length}</b><small>docentes</small></div><div class="kc"><span>Estudiantes atendidos</span><b>${D.reduce((a,d)=>a+(N(d.estudiantes_atendidos)||0),0).toLocaleString('es',{useGrouping:'always'})}</b><small>suma de todas sus clases</small></div></div>
  <div class="${P.length?'grid2':''}" style="margin-top:18px"><div class="card"><h3>Notas bajo 7 por docente ${ayuda('La línea marca el promedio del colegio. En rojo, los que están por encima.')}</h3>
- <div class="rk-bars">${D.map(d=>{const p=pctBajo(d)||0,pn=N(d.promedio_notas)??N(d.promedio_general_notas);return `<div class="rk-row vrow"><span><b>${esc(d.nombre_docente||d.nombre_ficticio||d.docente_codigo)}</b><small style="display:block;text-align:left">${esc(d.materia_principal||d.docente_codigo)}${pn!=null?' · promedio '+pn.toLocaleString('es',{maximumFractionDigits:2}):''}</small></span><span class="rk-bar vbar"><i style="width:${p/mx*100}%;background:${p>prom?'var(--ROJO)':'#5a3de6'}"></i><u style="left:${prom/mx*100}%"></u></span><b>${p.toLocaleString('es',{maximumFractionDigits:1})} %</b><small>${N(d.estudiantes_atendidos)??''} est.</small></div>`}).join('')}</div></div>
+ <div class="rk-bars">${D.map(d=>{const p=pctBajo(d)||0,pn=N(d.promedio_notas)??N(d.promedio_general_notas);return `<div class="rk-row vrow"><span><b>${esc(d.nombre_docente||d.nombre_ficticio||d.docente_codigo)}</b><small style="display:block;text-align:left">${esc(d.materia_principal||d.docente_codigo)}${pn!=null?' · promedio '+pn.toLocaleString('es',{useGrouping:'always',maximumFractionDigits:2}):''}</small></span><span class="rk-bar vbar"><i style="width:${p/mx*100}%;background:${p>prom?'var(--ROJO)':'#5a3de6'}"></i><u style="left:${prom/mx*100}%"></u></span><b>${p.toLocaleString('es',{useGrouping:'always',maximumFractionDigits:1})} %</b><small>${N(d.estudiantes_atendidos)??''} est.</small></div>`}).join('')}</div></div>
  ${P.length?`<div class="card"><h3>Primer bloque con más faltas</h3><table class="tt"><tr><th>Día</th><th>Clase</th><th>Faltas</th><th>Atrasos</th></tr>${P.slice(0,12).map(b=>{const f=frac(b.tasa_falta_injustificada);return `<tr><td>${esc(b.dia_nombre)}</td><td>${esc(b.materia)}<div class="mini2">${esc(b.docente_codigo)}</div></td><td>${f>=2*avg?sem('ROJO',pct(f)):pct(f)}</td><td>${pct(frac(b.tasa_atraso_primera_hora))}</td></tr>`}).join('')}</table><p class="note">Promedio del primer bloque: ${pct(avg)}. En rojo, el doble o más.</p></div>`:''}</div>`}
 
 async function territorios(){
@@ -2898,7 +2990,7 @@ async function territorios(){
  $('#app').innerHTML=`<span class="badge">Comparar zonas</span><h1>Los mismos estudiantes, <em>en otra zona</em>.</h1>
  <p class="sub">Calculamos a los mismos estudiantes como si el colegio estuviera en ${T.length} zonas distintas del país, para ver cuánto pesa el lugar. No cambia a nadie de color: sirve para entender, no para predecir.</p>
  <div class="card terr2" style="margin-top:24px">${T.map(t=>{const v=N(t.sesgo_en_familias_con_mora_pp)||0,w=Math.abs(v)/mx*50;return `<div class="t"><div><b>${esc(t.escenario_territorial)}</b><small>hogares con carencias ${pct(frac(t.tasa_nbi_parroquia))} · con internet en casa ${pct(frac(t.tasa_internet_fijo_parroquia))} · pobreza en la provincia ${pct(frac(t.tasa_pobreza_ingresos_prov))} · dejan el colegio ${pct(frac(t.tasa_abandono_amie_canton))}</small></div>
- <div class="div"><i style="${v<0?`right:50%;width:${w}%;background:var(--mint)`:`left:50%;width:${w}%;background:var(--crit)`}"></i></div><div class="v ${v<0?'neg':'posv'}">${v>0?'+':''}${v.toLocaleString('es',{maximumFractionDigits:1})}<small>cambiarían de puesto ${N(t.alumnos_repriorizados_en_cupo_40)??'—'} de cada 40</small></div></div>`}).join('')}</div>`}
+ <div class="div"><i style="${v<0?`right:50%;width:${w}%;background:var(--mint)`:`left:50%;width:${w}%;background:var(--crit)`}"></i></div><div class="v ${v<0?'neg':'posv'}">${v>0?'+':''}${v.toLocaleString('es',{useGrouping:'always',maximumFractionDigits:1})}<small>cambiarían de puesto ${N(t.alumnos_repriorizados_en_cupo_40)??'—'} de cada 40</small></div></div>`}).join('')}</div>`}
 
 async function admisiones(){
  const fin=['colecturia','rectoria','admin'].includes(ROLE);
@@ -2908,19 +3000,36 @@ async function admisiones(){
   <fieldset><legend><span>1</span>Datos del postulante</legend><div class="grid2">
    ${f('a_cod','Código del postulante','value="POST-2026-001"','Un código interno, nunca el nombre ni la cédula.')}<label>Curso al que postula<select id="a_cur">${['8 EGB','9 EGB','10 EGB','1 BGU','2 BGU','3 BGU'].map(x=>`<option>${x}</option>`).join('')}</select></label>
    ${f('a_nac','Año de nacimiento','type="number" value="2013" min="2000" max="2020"')}<label>Necesidad educativa especial (NEE) ${ayuda(AYUDA_NEE)}<select id="a_nee">${['ninguna','TDAH','TEA','discalculia','dislexia','discapacidad visual'].map(x=>`<option>${x}</option>`).join('')}</select></label>
-   ${f('a_dpa','Código de la parroquia donde vive','value="010150" maxlength="6" inputmode="numeric"','Código DPA del INEC de 6 dígitos. Por ejemplo, 010150 es Cuenca. Sirve para ajustar el riesgo según la zona.')}${f('a_hij','Hermanos que ya estudian aquí','type="number" min="0" value="0"')}
+   ${f('a_hij','Hermanos que ya estudian aquí','type="number" min="0" value="0"')}
   </div></fieldset>
-  <fieldset><legend><span>2</span>Rendimiento en su colegio anterior</legend><div class="grid2">
+  <fieldset><legend><span>2</span>Dónde vive ${ayuda('Sirve para ajustar el riesgo según la zona (código DPA del INEC).')}</legend><div class="grid2">
+   <label>Provincia<select id="a_prov"></select></label><label>Cantón<select id="a_can"></select></label>
+   <label>Parroquia<select id="a_par"></select></label><label id="a_dpaL" hidden>Código de la parroquia (6 dígitos)<input id="a_dpa" maxlength="6" inputmode="numeric" value="010150"></label>
+  </div></fieldset>
+  <fieldset><legend><span>3</span>Rendimiento en su colegio anterior</legend><div class="grid2">
    ${f('a_mat','Nota de Matemática','type="number" step="0.1" min="0" max="10" value="7"','Sobre 10, de la libreta o de la evaluación diagnóstica.')}${f('a_len','Nota de Lengua','type="number" step="0.1" min="0" max="10" value="7"','Sobre 10.')}
    ${f('a_bajo','Áreas con nota menor a 7 (%)','type="number" step="1" min="0" max="100" value="20"','De todas sus materias, qué porcentaje tuvo nota menor a 7.')}${f('a_crit','Áreas con nota menor a 6','type="number" min="0" value="0"','Cuántas materias tuvo con nota menor a 6.')}
   </div></fieldset>
-  ${fin?`<fieldset><legend><span>3</span>Matrícula <small>solo Colecturía y Rectoría</small></legend><div class="grid2">
+  ${fin?`<fieldset><legend><span>4</span>Matrícula <small>solo Colecturía y Rectoría</small></legend><div class="grid2">
    ${f('a_beca','Beca (%)','type="number" min="0" max="100" value="0"')}${f('a_dia','Día del mes en que pagó la matrícula','type="number" min="1" max="31" value="5"')}
    <label class="chk"><input type="checkbox" id="a_venc"><span>La cuota de matrícula está vencida</span></label><label class="chk"><input type="checkbox" id="a_herm"><span>Un hermano tiene atraso en la matrícula</span></label>
   </div></fieldset>`:''}
   <div style="margin-top:6px"><button class="btn" id="ab" type="submit">Evaluar postulante</button></div>
- </form><div id="ar" class="adm-res"><div class="card adm-vacio"><b>El resultado aparece aquí</b><p class="mini2">Completa los datos y pulsa Evaluar.</p></div></div></div>`;
+ </form><div class="adm-res"><div id="ar"><div class="card adm-vacio"><b>El resultado aparece aquí</b><p class="mini2">Completa los datos y pulsa Evaluar.</p></div></div><div id="ah"></div></div></div>`;
  const v=id=>$('#'+id)?.value;
+ const DPA=await dpaCatalogo(),opt=(val,txt,sel)=>`<option value="${esc(val)}" ${sel?'selected':''}>${esc(txt)}</option>`;
+ const pinta=(nivel)=>{const pp=v('a_prov')||'01';
+  if(nivel<1){const cs=[...new Set(DPA.filter(x=>x.pp===pp).map(x=>x.canton))];$('#a_can').innerHTML=cs.map((c,i)=>opt(c,c,!i)).join('')+opt('__otro','Otro cantón')}
+  const ca=v('a_can'),ps=DPA.filter(x=>x.pp===pp&&x.canton===ca);
+  if(nivel<2)$('#a_par').innerHTML=ps.map((x,i)=>opt(x.dpa,x.parroquia,!i)).join('')+opt('__otro','Otra parroquia (escribir código)');
+  const otro=v('a_par')==='__otro';$('#a_dpaL').hidden=!otro;
+  if(otro){if(!/^\d{6}$/.test(v('a_dpa'))||v('a_dpa').slice(0,2)!==pp)$('#a_dpa').value=pp}else $('#a_dpa').value=v('a_par')};
+ $('#a_prov').innerHTML=DPA_PROV.map(([pp,n])=>opt(pp,n,pp==='01')).join('');
+ $('#a_prov').onchange=()=>pinta(0);$('#a_can').onchange=()=>pinta(1);$('#a_par').onchange=()=>pinta(2);pinta(0);
+ const lugar=d=>{const x=DPA.find(y=>y.dpa===d);return x?`${x.parroquia} · ${x.prov}`:'Parroquia '+d};
+ const dibujaHist=()=>{const H=admHist();$('#ah').innerHTML=H.length?`<div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Evaluados en este equipo</h3><button class="lk" id="ahDel" type="button">Borrar historial</button></div><table class="tt" style="margin-top:8px"><tr><th>Fecha</th><th>Código</th><th>Curso</th><th>Zona</th><th>Académico</th>${fin?'<th>Matrícula</th>':''}</tr>${H.map(h=>`<tr><td class="mini2">${esc(fmtF(h.cuando))}</td><td><b>${esc(h.cod)}</b></td><td>${esc(h.curso)}</td><td class="mini2">${esc(lugar(h.dpa))}</td><td>${h.aca==null?'—':chip(h.acaC)+' '+Math.round(h.aca)+' %'}</td>${fin?`<td>${h.fin==null?'—':chip(h.finC)+' '+Math.round(h.fin)+' %'}</td>`:''}</tr>`).join('')}</table></div>`:'';
+  $('#ahDel')&&($('#ahDel').onclick=()=>{localStorage.removeItem(ADM_HIST_K);dibujaHist()})};
+ dibujaHist();
  const tarjeta=(titulo,color,etq,pctv,pctTxt,extra,proto)=>`<div class="card adm-r"><span class="mini2">${titulo}</span><div class="adm-big" style="color:var(--${color||'AMARILLO'})">${pctv==null?'—':Math.round(pctv)+' %'}</div><p class="mini2" style="margin:0 0 8px">${pctTxt}</p>${sem(color,PRIORIDAD[color]||etq||color)}${extra?`<p class="mini2" style="margin-top:8px">${extra}</p>`:''}${proto?`<div class="rk-reco"><b>Qué hacer</b><p>${esc(proto)}</p></div>`:''}</div>`;
  $('#admF').onsubmit=guard(async ev=>{ev.preventDefault();
   if(!/^\d{6}$/.test(v('a_dpa')||''))throw new Error('El código de la parroquia debe tener 6 dígitos');
@@ -2929,6 +3038,9 @@ async function admisiones(){
   if(fin)Object.assign(body,{beca_porcentaje:+v('a_beca'),comportamiento_matricula_mes1:{cuota_matricula_vencida:$('#a_venc').checked?1:0,pago_posterior_dia_10:+v('a_dia')>10?1:0,dia_pago_matricula:+v('a_dia'),hermano_con_atraso_matricula:$('#a_herm').checked?1:0}});
   const b=$('#ab');b.disabled=true;b.textContent='Evaluando…';
   try{const a=await api('POST','/api/v1/admissions/evaluate-applicant',body),E=a.vista_admision_pedagogica_dece,Fn=a.vista_admision_financiera_solo_colecturia;
+   // Historial local (solo códigos, sin nombres): las últimas 20 evaluaciones hechas desde este equipo.
+   safeSet(localStorage,ADM_HIST_K,JSON.stringify([{cuando:new Date().toISOString(),cod:body.codigo_postulante,curso:body.curso_postulado,dpa:body.dpa_parroquia_residencia,
+    aca:E?N(E.prob_riesgo_academico_pct):null,acaC:E?.semaforo_ingreso_educativo,fin:Fn&&fin?N(Fn.prob_incumplimiento_pago_pct):null,finC:Fn?.semaforo_ingreso_financiero},...admHist().filter(h=>h.cod!==body.codigo_postulante)].slice(0,20)));dibujaHist();
    $('#ar').innerHTML=`${E?tarjeta('Riesgo académico desde el día 1',E.semaforo_ingreso_educativo,E.etiqueta,N(E.prob_riesgo_academico_pct),'probabilidad de que le cueste alcanzar las notas',N(E.indice_estabilidad_educativa_0_100)!=null?`Estabilidad educativa: <b>${N(E.indice_estabilidad_educativa_0_100)} de 100</b> ${ayuda('Qué tan estable viene su trayectoria escolar: más alto es mejor.')}`:'',E.protocolo_dia_1):''}
     ${Fn&&FIN_ROLES.includes(ROLE)?tarjeta('Riesgo de atraso en la matrícula',Fn.semaforo_ingreso_financiero,Fn.etiqueta,N(Fn.prob_incumplimiento_pago_pct),'probabilidad de que la familia pague tarde',N(Fn.prob_morosidad_cronica_2m_pct)!=null?`Llegar a deber 2 meses o más: <b>${Math.round(N(Fn.prob_morosidad_cronica_2m_pct))} %</b>`:'',Fn.protocolo_matricula):''}`}
   finally{b.disabled=false;b.textContent='Evaluar postulante'}})}
@@ -2937,6 +3049,15 @@ async function admisiones(){
 
 
 
+// DPA del INEC: provincia (2 dígitos) → cantón → parroquia. La capital de cada provincia es PP0150.
+const DPA_PROV=[['01','Azuay','Cuenca'],['02','Bolívar','Guaranda'],['03','Cañar','Azogues'],['04','Carchi','Tulcán'],['05','Cotopaxi','Latacunga'],['06','Chimborazo','Riobamba'],['07','El Oro','Machala'],['08','Esmeraldas','Esmeraldas'],['09','Guayas','Guayaquil'],['10','Imbabura','Ibarra'],['11','Loja','Loja'],['12','Los Ríos','Babahoyo'],['13','Manabí','Portoviejo'],['14','Morona Santiago','Morona'],['15','Napo','Tena'],['16','Pastaza','Pastaza'],['17','Pichincha','Quito'],['18','Tungurahua','Ambato'],['19','Zamora Chinchipe','Zamora'],['20','Galápagos','San Cristóbal'],['21','Sucumbíos','Lago Agrio'],['22','Orellana','Francisco de Orellana'],['23','Santo Domingo de los Tsáchilas','Santo Domingo'],['24','Santa Elena','Santa Elena']];
+const titulo=t=>String(t||'').toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
+async function dpaCatalogo(){let T=[];try{T=await (await fetch('data/territorios.json')).json()}catch{}
+ const L=DPA_PROV.map(([pp,prov,cap])=>({dpa:pp+'0150',pp,prov,canton:cap,parroquia:cap+' (urbana)'}));
+ T.forEach(t=>{const d=String(t.dpa_parroquia||''),x=L.find(y=>y.dpa===d);if(x)return;const pr=DPA_PROV.find(p=>p[0]===d.slice(0,2));if(pr)L.push({dpa:d,pp:pr[0],prov:pr[1],canton:/^distrito metropolitano/i.test(t.canton)?pr[2]:titulo(t.canton).replace(/ De /g,' de '),parroquia:titulo(t.parroquia)})});
+ return L}
+const ADM_HIST_K='epakty_adm_hist';
+const admHist=()=>safeJSON(localStorage,ADM_HIST_K,[]);
 // Nombres en palabras de cada modelo del motor y lectura del acierto (AUC).
 // Ayuda al pasar el cursor (o al enfocar con teclado): explica un término sin llenar la pantalla de texto.
 const ayuda=txt=>`<span class="ayuda" tabindex="0" role="img" aria-label="${esc(txt)}" data-tip="${esc(txt)}">?</span>`;
@@ -2964,7 +3085,7 @@ async function mlops(){
   const S=m.suite_integridad||{},V=m.estado_produccion_en_vivo||{},R=opsModelos(m),T=tt.tenants||[];mlm=m;
   body=`<div class="k4b"><div class="kc"><span>Modelos activos</span><b>${R.length||7}</b><small>uno por cada riesgo</small></div>
    <div class="kc"><span>Revisiones aprobadas</span><b>${S.pruebas_aprobadas??'—'}/${S.total_pruebas_ejecutadas??'—'}</b><small>automáticas, en cada arranque</small></div>
-   <div class="kc"><span>Estudiantes evaluados</span><b>${N(V.total_estudiantes_evaluados)?.toLocaleString('es')??'—'}</b><small>en ${N(V.colegios_con_scoring)??T.length??'—'} colegio${(N(V.colegios_con_scoring)??T.length)===1?'':'s'}</small></div>
+   <div class="kc"><span>Estudiantes evaluados</span><b>${N(V.total_estudiantes_evaluados)?.toLocaleString('es',{useGrouping:'always'})??'—'}</b><small>en ${N(V.colegios_con_scoring)??T.length??'—'} colegio${(N(V.colegios_con_scoring)??T.length)===1?'':'s'}</small></div>
    <div class="kc"><span>Motor</span><b style="font-size:16px">${esc(m.version_motor_activo||'—')}</b><small>${m.generado_artefactos_utc?'entrenado el '+esc(new Date(m.generado_artefactos_utc).toLocaleDateString('es')):''}</small></div></div>
    ${mfHTML()}`}
  catch(e){if(e.message===STALE)throw e;body=`<div class="errbox">${esc(e.message)}</div>`}
@@ -2975,16 +3096,16 @@ async function tenants(){
  let body='';
  try{const t=await api('GET','/api/v1/admin/tenants'),T=t.tenants||(t.colegio_ejemplo?[t.colegio_ejemplo]:[]);
   const conProblema=T.filter(x=>x.estado_scoring&&x.estado_scoring!=='ACTIVO_CON_DATOS').length;
-  body=`<div class="k4b"><div class="kc"><span>Colegios</span><b>${N(t.total_colegios??t.total_colegios_activos)??T.length}</b></div><div class="kc"><span>Con datos activos</span><b>${N(t.colegios_activos_con_datos)??'—'}</b></div><div class="kc"><span>Estudiantes</span><b>${N(t.total_estudiantes_en_vivo)?.toLocaleString('es')??'—'}</b></div><div class="kc"><span>Sin datos o con problemas</span><b>${N(t.colegios_con_alerta_calidad_datos)??conProblema}</b></div></div>
-   <div class="card" style="margin-top:18px"><h3>Colegios</h3><table class="tt"><tr><th>Colegio</th><th>Provincia</th><th>Plan</th><th>Estudiantes</th><th>Último corte</th><th>Estado</th></tr>${T.map(x=>`<tr><td><b>${esc(x.nombre||x.school_id)}</b><div class="mini2">${esc(x.school_id||'')}</div></td><td>${esc(claro(x.provincia))}</td><td>${esc(claro(x.plan_comercial))}</td><td>${N(x.estudiantes_activos)?.toLocaleString('es')??'—'}</td><td>${esc(x.ultimo_corte_evaluado||'—')}</td><td>${x.estado_scoring==='ACTIVO_CON_DATOS'?sem('VERDE','Con datos'):sem('AMARILLO',claro(x.estado_scoring))}</td></tr>`).join('')}</table></div>`}
+  body=`<div class="k4b"><div class="kc"><span>Colegios</span><b>${N(t.total_colegios??t.total_colegios_activos)??T.length}</b></div><div class="kc"><span>Con datos activos</span><b>${N(t.colegios_activos_con_datos)??'—'}</b></div><div class="kc"><span>Estudiantes</span><b>${N(t.total_estudiantes_en_vivo)?.toLocaleString('es',{useGrouping:'always'})??'—'}</b></div><div class="kc"><span>Sin datos o con problemas</span><b>${N(t.colegios_con_alerta_calidad_datos)??conProblema}</b></div></div>
+   <div class="card" style="margin-top:18px"><h3>Colegios</h3><table class="tt"><tr><th>Colegio</th><th>Provincia</th><th>Plan</th><th>Estudiantes</th><th>Último corte</th><th>Estado</th></tr>${T.map(x=>`<tr><td><b>${esc(x.nombre||x.school_id)}</b><div class="mini2">${esc(x.school_id||'')}</div></td><td>${esc(claro(x.provincia))}</td><td>${esc(claro(x.plan_comercial))}</td><td>${N(x.estudiantes_activos)?.toLocaleString('es',{useGrouping:'always'})??'—'}</td><td>${esc(x.ultimo_corte_evaluado||'—')}</td><td>${x.estado_scoring==='ACTIVO_CON_DATOS'?sem('VERDE','Con datos'):sem('AMARILLO',claro(x.estado_scoring))}</td></tr>`).join('')}</table></div>`}
  catch(e){if(e.message===STALE)throw e;body=`<div class="errbox">${esc(e.message)}</div>`}
  $('#app').innerHTML=`<div class="planeb"><span class="badge">E-Pakty · Colegios</span><h1>Los colegios <em>conectados</em></h1><p class="sub">Qué colegios usan E-Pakty, cuántos estudiantes tienen y si sus datos están al día.</p>${body}</div>`}
 
 async function datalake(){
  let body='';
  try{const d=await api('GET','/api/v1/admin/data-lake/anonymized-explorer'),E=d.estratos_territoriales_k_anonimos||[],V=d.variables_auditadas_sin_pii||[];
-  body=`<div class="k4b"><div class="kc"><span>Privacidad</span><b style="font-size:16px">${esc(d.politica_privacidad?'Sin datos personales (k ≥ 5)':claro(d.cumplimiento_lopdp))}</b><small>ningún grupo tiene menos de 5 personas</small></div><div class="kc"><span>Colegios con datos</span><b>${N(d.total_colegios_con_datos)??'—'}</b></div><div class="kc"><span>Estudiantes</span><b>${E.reduce((s,x)=>s+(N(x.estudiantes)||0),0).toLocaleString('es')||'—'}</b></div><div class="kc"><span>Hogares</span><b>${E.reduce((s,x)=>s+(N(x.hogares)||0),0).toLocaleString('es')||'—'}</b></div></div>
-   ${E.length?`<div class="card" style="margin-top:18px"><h3>Datos agrupados por provincia</h3><table class="tt"><tr><th>Provincia</th><th>Colegios</th><th>Estudiantes</th><th>Hogares</th></tr>${E.map(x=>`<tr><td><b>${esc(claro(x.provincia))}</b></td><td>${x.colegios??'—'}</td><td>${N(x.estudiantes)?.toLocaleString('es')??'—'}</td><td>${N(x.hogares)?.toLocaleString('es')??'—'}</td></tr>`).join('')}</table></div>`:''}
+  body=`<div class="k4b"><div class="kc"><span>Privacidad</span><b style="font-size:16px">${esc(d.politica_privacidad?'Sin datos personales (k ≥ 5)':claro(d.cumplimiento_lopdp))}</b><small>ningún grupo tiene menos de 5 personas</small></div><div class="kc"><span>Colegios con datos</span><b>${N(d.total_colegios_con_datos)??'—'}</b></div><div class="kc"><span>Estudiantes</span><b>${E.reduce((s,x)=>s+(N(x.estudiantes)||0),0).toLocaleString('es',{useGrouping:'always'})||'—'}</b></div><div class="kc"><span>Hogares</span><b>${E.reduce((s,x)=>s+(N(x.hogares)||0),0).toLocaleString('es',{useGrouping:'always'})||'—'}</b></div></div>
+   ${E.length?`<div class="card" style="margin-top:18px"><h3>Datos agrupados por provincia</h3><table class="tt"><tr><th>Provincia</th><th>Colegios</th><th>Estudiantes</th><th>Hogares</th></tr>${E.map(x=>`<tr><td><b>${esc(claro(x.provincia))}</b></td><td>${x.colegios??'—'}</td><td>${N(x.estudiantes)?.toLocaleString('es',{useGrouping:'always'})??'—'}</td><td>${N(x.hogares)?.toLocaleString('es',{useGrouping:'always'})??'—'}</td></tr>`).join('')}</table></div>`:''}
    ${V.length?`<div class="card" style="margin-top:18px"><h3>Qué se guarda (nada personal)</h3><table class="tt"><tr><th>Para qué cálculo</th><th>Dato</th><th>Cuánto mueve</th></tr>${V.slice(0,40).map(x=>`<tr><td class="mini2">${esc(x.modelo)}</td><td>${esc(x.descripcion||x.variable)}</td><td>${N(x.efecto_marginal_1sd_pp)?.toFixed(2)??'—'} pp</td></tr>`).join('')}</table></div>`:''}`}
  catch(e){if(e.message===STALE)throw e;body=`<div class="errbox">${esc(e.message)}</div>`}
  $('#app').innerHTML=`<div class="planeb"><span class="badge">E-Pakty · Datos sin nombres</span><h1>Los datos que <em>aprenden</em>, sin nombres</h1><p class="sub">Lo que se guarda para mejorar el modelo nunca identifica a un estudiante: se agrupa de forma que ninguna fila pueda señalar a una persona (LOPDP).</p>${body}</div>`}
@@ -2992,7 +3113,7 @@ async function datalake(){
 async function n8nobs(){
  let body='';
  try{const o=await api('GET','/api/v1/admin/n8n/observability'),m=o.motor||{},b=o.backend,I=m.ultimas_intervenciones||[];
-  body=`<div class="k4b"><div class="kc"><span>Acciones registradas</span><b>${N(m.intervenciones_registradas_total??m.alertas_despachadas_30d)?.toLocaleString('es')??'—'}</b><small>avisos que volvieron confirmados al motor</small></div><div class="kc"><span>Envío automático (n8n)</span><b style="font-size:18px">${o.n8n_configurado||m.n8n_webhook_configurado?sem('VERDE','Configurado'):sem('ROJO','Sin configurar')}</b></div><div class="kc"><span>Firma de seguridad</span><b style="font-size:18px">${m.hmac_firma_activa?sem('VERDE','Activa'):sem('AMARILLO','Sin activar')}</b><small>cada aviso va firmado</small></div><div class="kc"><span>Contactos comerciales</span><b>${N(m.leads_recibidos_total)??'—'}</b></div></div>
+  body=`<div class="k4b"><div class="kc"><span>Acciones registradas</span><b>${N(m.intervenciones_registradas_total??m.alertas_despachadas_30d)?.toLocaleString('es',{useGrouping:'always'})??'—'}</b><small>avisos que volvieron confirmados al motor</small></div><div class="kc"><span>Envío automático (n8n)</span><b style="font-size:18px">${o.n8n_configurado||m.n8n_webhook_configurado?sem('VERDE','Configurado'):sem('ROJO','Sin configurar')}</b></div><div class="kc"><span>Firma de seguridad</span><b style="font-size:18px">${m.hmac_firma_activa?sem('VERDE','Activa'):sem('AMARILLO','Sin activar')}</b><small>cada aviso va firmado</small></div><div class="kc"><span>Contactos comerciales</span><b>${N(m.leads_recibidos_total)??'—'}</b></div></div>
    ${I.length?`<div class="card" style="margin-top:18px"><h3>Últimas acciones</h3><table class="tt"><tr><th>Fecha</th><th>Colegio</th><th>Estudiante</th><th>Acción</th></tr>${I.map(x=>`<tr><td class="mini2">${x.created_at?esc(new Date(x.created_at).toLocaleString('es')):'—'}</td><td>${esc(x.school_id||'')}</td><td>${esc(x.codigo_estudiante||'')}</td><td>${esc(claro(x.accion))}</td></tr>`).join('')}</table></div>`:''}
    ${b?`<div class="card" style="margin-top:18px"><h3>Mensajes esperando salir</h3><table class="tt"><tr><th>Tipo</th><th>Estado</th><th>Cuántos</th></tr>${(b.por_tipo_y_estado||[]).map(r=>`<tr><td>${esc(r.kind)}</td><td>${esc(claro(r.state))}</td><td>${r.n}</td></tr>`).join('')||'<tr><td colspan="3" class="mini2">Ninguno.</td></tr>'}</table>
    <h3 style="margin-top:18px">Cargas de datos</h3><table class="tt">${(b.trabajos_ingesta||[]).map(r=>`<tr><td>${esc(claro(r.status))}</td><td>${r.n}</td></tr>`).join('')}</table></div>`:''}`}
@@ -3006,7 +3127,7 @@ async function ceodash(){
   const planes=T.reduce((a,x)=>(a[claro(x.plan_comercial)]=(a[claro(x.plan_comercial)]||0)+1,a),{});
   body=`<div class="k4b"><div class="kc"><span>Motor</span><b style="font-size:18px">${S.pruebas_aprobadas!=null&&S.pruebas_aprobadas===S.total_pruebas_ejecutadas?sem('VERDE','Sano'):sem('NARANJA','Revisar')}</b><small>${S.pruebas_aprobadas??'—'}/${S.total_pruebas_ejecutadas??'—'} pruebas</small></div>
    <div class="kc"><span>Colegios</span><b>${N(t.total_colegios??t.total_colegios_activos)??'—'}</b><small>${N(t.colegios_activos_con_datos)??'—'} con datos</small></div>
-   <div class="kc"><span>Estudiantes</span><b>${N(t.total_estudiantes_en_vivo??V.total_estudiantes_evaluados)?.toLocaleString('es')??'—'}</b></div>
+   <div class="kc"><span>Estudiantes</span><b>${N(t.total_estudiantes_en_vivo??V.total_estudiantes_evaluados)?.toLocaleString('es',{useGrouping:'always'})??'—'}</b></div>
    ${t.mrr_total_usd!=null?`<div class="kc"><span>Ingreso al mes</span><b>${usd(t.mrr_total_usd)}</b></div>`:`<div class="kc"><span>Acciones registradas</span><b>${N(mo.intervenciones_registradas_total)??'—'}</b><small>avisos confirmados</small></div>`}</div>
    <div class="grid2" style="margin-top:18px"><div class="card"><h3>Calidad del modelo</h3>${R.slice(0,4).map(r=>`<p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(r.nombre)} ${r.tip?ayuda(r.tip):''}</span><span>${r.auc==null?'—':Math.round(r.auc*100)+' de 100'} ${aucTxt(r.auc)}</span></p>`).join('')||'<p class="mini2">Sin métricas.</p>'}</div>
    <div class="card"><h3>Operación</h3><p>Planes: ${Object.entries(planes).map(([k,v])=>`<b>${esc(k)}</b> (${v})`).join(' · ')||'—'}</p><p>Envío automático: ${o.n8n_configurado||mo.n8n_webhook_configurado?sem('VERDE','Configurado'):sem('ROJO','Sin configurar')} · firma ${mo.hmac_firma_activa?sem('VERDE','Activa'):sem('AMARILLO','Sin activar')}</p><p>Contactos comerciales: <b>${N(mo.leads_recibidos_total)??'—'}</b></p></div></div>`}
@@ -3030,15 +3151,15 @@ const JERGA={PROTOTIPO_AUDITADO_LISTO_PARA_PILOTO_CONTROLADO:'Auditado y listo p
  roi_retenido_usd:'Dinero retenido (USD)', roi_retenido_estimado_usd:'Dinero que el colegio evitó perder (USD)', estado_sync_n8n:'Envío de avisos', mrr_usd:'Pago mensual (USD)'};
 const claro=v=>JERGA[v]||String(v??'—').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const chip=(c,etq)=>sem(c,(SEM_TXT[c]||c)+(etq?' · '+etq:''));
-const p2=x=>N(x)==null?'—':(N(x)*100).toLocaleString('es',{maximumFractionDigits:2})+' %';
-const lo=x=>(N(x)>0?'+':'')+N(x).toLocaleString('es',{maximumFractionDigits:2});
+const p2=x=>N(x)==null?'—':(N(x)*100).toLocaleString('es',{useGrouping:'always',maximumFractionDigits:2})+' %';
+const lo=x=>(N(x)>0?'+':'')+N(x).toLocaleString('es',{useGrouping:'always',maximumFractionDigits:2});
 // Para las pantallas del colegio: en vez del número técnico, cuánto empuja cada factor, en palabras.
 const PESO=(v,mx)=>{const r=Math.abs(N(v)||0)/(Math.abs(mx)||1);return (N(v)<0?'Baja ':'Sube ')+(r>=.6?'mucho':r>=.3?'bastante':r>=.1?'algo':'poco')};
 const r0=x=>N(x)==null?'—':Math.round(N(x))+' %';          // 34 %
 const r0p=x=>N(x)==null?'—':Math.round(N(x)*100)+' %';     // 0,34 → 34 %
 // Opciones para bajar el riesgo, de la que más baja a la que menos; la primera se marca como la mejor.
 // it: {nombre, quien, antes, despues (en %), supuesto}. juntas: {nombre, antes, despues} (se muestra aparte).
-const pc1=v=>(Math.round(v*10)/10).toLocaleString('es',{minimumFractionDigits:0,maximumFractionDigits:1})+' %';
+const pc1=v=>(Math.round(v*10)/10).toLocaleString('es',{useGrouping:'always',minimumFractionDigits:0,maximumFractionDigits:1})+' %';
 function fichaCasoHTML(cs,editable,action,states){
  const a=cs?.agent,plan=(a?.plan_3_pasos||[]).filter(Boolean);
  const msg=a?(editable?`<textarea class="dm" id="dm" maxlength="3000">${esc(a.mensaje_representante)}</textarea><div class="fm-sv"><button class="btn sec" id="sv">Guardar cambios</button><span>Puedes editarlo antes de enviarlo</span></div>`:`<div class="draft">${esc(a.mensaje_representante)}</div>`):'<div class="draft">Se prepara al crear la intervención.</div>';
@@ -3051,11 +3172,11 @@ function opcionesHTML(it,juntas){
  const l=it.map(o=>({...o,baja:Math.max(0,o.antes-o.despues)})).sort((a,b)=>b.baja-a.baja),mx=Math.max(.1,l[0]?.baja||0);
  const dat=o=>`data-n="${esc(o.nombre)}" data-a="${o.antes}" data-d="${o.despues}"`;
  const J=juntas&&juntas.antes-juntas.despues>=.1?{...juntas,baja:juntas.antes-juntas.despues}:null;
- const fila=(o,i,ef)=>`<li class="wo-i${i===0&&ef?' best':''}${ef?'':' sin'}${i===0&&ef?' on':''}" ${ef?`role="button" tabindex="0" aria-pressed="${i===0}" ${dat(o)}`:''}><span class="wo-n">${i+1}</span><div class="wo-b"><b>${esc(o.nombre)}</b>${i===0&&ef?'<span class="wo-tag">Mejor opción</span>':''}${o.quien?`<small>${esc(o.quien)}</small>`:''}</div>${ef?`<div class="wo-r"><span><s>${pc1(o.antes)}</s> → <b>${pc1(o.despues)}</b></span><em>baja ${(Math.round(o.baja*10)/10).toLocaleString('es')} ${Math.abs(o.baja-1)<.05?'punto':'puntos'}</em></div><div class="wo-bar" aria-hidden="true"><i style="width:${Math.max(6,o.baja/mx*100)}%"></i></div>`:'<div class="wo-r"><em>Sin efecto medible en este caso</em></div>'}</li>`;
+ const fila=(o,i,ef)=>`<li class="wo-i${i===0&&ef?' best':''}${ef?'':' sin'}${i===0&&ef?' on':''}" ${ef?`role="button" tabindex="0" aria-pressed="${i===0}" ${dat(o)}`:''}><span class="wo-n">${i+1}</span><div class="wo-b"><b>${esc(o.nombre)}</b>${i===0&&ef?'<span class="wo-tag">Mejor opción</span>':''}${o.quien?`<small>${esc(o.quien)}</small>`:''}</div>${ef?`<div class="wo-r"><span><s>${pc1(o.antes)}</s> → <b>${pc1(o.despues)}</b></span><em>baja ${(Math.round(o.baja*10)/10).toLocaleString('es',{useGrouping:'always'})} ${Math.abs(o.baja-1)<.05?'punto':'puntos'}</em></div><div class="wo-bar" aria-hidden="true"><i style="width:${Math.max(6,o.baja/mx*100)}%"></i></div>`:'<div class="wo-r"><em>Sin efecto medible en este caso</em></div>'}</li>`;
  const m=l.find(o=>o.baja>=.1)||null;
- return `<div class="wo-wrap"><ol class="wo">${l.map((o,i)=>fila(o,i,o.baja>=.1)).join('')}${J?`<li class="wo-i wo-juntas" role="button" tabindex="0" aria-pressed="false" ${dat(J)}><span class="wo-n">+</span><div class="wo-b"><b>${esc(J.nombre)}</b></div><div class="wo-r"><span><s>${pc1(J.antes)}</s> → <b>${pc1(J.despues)}</b></span><em>baja ${(Math.round(J.baja*10)/10).toLocaleString('es')} puntos</em></div></li>`:''}</ol>
+ return `<div class="wo-wrap"><ol class="wo">${l.map((o,i)=>fila(o,i,o.baja>=.1)).join('')}${J?`<li class="wo-i wo-juntas" role="button" tabindex="0" aria-pressed="false" ${dat(J)}><span class="wo-n">+</span><div class="wo-b"><b>${esc(J.nombre)}</b></div><div class="wo-r"><span><s>${pc1(J.antes)}</s> → <b>${pc1(J.despues)}</b></span><em>baja ${(Math.round(J.baja*10)/10).toLocaleString('es',{useGrouping:'always'})} puntos</em></div></li>`:''}</ol>
  <div class="wo-res" aria-live="polite">${m?woRes(m.nombre,m.antes,m.despues):''}</div></div>`}
-function woRes(nombre,a,d){const baja=Math.max(0,a-d);return `<span class="wo-ac">Con «${esc(nombre)}»</span><div class="wo-fila"><div class="wo-r1"><span class="mini2">Hoy</span><b>${pc1(a)}</b></div><span class="wo-fl" aria-hidden="true">→</span><div class="wo-r1 ok"><span class="mini2">Después</span><b>${pc1(d)}</b></div><p>Baja ${(Math.round(baja*10)/10).toLocaleString('es')} ${Math.abs(baja-1)<.05?'punto':'puntos'}</p></div>`}
+function woRes(nombre,a,d){const baja=Math.max(0,a-d);return `<span class="wo-ac">Con «${esc(nombre)}»</span><div class="wo-fila"><div class="wo-r1"><span class="mini2">Hoy</span><b>${pc1(a)}</b></div><span class="wo-fl" aria-hidden="true">→</span><div class="wo-r1 ok"><span class="mini2">Después</span><b>${pc1(d)}</b></div><p>Baja ${(Math.round(baja*10)/10).toLocaleString('es',{useGrouping:'always'})} ${Math.abs(baja-1)<.05?'punto':'puntos'}</p></div>`}
 // Tocar (o Enter) una opción: se marca y muestra su resultado debajo.
 (()=>{const elige=li=>{const w=li.closest('.wo-wrap');if(!w||!li.dataset.n)return;w.querySelectorAll('.wo-i').forEach(x=>{x.classList.toggle('on',x===li);x.setAttribute('aria-pressed',x===li)});w.querySelector('.wo-res').innerHTML=woRes(li.dataset.n,+li.dataset.a,+li.dataset.d)};
  document.addEventListener('click',e=>{const li=e.target.closest&&e.target.closest('.wo-i[role=button]');if(li)elige(li)});
@@ -3073,7 +3194,7 @@ async function resultados(){
  RF.k=RF.k||'sem';RF.d=RF.d||1;
  const draw=()=>{const q=(RF.q||'').toLowerCase().trim();const l=L.filter(e=>(!RF.sem||e.semaforo===RF.sem)&&(!RF.curso||`${e.curso} ${e.paralelo}`===RF.curso)&&(!q||`${e.nombre} ${e.id} ${e.curso} ${e.paralelo}`.toLowerCase().includes(q))).sort((a,b)=>K[RF.k](a,b)*RF.d);
   const th=(k,t)=>`<th class="srt ${RF.k===k?'on':''}" data-k="${k}" tabindex="0" role="button" aria-label="Ordenar por ${t}">${t}${RF.k===k?(RF.d===1?' ↑':' ↓'):''}</th>`;
-  $('#tb').innerHTML=`<table class="tt"><tr>${th('sem','Semáforo')}${th('nom','Estudiante')}${D?th('fecha','Identificado'):''}${th('mot','Motivo')}${th('prob','Riesgo')}${th('asis','Asistencia')}${th('prom','Promedio')}</tr>${l.map(e=>{const et=eM[e.id],f=fechaDe(e),ei=et?ETAPAS.findIndex(x=>x[0]===et.etapa):0;return `<tr class="go" data-c="${esc(e.id)}"><td>${chip(e.semaforo)}<div class="mini2">${esc(e.semaforo_etiqueta)}</div></td><td><b>${esc(e.nombre)}</b><div class="mini2">${esc(e.curso)} ${esc(e.paralelo)}${e.tiene_nee&&VE_NEE()?' · NEE':''}${e.materia_critica&&VE_NEE()?' · '+esc(e.materia_critica):''}</div></td>${D?`<td class="fdate">${f?fmtF(f):'—'}${f?`<small>${haceDias(f)}</small>`:''}${ei>0?`<span class="etp e${ei}">${ETAPAS[ei][1]}</span>`:''}</td>`:''}<td><span class="tagp ${/Notas/.test(e.factor_principal)?'tp-ac':/Faltas/.test(e.factor_principal)?'tp-co':/Pagos/.test(e.factor_principal)?'tp-fi':'tp-ot'}">${esc(e.factor_principal)}</span></td><td><b>${NIVEL_TXT[e.nivel]||esc(e.nivel||'')}</b><div class="mini2" title="Riesgo calculado para este estudiante">${r0p(e.probabilidad)}</div></td><td>${pct(e.asistencia)}</td><td>${N(e.promedio)==null?'—':N(e.promedio).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`}).join('')}</table><p class="note">${l.length} de ${L.length} estudiantes. Toca una fila para ver por qué y qué pasaría con cada acción. Toca un título de columna para ordenar.</p>`;
+  $('#tb').innerHTML=`<table class="tt"><tr>${th('sem','Semáforo')}${th('nom','Estudiante')}${D?th('fecha','Identificado'):''}${th('mot','Motivo')}${th('prob','Riesgo')}${th('asis','Asistencia')}${th('prom','Promedio')}</tr>${l.map(e=>{const et=eM[e.id],f=fechaDe(e),ei=et?ETAPAS.findIndex(x=>x[0]===et.etapa):0;return `<tr class="go" data-c="${esc(e.id)}"><td>${chip(e.semaforo)}<div class="mini2">${esc(e.semaforo_etiqueta)}</div></td><td><b>${esc(e.nombre)}</b><div class="mini2">${esc(e.curso)} ${esc(e.paralelo)}${e.tiene_nee&&VE_NEE()?' · NEE':''}${e.materia_critica&&VE_NEE()?' · '+esc(e.materia_critica):''}</div></td>${D?`<td class="fdate">${f?fmtF(f):'—'}${f?`<small>${haceDias(f)}</small>`:''}${ei>0?`<span class="etp e${ei}">${ETAPAS[ei][1]}</span>`:''}</td>`:''}<td><span class="tagp ${/Notas/.test(e.factor_principal)?'tp-ac':/Faltas/.test(e.factor_principal)?'tp-co':/Pagos/.test(e.factor_principal)?'tp-fi':'tp-ot'}">${esc(e.factor_principal)}</span></td><td><b>${NIVEL_TXT[e.nivel]||esc(e.nivel||'')}</b><div class="mini2" title="Riesgo calculado para este estudiante">${r0p(e.probabilidad)}</div></td><td>${pct(e.asistencia)}</td><td>${N(e.promedio)==null?'—':N(e.promedio).toLocaleString('es',{useGrouping:'always',minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`}).join('')}</table><p class="note">${l.length} de ${L.length} estudiantes. Toca una fila para ver por qué y qué pasaría con cada acción. Toca un título de columna para ordenar.</p>`;
   document.querySelectorAll('th.srt').forEach(h=>{const go=()=>{if(RF.k===h.dataset.k)RF.d*=-1;else{RF.k=h.dataset.k;RF.d=h.dataset.k==='nom'||h.dataset.k==='fecha'?1:(h.dataset.k==='sem'?1:-1)}draw()};h.onclick=go;h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
   document.querySelectorAll('tr.go').forEach(r=>r.onclick=guard(()=>detalle(r.dataset.c)))};
  $('#app').innerHTML=`<span class="badge">Resultados · ${esc(ROLE_NAME[ROLE]||ROLE)}</span><h1>¿A quién <em>acompañar primero</em>?</h1>${avisoRespaldo(R2)}
@@ -3085,21 +3206,21 @@ async function resultados(){
  $('#fc').onchange=e=>{RF.curso=e.target.value;draw()};$('#fq').oninput=e=>{RF.q=e.target.value;draw()};
  document.querySelectorAll('.chipf').forEach(b=>b.onclick=()=>{RF.sem=b.dataset.s;document.querySelectorAll('.chipf').forEach(x=>x.classList.toggle('on',x===b));draw()});draw()}
 
-let TERR_PROV='Pichincha';
+let TERR_PROV=ME?.colegio?.provincia||'Pichincha';
 async function territorio(){
  const provs=await api('GET','/api/v1/models/provinces');let t;
  try{t=await api('GET','/api/v1/models/territory?provincia='+encodeURIComponent(TERR_PROV))}catch(e){if(noData(e)){$('#app').innerHTML=`<span class="badge">La zona del colegio</span><h1>Tu colegio y <em>su zona</em></h1>${NEED_DATA}`;return}throw e}
- const a=t.abandono_provincia,n=t.abandono_nacional,po=t.pobreza_y_desempleo['Pobreza por ingresos'],de=t.pobreza_y_desempleo['Tasa de desempleo'],c=t.colegio,fmt1=v=>v==null?'—':Number(v).toLocaleString('es',{maximumFractionDigits:2});
+ const a=t.abandono_provincia,n=t.abandono_nacional,po=t.pobreza_y_desempleo['Pobreza por ingresos'],de=t.pobreza_y_desempleo['Tasa de desempleo'],c=t.colegio,fmt1=v=>v==null?'—':Number(v).toLocaleString('es',{useGrouping:'always',maximumFractionDigits:2});
  $('#app').innerHTML=`<span class="badge">La zona del colegio · datos oficiales</span><h1>Tu colegio y <em>su zona</em></h1>
  <p class="sub">Cruzamos el colegio con el abandono escolar (AMIE, ${esc(t.periodo_amie)}) y la pobreza y el desempleo (ENEMDU ${esc(t.anio_enemdu)}) de su provincia.</p>
  <div class="filt"><select id="pv">${provs.map(p=>`<option ${p===TERR_PROV?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
- <div class="k4b"><div class="kc"><span>Abandono · ${esc(t.provincia)}</span><b>${fmt1(a.tasa_pct)} %</b><small>${a.abandono.toLocaleString('es')} de ${a.matriculados.toLocaleString('es')} · sector ${esc(t.sostenimiento)}</small></div>
+ <div class="k4b"><div class="kc"><span>Abandono · ${esc(t.provincia)}</span><b>${fmt1(a.tasa_pct)} %</b><small>${a.abandono.toLocaleString('es',{useGrouping:'always'})} de ${a.matriculados.toLocaleString('es',{useGrouping:'always'})} · sector ${esc(t.sostenimiento)}</small></div>
   <div class="kc"><span>Abandono · país</span><b>${fmt1(n.tasa_pct)} %</b><small>razón provincia/país: ${fmt1(t.razon_provincia_nacional)}</small></div>
   <div class="kc"><span>Pobreza por ingresos</span><b>${fmt1(po.provincia)} %</b><small>país: ${fmt1(po.nacional)} %</small></div>
   <div class="kc"><span>Desempleo</span><b>${fmt1(de.provincia)} %</b><small>país: ${fmt1(de.nacional)} %</small></div></div>
  <div class="grid2"><div class="card"><h3>Cuánto sube el riesgo por la zona</h3><div class="res"><s>${p2(c.probabilidad_media_base)}</s><b>${p2(c.probabilidad_media_ajustada)}</b><span class="mini2">riesgo promedio de los ${c.estudiantes} estudiantes</span></div>
   <p class="mini2">En esta provincia se abandona el colegio ${fmt1(t.razon_provincia_nacional)} veces más que en el promedio del país, así que el riesgo de todos sube un poco por igual. A nadie se le juzga por dónde vive: no cambia el orden entre estudiantes.</p><p class="note">${esc(t.lectura)}</p></div>
-  <div class="card"><h3>Cuántos dejan el colegio en ${esc(t.provincia)}</h3><table class="tt">${Object.entries(t.abandono_por_area).map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td>${fmt1(v.tasa_pct)} %</td><td class="mini2">${v.abandono.toLocaleString('es')} de ${v.matriculados.toLocaleString('es')}</td></tr>`).join('')}</table><p class="note">Fuentes: ${t.fuentes.map(esc).join(' · ')}.</p></div></div>`;
+  <div class="card"><h3>Cuántos dejan el colegio en ${esc(t.provincia)}</h3><table class="tt">${Object.entries(t.abandono_por_area).map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td>${fmt1(v.tasa_pct)} %</td><td class="mini2">${v.abandono.toLocaleString('es',{useGrouping:'always'})} de ${v.matriculados.toLocaleString('es',{useGrouping:'always'})}</td></tr>`).join('')}</table><p class="note">Fuentes: ${t.fuentes.map(esc).join(' · ')}.</p></div></div>`;
  $('#pv').onchange=guard(e=>{TERR_PROV=e.target.value;return territorio()})}
 
 async function modelos(){
@@ -3109,16 +3230,16 @@ async function modelos(){
  <p class="sub">Aquí está todo lo que hace el cálculo, sin caja negra: cada factor suma o resta riesgo, y cualquiera puede rehacer la cuenta a mano. <span class="mini2">Fórmula: <code>${esc(m.formula)}</code></span></p>
  <div class="grid2"><div class="card"><h3>Qué mira el cálculo y cuánto pesa</h3><p class="mini2">Un número positivo sube el riesgo; uno negativo lo baja. Mientras más grande, más pesa.</p><table class="tt"><tr><th>Factor</th><th>De qué tipo</th><th>Cuánto pesa</th></tr>${rows}</table></div>
   <div class="card"><h3>Desde dónde empieza cada color</h3><p class="mini2">Los cortes no son fijos: salen del propio colegio. Rojo es el ${100-T.critical_percentile} % con más riesgo y naranja el siguiente ${T.critical_percentile-T.moderate_percentile} %.</p><table class="tt"><tr><td>${chip('ROJO')}</td><td>desde ${p2(T.critical)}</td></tr><tr><td>${chip('NARANJA')}</td><td>desde ${p2(T.moderate)}</td></tr></table>
-  <h3 style="margin-top:22px">Semáforo</h3><table class="tt">${m.semaforo.map(x=>`<tr><td>${chip(x.color)}</td><td>${esc(x.etiqueta)}</td><td class="mini2">${esc(x.regla)}</td></tr>`).join('')}</table><h3 style="margin-top:22px">Con qué se compara</h3><p class="mini2">El promedio del colegio se ajusta a la cifra oficial del Ministerio (AMIE ${esc(m.referencia.period)}, sector ${esc(m.referencia.sector)}): de cada 1.000 estudiantes, ${Math.round(m.referencia.target_rate*1000)} dejan el colegio (${m.referencia.retired.toLocaleString('es')} de ${m.referencia.enrolled.toLocaleString('es')}). Así el riesgo no se infla ni se queda corto.</p>
+  <h3 style="margin-top:22px">Semáforo</h3><table class="tt">${m.semaforo.map(x=>`<tr><td>${chip(x.color)}</td><td>${esc(x.etiqueta)}</td><td class="mini2">${esc(x.regla)}</td></tr>`).join('')}</table><h3 style="margin-top:22px">Con qué se compara</h3><p class="mini2">El promedio del colegio se ajusta a la cifra oficial del Ministerio (AMIE ${esc(m.referencia.period)}, sector ${esc(m.referencia.sector)}): de cada 1.000 estudiantes, ${Math.round(m.referencia.target_rate*1000)} dejan el colegio (${m.referencia.retired.toLocaleString('es',{useGrouping:'always'})} de ${m.referencia.enrolled.toLocaleString('es',{useGrouping:'always'})}). Así el riesgo no se infla ni se queda corto.</p>
   <h3 style="margin-top:22px">Lo que este cálculo todavía no puede hacer</h3><ul class="ticks">${m.limitaciones.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div></div>`}
 
 async function estado(){
  const s=await api('GET','/api/v1/admin/status');
  const st=(o,label)=>`<div class="kc"><span>${esc(label)}</span><b>${o.estado==='ok'?sem('VERDE','Conectado'):o.estado==='sin_configurar'?sem('AMARILLO','Pendiente de configuración'):sem('ROJO','Con error')}</b><small>${esc(o.detalle||'')}${o.es_simulado?' · <em style="font-style:normal;font-weight:700;color:var(--ROJO)">motor simulado: no es el modelo real</em>':''}</small></div>`;
  const run=s.ultima_carga,cola=Object.entries(s.cola_salida);
- $('#app').innerHTML=`<span class="badge">Integraciones · ${esc(s.entorno)}</span><h1>¿Está todo <em>conectado</em>?</h1>
+ $('#app').innerHTML=`<span class="badge">Integraciones · ${esc(claroTec(s.entorno))}</span><h1>¿Está todo <em>conectado</em>?</h1>
  <p class="sub">Lo que funciona de verdad y lo que falta para producción, medido en este momento.</p>
- <div class="k4b">${st({estado:s.base_datos.estado,detalle:'TLS '+s.base_datos.tls},'Base de datos')}${st(s.motor,'Motor TabM mini‑FiLM v2.4')}${st(s.n8n,'n8n (flujos y Nova Lite)')}<div class="kc"><span>Firma HMAC hacia n8n</span><b>${s.firma_hmac_configurada?sem('VERDE','Configurada'):sem('AMARILLO','Falta')}</b><small>N8N_WEBHOOK_HMAC_SECRET</small></div></div>
+ <div class="k4b">${st({estado:s.base_datos.estado,detalle:'TLS '+s.base_datos.tls},'Base de datos')}${st(s.motor,claroTec('Motor TabM mini‑FiLM v2.4'))}${st(s.n8n,claroTec('n8n (flujos y Nova Lite)'))}<div class="kc"><span>Firma HMAC hacia n8n</span><b>${s.firma_hmac_configurada?sem('VERDE','Configurada'):sem('AMARILLO','Falta')}</b><small>N8N_WEBHOOK_HMAC_SECRET</small></div></div>
  <div class="grid2"><div class="card"><h3>Última carga de datos</h3>${run?`<div class="dl"><div><b>Fecha</b><span>${date(run.created_at)}</span></div><div><b>Estudiantes</b><span>${run.summary.students}</span></div><div><b>Críticos</b><span>${run.summary.critical}</span></div><div><b>Modelo</b><span>${esc(s.modelo?.version||'—')}</span></div></div>`:'<p class="mini2">Aún no se ha cargado nada.</p>'}
   <h3 style="margin-top:20px">Trabajos de ingesta</h3><table class="tt">${s.trabajos.map(j=>`<tr><td>${esc(j.job_id)}</td><td>${sem(j.status==='COMPLETED'?'VERDE':j.status==='DEAD_LETTER'?'ROJO':'AMARILLO',j.status)}</td><td class="mini2">${date(j.created_at)}</td></tr>`).join('')||'<tr><td class="mini2">Sin trabajos</td></tr>'}</table></div>
   <div class="card"><h3>Cola hacia n8n y familias</h3><table class="tt">${cola.map(([k,n])=>`<tr><td>${esc(k.split(':')[0])}</td><td>${sem(k.endsWith('SENT')?'VERDE':k.endsWith('FAILED')?'ROJO':'AMARILLO',k.split(':')[1])}</td><td><b>${n}</b></td></tr>`).join('')||'<tr><td class="mini2">Cola vacía</td></tr>'}</table>
@@ -3164,7 +3285,7 @@ async function servicios(){
  const draw=()=>{
   if(!lista.length){$('#hubCards').innerHTML='<div class="card vacio"><h3>Este perfil no usa los servicios del colegio</h3><p>Tu cuenta es del equipo de E-Pakty. Lo tuyo está en el menú de la izquierda: la salud del modelo, los colegios conectados y los avisos enviados.</p></div>';return}
   $('#hubCards').innerHTML=lista.map((sv,i)=>`<article class="svc2" style="--d:${i*60}ms"><span class="ic">${ico(sv.ic,22)}</span><h3>${esc(sv.n)}</h3><p>${esc(sv.d)}</p>
-   <div class="src"><span>${esc(sv.fuente)}</span></div>
+   <div class="src"><span>${esc(claroTec(sv.fuente))}</span></div>
    <div class="sf">${svcChip(sv)}<button class="go" data-sv="${sv.id}">Abrir →</button></div></article>`).join('');
   document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=guard(()=>{const sv=SERVICIOS.find(x=>x.id===b.dataset.sv),v=sv.vistas.find(avail);if(v)return show(v)}));
   const m=$('#hubMotor');if(m)m.innerHTML=motor()};
@@ -3174,7 +3295,7 @@ async function servicios(){
   <div class="hub" id="hubCards"></div>`;
  draw();
  if(op){const run=guard(async()=>{const b=$('#hubTest');b.disabled=true;b.textContent='Probando…';try{await runEngineCheck();const pr=ENG.rutas.filter(r=>r.estado!=='no_probado'),ok=pr.filter(r=>r.estado==='ok').length;
-   $('#hubDet').textContent=(ok===pr.length?'Todo funcionando':`${pr.length-ok} servicio${pr.length-ok===1?'':'s'} con problemas`)+` · respondió en ${(ENG.ms/1000).toLocaleString('es',{maximumFractionDigits:1})} s`;draw()}finally{b.disabled=false;b.textContent='Volver a comprobar'}});
+   $('#hubDet').textContent=(ok===pr.length?'Todo funcionando':`${pr.length-ok} servicio${pr.length-ok===1?'':'s'} con problemas`)+` · respondió en ${(ENG.ms/1000).toLocaleString('es',{useGrouping:'always',maximumFractionDigits:1})} s`;draw()}finally{b.disabled=false;b.textContent='Volver a comprobar'}});
   $('#hubTest').onclick=run;run();
   // Al tocar el estado se abre el detalle de cada conexión, en palabras.
   $('#hubMotor').onclick=()=>{const box=$('#hubMas'),abre=box.hidden;box.hidden=!abre;$('#hubMotor').setAttribute('aria-expanded',String(abre));if(abre&&ENG)box.innerHTML=hubDetalle()}}}
@@ -3182,7 +3303,7 @@ const SERVICIO_TXT={desercion:'Deserción escolar',bienestar:'Bienestar e inclus
 function hubDetalle(){const est={ok:['VERDE','Funciona'],sin_datos:['AMARILLO','Conectado, faltan datos'],no_probado:['AMARILLO','Se prueba al usarlo'],no_disponible:['ROJO','Sin respuesta'],error:['ROJO','Con error'],clave_invalida:['ROJO','Clave rechazada'],sin_permiso:['ROJO','Sin permiso']};
  const g={};ENG.rutas.forEach(r=>{(g[r.servicio]=g[r.servicio]||[]).push(r)});
  const pr=ENG.rutas.filter(r=>r.estado!=='no_probado'),ok=pr.filter(r=>r.estado==='ok').length,np=ENG.rutas.length-pr.length;
- return `<div class="hub-mas"><div class="k4b"><div class="kc"><span>Motor</span><b style="font-size:18px">${sem(ENG.motor.estado==='ok'?'VERDE':'ROJO',ENG.motor.estado==='ok'?'En línea':'Sin respuesta')}</b><small>${/LIVE/i.test(ENG.motor.detalle||'')?'Motor real, con los modelos cargados':/STUB/i.test(ENG.motor.detalle||'')?'Motor de prueba (simulado)':esc(ENG.motor.detalle||'')}</small></div><div class="kc"><span>Conexiones que funcionan</span><b>${ok} de ${pr.length}</b><small>comprobadas ahora</small></div><div class="kc"><span>Tiempo de respuesta</span><b>${(ENG.ms/1000).toLocaleString('es',{maximumFractionDigits:1})} s</b><small>todas las pruebas juntas</small></div><div class="kc"><span>Se prueban al usarse ${ayuda('Son las que escriben datos (subir archivos, evaluar un postulante, registrar una intervención). No se prueban solas para no crear datos de mentira.')}</span><b>${np}</b><small>no fallan: esperan uso real</small></div></div>
+ return `<div class="hub-mas"><div class="k4b"><div class="kc"><span>Motor</span><b style="font-size:18px">${sem(ENG.motor.estado==='ok'?'VERDE':'ROJO',ENG.motor.estado==='ok'?'En línea':'Sin respuesta')}</b><small>${/LIVE/i.test(ENG.motor.detalle||'')?'Motor real, con los modelos cargados':/STUB/i.test(ENG.motor.detalle||'')?'Motor de prueba (simulado)':esc(ENG.motor.detalle||'')}</small></div><div class="kc"><span>Conexiones que funcionan</span><b>${ok} de ${pr.length}</b><small>comprobadas ahora</small></div><div class="kc"><span>Tiempo de respuesta</span><b>${(ENG.ms/1000).toLocaleString('es',{useGrouping:'always',maximumFractionDigits:1})} s</b><small>todas las pruebas juntas</small></div><div class="kc"><span>Se prueban al usarse ${ayuda('Son las que escriben datos (subir archivos, evaluar un postulante, registrar una intervención). No se prueban solas para no crear datos de mentira.')}</span><b>${np}</b><small>no fallan: esperan uso real</small></div></div>
   <table class="tt" style="margin-top:12px"><tr><th>Servicio</th><th>Estado</th><th>Tiempo</th></tr>${Object.entries(g).map(([s,rs])=>{const pr2=rs.filter(r=>r.estado!=='no_probado'),base=pr2.length?pr2:rs,peor=['clave_invalida','sin_permiso','error','no_disponible','sin_datos','no_probado','ok'].find(k=>base.some(r=>r.estado===k))||'ok',ms=Math.max(0,...rs.map(r=>r.ms||0));return `<tr><td><b>${esc(SERVICIO_TXT[s]||s)}</b></td><td>${sem(...est[peor])}</td><td class="mini2">${ms?ms+' ms':'—'}</td></tr>`}).join('')}</table></div>`}
 async function engCardInit(){
  const k=document.querySelector('#app .k4b');if(!k)return;
@@ -3197,7 +3318,7 @@ function engineTable(){
  return `<table class="tt eng"><tr><th>Servicio</th><th>Ruta del motor</th><th>Estado</th><th>Tiempo</th></tr>${Object.entries(por).map(([id,rs])=>rs.map((r,i)=>{const [c,t]=ENG_ST[r.estado]||['AMARILLO',r.estado];return `<tr><td>${i?'':`<b>${esc((SERVICIOS.find(x=>x.id===id)||{}).n||id)}</b>`}</td><td><code>${esc(r.ep)}</code> ${esc(r.metodo)} ${esc(r.ruta)}<small>${esc(r.detalle||'')}</small></td><td>${sem(c,t)}</td><td class="ms">${r.ms!=null?r.ms+' ms':'—'}</td></tr>`}).join('')).join('')}</table>`}
 function injectBand(v){
  const sv=SVC_OF[v];if(!sv||v==='servicios'||!live())return;
- $('#app').insertAdjacentHTML('afterbegin',`<div class="svband"><span class="n">${ico(sv.ic,18)}${esc(sv.n)}</span><span class="f">${esc(sv.fuente)}</span><span>${svcChip(sv)}</span><a data-hub>← Servicios</a></div>`);
+ $('#app').insertAdjacentHTML('afterbegin',`<div class="svband"><span class="n">${ico(sv.ic,18)}${esc(sv.n)}</span><span class="f">${esc(claroTec(sv.fuente))}</span><span>${svcChip(sv)}</span><a data-hub>← Servicios</a></div>`);
  $('#app [data-hub]').onclick=guard(()=>show('servicios'));
  // La primera vez se revisa la conexión con el motor y la franja muestra el resultado real.
  if(!ENG?.rutas&&OPERATORS.includes(ROLE)&&sv.ep.length){const nav=NAV;runEngineCheck().then(()=>{const b=document.querySelector('#app .svband span:nth-child(3)');if(b&&nav===NAV)b.innerHTML=svcChip(sv)}).catch(()=>{})}}
@@ -3212,7 +3333,7 @@ const fmtF=v=>{const d=new Date(v);return isNaN(d)?'—':d.toLocaleDateString('e
 const haceDias=v=>{const n=Math.floor((Date.now()-new Date(v))/86400000);return n<=0?'hoy':n===1?'hace 1 día':'hace '+n+' días'};
 async function etapasData(base){
  if(live())return api('GET','/api/v1/seguimiento/etapas');
- return {fecha_carga:new Date().toISOString(),etapas:(base||[]).map(e=>({id_estudiante:e.id,etapa:'IDENTIFICADO',identificado_at:demoFecha(e.id),...(mockEt[e.id]||{})}))}}
+ return {fecha_carga:new Date().toISOString(),tutores:[...new Set((base||[]).filter(e=>e.curso&&e.paralelo).map(e=>e.curso+'|'+e.paralelo))].map(k=>{const [curso,paralelo]=k.split('|');return {nombre:'Tutor de '+curso+' '+paralelo,correo:null,curso,paralelo}}),etapas:(base||[]).map(e=>({id_estudiante:e.id,etapa:'IDENTIFICADO',identificado_at:demoFecha(e.id),...(mockEt[e.id]||{})}))}}
 async function setEtapa(id,etapa,doc){
  if(live())return api('PUT','/api/v1/students/'+encodeURIComponent(id)+'/etapa',{etapa,...(doc||{})});
  const cur=mockEt[id]||{},k={DOCENTE_AVISADO:'docente_avisado_at',REUNION_FAMILIA:'reunion_familia_at',CERRADO:'cerrado_at'},i=ETAPAS.findIndex(x=>x[0]===etapa),n={...cur,etapa};
@@ -3257,6 +3378,10 @@ async function seguimiento(){
  const L=R2.estudiantes,back=['admin','dece','rectoria'].includes(ROLE);let D;
  const cargarEt=async()=>{D=await etapasData(L)};
  try{await cargarEt()}catch(e){if(e.message===STALE)throw e;$('#app').innerHTML=`<span class="badge">Seguimiento</span><h1>Seguimiento de <em>estudiantes</em></h1>${avisoRespaldo(R2)}<div class="errbox">${esc(e.message)}</div>`;return}
+ const normC=c=>String(c||'').toLowerCase().replace(/\s+/g,'');
+ // Responsable: el docente que se avisó; si aún no hay, el tutor del paralelo.
+ const tutorDe=e=>(D.tutores||[]).find(t=>normC(t.curso)===normC(e.curso)&&String(t.paralelo).toUpperCase()===String(e.paralelo).toUpperCase());
+ const resp=(e,et)=>et.docente_nombre||tutorDe(e)?.nombre||'';
  const filasDe=()=>{const eM={};D.etapas.forEach(x=>eM[x.id_estudiante]=x);
   return L.filter(e=>e.semaforo!=='VERDE'||(eM[e.id]&&eM[e.id].etapa!=='IDENTIFICADO')).map(e=>{const et=eM[e.id]||{etapa:'IDENTIFICADO',identificado_at:D.fecha_carga};return {e,et,i:ETAPAS.findIndex(x=>x[0]===et.etapa)}})};
  const fechaEt=(et,i)=>[et.identificado_at,et.docente_avisado_at,et.reunion_familia_at,et.cerrado_at][i];
@@ -3266,21 +3391,21 @@ async function seguimiento(){
  $('#app').innerHTML=`<span class="badge">${esc(ROLE_NAME[ROLE]||ROLE)}</span><h1>Seguimiento de <em>estudiantes</em></h1>
   <p class="sub">En qué punto está cada estudiante: identificado, docente avisado por correo, reunión del docente con la familia, y cerrado. Toca una etapa para filtrar.${live()?'':' Estás en la demostración: no se envían correos.'}</p>
   <div class="stg" id="sgStg"></div>
-  <div class="filt" style="margin-top:14px"><select id="sgDoc" aria-label="Filtrar por docente"></select><input id="sgQ" class="fq" type="search" placeholder="Buscar por nombre, código o curso" aria-label="Buscar estudiante" value="${esc(SG.q)}"></div>
+  <div class="filt" style="margin-top:14px"><select id="sgDoc" aria-label="Filtrar por responsable"></select><input id="sgQ" class="fq" type="search" placeholder="Buscar por nombre, código o curso" aria-label="Buscar estudiante" value="${esc(SG.q)}"></div>
   <div class="card" id="sgTab" style="margin-top:12px;overflow:auto"></div>
   <div class="card" style="margin-top:18px"><h3 style="margin-top:0">Últimas notas de acompañamiento</h3>${notas.length?notas.slice(0,15).map(n=>`<div class="segrow"><div><b>${esc(n.nombre||n.id_estudiante)}</b> <span class="mini2">${esc(SEG_TIPOS[n.tipo]||n.tipo)} · ${esc(n.autor_usuario||'')} · ${esc(segFecha(n.created_at))}</span><p>${esc(n.nota)}</p></div><button class="btn sec" data-seg="${esc(n.id_estudiante)}">Abrir ficha</button></div>`).join(''):'<div class="seg-vacio">Todavía no hay notas. Abre la ficha de un estudiante y escribe la primera.</div>'}</div>`;
  const draw=()=>{
-  const todas=filasDe(),docs=[...new Set(todas.map(f=>f.et.docente_nombre).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),q=SG.q.toLowerCase().trim();
-  $('#sgDoc').innerHTML=`<option value="">Todos los docentes</option><option value="__sin" ${SG.doc==='__sin'?'selected':''}>Sin docente asignado</option>${docs.map(d=>`<option ${SG.doc===d?'selected':''}>${esc(d)}</option>`).join('')}`;
-  const base=todas.filter(f=>(!SG.doc||(SG.doc==='__sin'?!f.et.docente_nombre:f.et.docente_nombre===SG.doc))&&(!q||`${f.e.nombre} ${f.e.id} ${f.e.curso} ${f.e.paralelo}`.toLowerCase().includes(q)));
+  const todas=filasDe(),docs=[...new Set(todas.map(f=>resp(f.e,f.et)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),q=SG.q.toLowerCase().trim();
+  $('#sgDoc').innerHTML=`<option value="">Todos los responsables</option><option value="__sin" ${SG.doc==='__sin'?'selected':''}>Sin responsable</option>${docs.map(d=>`<option ${SG.doc===d?'selected':''}>${esc(d)}</option>`).join('')}`;
+  const base=todas.filter(f=>(!SG.doc||(SG.doc==='__sin'?!resp(f.e,f.et):resp(f.e,f.et)===SG.doc))&&(!q||`${f.e.nombre} ${f.e.id} ${f.e.curso} ${f.e.paralelo}`.toLowerCase().includes(q)));
   $('#sgStg').innerHTML=ETAPAS.map((x,i)=>`<button type="button" data-et="${x[0]}" class="${SG.etapa===x[0]?'on':''}" aria-pressed="${SG.etapa===x[0]}"><span class="n">${base.filter(f=>f.i===i).length}</span><b>${x[1]}</b><small>${x[2]}</small></button>`).join('');
   const l=base.filter(f=>!SG.etapa||f.et.etapa===SG.etapa).sort((a,b)=>cmp[SG.k](a,b)*SG.d);
   const th=(k,t)=>`<th class="srt ${SG.k===k?'on':''}" data-k="${k}" tabindex="0" role="button">${t}${SG.k===k?(SG.d===1?' ↑':' ↓'):''}</th>`;
-  $('#sgTab').innerHTML=l.length?`<table class="tt"><tr>${th('sem','Semáforo')}${th('nom','Estudiante')}${th('fecha','Identificado')}<th>Dónde va</th><th>Docente</th><th>Acción</th></tr>${l.map(({e,et,i})=>{
+  $('#sgTab').innerHTML=l.length?`<table class="tt"><tr>${th('sem','Semáforo')}${th('nom','Estudiante')}${th('fecha','Identificado')}<th>Dónde va</th><th>Responsable</th><th>Acción</th></tr>${l.map(({e,et,i})=>{
    const trk=ETAPAS.map((x,k)=>`<div class="tn ${k<i?'ok':k===i?'now':''}"><span class="d">${k<i?'✓':k+1}</span><em>${x[1]}</em>${k<=i&&fechaEt(et,k)?`<small>${fmtF(fechaEt(et,k))}</small>`:''}</div>`).join('');
    const sig=ETAPAS[i+1],txt=['Avisar al docente','Registrar reunión con la familia','Cerrar seguimiento'][i];
    return `<tr class="sgrow" data-id="${esc(e.id)}"><td>${chip(e.semaforo)}</td><td><b>${esc(e.nombre)}</b><div class="mini2">${esc(e.curso)} ${esc(e.paralelo)}</div><a class="lkf" style="color:var(--a-acc);font-size:12.5px;cursor:pointer" data-f="${esc(e.id)}">Ver ficha y notas</a> · <a style="color:var(--a-acc);font-size:12.5px;cursor:pointer;font-weight:600" data-informe="${esc(e.id)}">Informe</a></td>
-    <td class="fdate">${fmtF(et.identificado_at)}<small>${haceDias(et.identificado_at)}</small></td><td><div class="trk">${trk}</div></td><td>${esc(et.docente_nombre||'—')}</td>
+    <td class="fdate">${fmtF(et.identificado_at)}<small>${haceDias(et.identificado_at)}</small></td><td><div class="trk">${trk}</div></td><td>${resp(e,et)?`<b>${esc(resp(e,et))}</b>${et.docente_nombre?'':'<div class="mini2">Tutor del paralelo</div>'}`:'—'}</td>
     <td><div class="sgact">${sig?`<button class="btn y" data-next="${esc(e.id)}" data-i="${i}">${txt}</button>`:'<span class="etp e3">Cerrado ✓</span>'}${back&&i>0?`<button class="lk" data-prev="${esc(e.id)}" data-i="${i}">↩ Volver a «${ETAPAS[i-1][1]}»</button>`:''}</div><div class="sgslot"></div></td></tr>`}).join('')}</table><p class="note">${l.length} estudiantes. Se ordena por fecha de identificación: arriba, quien lleva más tiempo esperando.</p>`:'<div class="seg-vacio">No hay estudiantes con esos filtros.</div>';
   document.querySelectorAll('#sgStg [data-et]').forEach(b=>b.onclick=()=>{SG.etapa=SG.etapa===b.dataset.et?'':b.dataset.et;draw()});
   $('#sgDoc').onchange=e=>{SG.doc=e.target.value;draw()};
@@ -3290,7 +3415,7 @@ async function seguimiento(){
   const mover=async(id,etapa,doc,msg)=>{await setEtapa(id,etapa,doc);toast(msg);await cargarEt();draw()};
   document.querySelectorAll('[data-prev]').forEach(b=>b.onclick=guard(()=>mover(b.dataset.prev,ETAPAS[+b.dataset.i-1][0],null,'Etapa devuelta')));
   document.querySelectorAll('[data-next]').forEach(b=>b.onclick=guard(async()=>{const id=b.dataset.next,i=+b.dataset.i,sig=ETAPAS[i+1][0];
-   if(sig==='DOCENTE_AVISADO'){const slot=b.closest('td').querySelector('.sgslot'),et=D.etapas.find(x=>x.id_estudiante===id)||{};
+   if(sig==='DOCENTE_AVISADO'){const slot=b.closest('td').querySelector('.sgslot'),est=L.find(x=>x.id===id)||{},tu=tutorDe(est)||{},et0=D.etapas.find(x=>x.id_estudiante===id)||{},et={...et0,docente_nombre:et0.docente_nombre||(tu.correo?tu.nombre:''),docente_correo:et0.docente_correo||tu.correo||''};
     slot.innerHTML=`<form class="sgform"><input name="n" placeholder="Nombre del docente" maxlength="120" required value="${esc(et.docente_nombre||'')}"><input name="c" type="email" placeholder="Correo del docente" maxlength="254" required value="${esc(et.docente_correo||'')}"><button class="btn y" type="submit">Enviar aviso por correo</button>${live()?'':'<small style="color:var(--a-muted)">En la demostración no se envía el correo.</small>'}</form>`;
     slot.querySelector('input').focus();slot.querySelector('form').onsubmit=guard(async ev=>{ev.preventDefault();const f=ev.target,n=f.n.value.trim(),c=f.c.value.trim();if(n.length<2||!/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(c))throw new Error('Escribe el nombre y un correo válido.');
      await mover(id,sig,{docente_nombre:n,docente_correo:c},live()?'Aviso en cola: el correo sale en unos segundos':'Etapa registrada (demostración)')});return}
@@ -3322,7 +3447,8 @@ async function aula(){
  const S={...R2.resumen,total:L.length,por_semaforo:L.reduce((a,e)=>(a[e.semaforo]=(a[e.semaforo]||0)+1,a),{})};
  const dias={};let totalDias=0;
  const sumar=ds=>{ds.forEach(d=>{const t=dias[d.fecha]=dias[d.fecha]||{P:0,I:0,J:0,A:0,tot:0};t.tot++;if(d.estado==='presente')t.P++;else if(d.estado==='falta_injustificada')t.I++;else if(d.estado==='falta_justificada')t.J++;else if(d.estado==='atraso')t.A++;});if(ds.length)totalDias=Math.max(totalDias,ds.length)};
- const cola=L.slice();await Promise.all(Array.from({length:8},async()=>{while(cola.length){const e=cola.shift();try{sumar(await asistenciaDias(e.id))}catch(err){if(err.message===STALE)throw err}}}));
+ if(live()&&L.length){const[c0,p0]=[L[0].curso,L[0].paralelo];try{const A=await api('GET','/api/v1/aula/asistencia?curso='+encodeURIComponent(c0)+'&paralelo='+encodeURIComponent(p0));Object.assign(dias,A.por_dia);totalDias=A.dias_estudiante}catch(err){if(err.message===STALE)throw err}}
+ else{const cola=L.slice();await Promise.all(Array.from({length:8},async()=>{while(cola.length){const e=cola.shift();try{sumar(await asistenciaDias(e.id))}catch(err){if(err.message===STALE)throw err}}}))}
  const fechas=Object.keys(dias).sort();
  const faltasHoy=L.filter(e=>N(e.asistencia)!=null&&N(e.asistencia)<80).length;
  const motivos={};L.forEach(e=>{let k=e.factor_principal||'Otro';if(k==='Pagos'&&!FIN_ROLES.includes(ROLE))k='Otro';motivos[k]=(motivos[k]||0)+1});
@@ -3411,10 +3537,11 @@ async function evaluaciones(){
   const pr=d.preguntas,temas=live()?d.temas:temasDe(pr),debiles=temas.filter(x=>x.pct<70&&x.tema!=='Sin tema asignado').slice(0,3);
   $('#evDet').innerHTML=`<div class="card ev-det"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(ev.titulo)}</h3><p class="mini2" style="margin:4px 0 0">${esc(ev.materia)} · ${esc(ev.curso)} ${esc(ev.paralelo)} · ${ev.n_hojas} hojas leídas</p></div>${sem(c,t)}</div>
    ${ro?'':'<div class="ev-aviso"><b>Revisa antes de confirmar.</b> La lectura la hizo una IA y puede equivocarse. Pon el tema de cada pregunta para ver qué reforzar. Los códigos de estudiante son solo códigos, nunca nombres.</div>'}
+   ${ev.error?`<div class="errbox" style="margin-top:12px">${esc(ev.error)}. Vuelve a subir esas fotos o carga esas hojas por CSV.</div>`:''}
    <h3 style="margin:18px 0 0">Qué reforzar</h3>
-   ${debiles.length?`<div class="ev-reforzar">${debiles.map((x,i)=>`<div class="ev-ref r${i+1}"><span class="n">${x.pct.toLocaleString('es',{maximumFractionDigits:1})} %</span><b>${esc(x.tema)}</b><small>de aciertos · preguntas ${x.preguntas.join(', ')}</small></div>`).join('')}</div>`:'<p class="mini2">Asigna un tema a cada pregunta (abajo) y aquí aparecerán los temas con más dificultad. Si todo está por encima del 70 %, no hace falta reforzar.</p>'}
+   ${debiles.length?`<div class="ev-reforzar">${debiles.map((x,i)=>`<div class="ev-ref r${i+1}"><span class="n">${x.pct.toLocaleString('es',{useGrouping:'always',maximumFractionDigits:1})} %</span><b>${esc(x.tema)}</b><small>de aciertos · preguntas ${x.preguntas.join(', ')}</small></div>`).join('')}</div>`:'<p class="mini2">Asigna un tema a cada pregunta (abajo) y aquí aparecerán los temas con más dificultad. Si todo está por encima del 70 %, no hace falta reforzar.</p>'}
    <h3 style="margin:18px 0 0">Mapa de dificultad por pregunta</h3><p class="mini2" style="margin:4px 0 0">Cada barra es el porcentaje de estudiantes que acertó esa pregunta.</p>
-   <div class="ev-map">${pr.map(p=>`<div class="ev-row"><span class="qn">P${p.numero}</span><div class="evb" role="img" aria-label="Pregunta ${p.numero}: ${p.pct==null?'sin datos':p.pct+' % de aciertos'}"><i data-w="${p.pct||0}" style="background:${pcColor(p.pct)}"></i></div><span class="pcv">${p.pct==null?'—':p.pct.toLocaleString('es',{maximumFractionDigits:0})+' %'}</span><input data-n="${p.numero}" value="${esc(p.tema||'')}" maxlength="80" placeholder="Tema" aria-label="Tema de la pregunta ${p.numero}" ${ro?'disabled':''}></div>`).join('')}</div>
+   <div class="ev-map">${pr.map(p=>`<div class="ev-row"><span class="qn">P${p.numero}</span><div class="evb" role="img" aria-label="Pregunta ${p.numero}: ${p.pct==null?'sin datos':p.pct+' % de aciertos'}"><i data-w="${p.pct||0}" style="background:${pcColor(p.pct)}"></i></div><span class="pcv">${p.pct==null?'—':p.pct.toLocaleString('es',{useGrouping:'always',maximumFractionDigits:0})+' %'}</span><input data-n="${p.numero}" value="${esc(p.tema||'')}" maxlength="80" placeholder="Tema" aria-label="Tema de la pregunta ${p.numero}" ${ro?'disabled':''}></div>`).join('')}</div>
    ${ro?'<p class="mini2" style="margin-top:14px">Evaluación confirmada: ya no se puede editar.</p>':'<div class="ev-acc"><button class="btn sec" id="evSaveT">Guardar temas</button><button class="btn y" id="evOk">Confirmar resultados</button></div>'}
    <div class="ev-acc"><button class="btn sec" id="evCopy">Copiar resumen para el docente</button></div></div>`;
   requestAnimationFrame(()=>document.querySelectorAll('.ev-row .evb i').forEach(i=>i.style.width=i.dataset.w+'%'));
@@ -3442,7 +3569,7 @@ async function evaluaciones(){
 
 // ================= Informes: del estudiante (pantalla y PDF) y del curso =================
 let INF_ID=null;
-const f1=(x,d=1)=>x==null?'—':Number(x).toLocaleString('es',{minimumFractionDigits:0,maximumFractionDigits:d});
+const f1=(x,d=1)=>x==null?'—':Number(x).toLocaleString('es',{useGrouping:'always',minimumFractionDigits:0,maximumFractionDigits:d});
 const INF_PASOS={tutoria_academica:['Tutoría semanal de refuerzo','Docente tutor','Esta semana','Una tutoría por semana en las materias con nota menor a 7{mat}. Fijar tareas pequeñas y revisar el avance cada viernes.'],seguimiento_asistencia:['Hablar con la familia sobre las faltas','Inspección o tutor','Hoy','Llamar a la familia el mismo día de cada falta, entender la causa y acordar un plan. Revisar cada viernes.'],apoyo_socioemocional:['Acompañamiento del DECE','DECE','En los próximos 3 días','Una entrevista individual y seguimiento cada 15 días. Si la causa está en casa, coordinar con la familia.']};
 const infProblema=(k,r)=>({grade_gap:['Notas bajas',`Su promedio es ${f1(r.average)} sobre 10. Con menos de 7,5 aumenta el riesgo de repetir el año o dejar el colegio.`],grade_decline:['Sus notas están bajando',`En el último corte bajó ${f1(Math.abs(r.delta_nota_ultimo_corte||0))} puntos. Esta caída suele avisar antes que el promedio total.`],age_lag:['Tiene más edad que sus compañeros de curso',`Lleva ${r.rezago_edad} año(s) de retraso. Quien ya repitió un año tiene más riesgo de no terminar.`],transition:['Está cambiando de ciclo','Pasa de un nivel a otro (por ejemplo, de básica a bachillerato). En ese cambio se pierden muchos estudiantes.'],nee:['Necesita apoyos por su condición educativa','Tiene una necesidad educativa especial. Sin los apoyos a tiempo, aumenta el riesgo de que abandone.'],absence_fraction:['Falta a clases sin justificar',`No asistió, sin avisar, al ${f1(r.unjustifiedAbsence)} % de las clases. Faltar seguido es la señal más temprana de abandono.`],absence_streak:['Falta varios días seguidos',`Su racha más larga sin justificar fue de ${r.racha_faltas_injustificadas} ${r.racha_faltas_injustificadas==1?'día':'días'} seguidos.`],wellbeing_gap:['Su bienestar está bajo',`Su bienestar que reportó es ${f1(r.score_bienestar)} de 5 (menos de 3 preocupa). Conviene una conversación con el DECE.`]})[k];
 const CAL_COD={P:'presente',I:'falta_injustificada',J:'falta_justificada',A:'atraso'};
@@ -3550,7 +3677,10 @@ async function informe(){
  let IA=null;const resumen=()=>`${IA?IA.resumen+'\n\nQué pasa:\n'+IA.que_pasa.map(x=>'- '+x).join('\n')+'\n\nQué hacer:\n'+IA.que_hacer.map(x=>'- '+x).join('\n')+'\n\n---\n':''}${d.resumen}\n\nQué problema tiene:\n${d.problemas.map((p,i)=>`${i+1}. ${p.titulo}. ${p.explicacion}`).join('\n')}\n\nCómo mitigarlo:\n${d.que_hacer.filter(a=>a.tiene_efecto).map(a=>`- ${a.accion} (${a.responsable}, ${a.cuando}): ${a.como}`).join('\n')}`;
  $('#infBack').onclick=guard(()=>show('seguimiento'));
  if($('#infIA'))$('#infIA').onclick=async()=>{const b=$('#infIA');b.disabled=true;b.textContent='Redactando…';
-  try{const r=await api('POST','/api/v1/students/'+encodeURIComponent(E.id)+'/informe/redactar');IA=r.redaccion;
+  try{let r=await api('POST','/api/v1/students/'+encodeURIComponent(E.id)+'/informe/redactar');
+   // La IA responde aparte: se consulta cada 2 s, hasta 90 s.
+   for(let i=0;r&&r.poll_url&&r.estado!=='LISTA'&&i<45;i++){if(r.estado==='ERROR')throw new Error(r.error);await new Promise(ok=>setTimeout(ok,2000));r=await api('GET',r.poll_url)}
+   if(!r||!r.redaccion)throw new Error((r&&r.error)||'La IA tardó demasiado. Se muestra el informe normal.');IA=r.redaccion;
    $('#infIAbox').innerHTML=`<div class="inf-ia"><b>En palabras simples</b><p>${esc(IA.resumen)}</p><h4>Qué está pasando</h4><ul>${IA.que_pasa.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h4>Qué hacer</h4><ul>${IA.que_hacer.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small>${esc(r.aviso)}</small></div>`;b.textContent='Volver a redactar'}
   catch(e){toast(e.message||'No se pudo redactar');b.textContent='Explicar en palabras simples (IA)'}b.disabled=false};
  $('#infCopy').onclick=guard(async()=>{await navigator.clipboard.writeText(resumen());toast('Resumen copiado')});
@@ -3626,9 +3756,9 @@ async function usuarios(){
  const grupos=[...new Set(C.map(c=>c.grupo).filter(Boolean))];
  $('#app').innerHTML=`<span class="badge">Administración</span><h1>Colegios y <em>usuarios</em></h1>
  <p class="sub">Crea cada colegio con su logo y sus cuentas. Cada persona entra con su usuario, ve solo los datos de su colegio y el logo de su colegio.</p>
- <div class="kpis3"><div class="kc"><span>Colegios</span><b>${C.length}</b></div><div class="kc"><span>Estudiantes</span><b>${C.reduce((a,c)=>a+(c.estudiantes||0),0).toLocaleString('es')}</b></div><div class="kc"><span>Cuentas</span><b>${L.length}</b></div></div>
+ <div class="kpis3"><div class="kc"><span>Colegios</span><b>${C.length}</b></div><div class="kc"><span>Estudiantes</span><b>${C.reduce((a,c)=>a+(c.estudiantes||0),0).toLocaleString('es',{useGrouping:'always'})}</b></div><div class="kc"><span>Cuentas</span><b>${L.length}</b></div></div>
  <div class="card" style="margin-top:18px"><h3>Colegios</h3><table class="tt"><tr><th>Colegio</th><th>Provincia</th><th>Plan</th><th>Grupo</th><th>Estudiantes</th><th>Cuentas</th><th>Estado</th><th></th></tr>
- ${C.map(c=>`<tr><td><div class="col-n">${logoCol(c)}<b>${esc(c.nombre)}</b></div></td><td>${esc(c.provincia||'—')}</td><td>${esc(c.plan||'—')}</td><td>${esc(c.grupo||'—')}</td><td>${(c.estudiantes||0).toLocaleString('es')}</td><td>${c.usuarios||0}</td><td>${c.activo?sem('VERDE','Activo'):sem('ROJO','Desactivado')}</td>
+ ${C.map(c=>`<tr><td><div class="col-n">${logoCol(c)}<b>${esc(c.nombre)}</b></div></td><td>${esc(c.provincia||'—')}</td><td>${esc(c.plan||'—')}</td><td>${esc(c.grupo||'—')}</td><td>${(c.estudiantes||0).toLocaleString('es',{useGrouping:'always'})}</td><td>${c.usuarios||0}</td><td>${c.activo?sem('VERDE','Activo'):sem('ROJO','Desactivado')}</td>
  <td style="white-space:nowrap"><button class="btn sec" data-cedit="${esc(c.id)}" style="padding:6px 12px;font-size:12px">Editar</button></td></tr>`).join('')||'<tr><td colspan="8" class="mini2">Todavía no hay colegios.</td></tr>'}</table><div id="cedit"></div></div>
  <div class="card" style="margin-top:18px;max-width:760px"><h3>Crear un colegio</h3><form id="cf" novalidate style="display:grid;gap:10px">
   <label class="ulab">Nombre del colegio<input name="nombre" placeholder="Unidad Educativa Andina" autocomplete="off"></label>
@@ -3661,11 +3791,13 @@ const qc=b=>b.dataset.c?'?colegio='+encodeURIComponent(b.dataset.c):'';
    <label class="ulab">Grupo<input name="grupo" value="${esc(c.grupo||'')}"></label><label class="ulab">Logo (https://…)<input name="logo_url" value="${esc(c.logo_url||'')}"></label>
    <label class="ulab">Datos que sube<select name="modo_datos">${[['synthetic_official','Sintéticos (demostración)'],['pilot_authorized','Reales · piloto autorizado'],['production','Reales · producción']].map(([v,t])=>`<option value="${v}" ${(c.modo_datos||'synthetic_official')===v?'selected':''}>${t}</option>`).join('')}</select></label>
    <label class="ulab">Autorización del colegio <small>(acta, convenio o documento; obligatoria con datos reales)</small><input name="autorizacion_ref" value="${esc(c.autorizacion_ref||'')}" maxlength="200"></label>
+   <label class="ulab">Código en el motor <small>(lo entrega E-Pakty; vacío usa el del servidor)</small><input name="school_id_motor" value="${esc(c.school_id_motor||'')}" maxlength="60" pattern="[A-Za-z0-9_-]{3,60}"></label>
    ${c.autorizado_at?`<small class="mini2">Autorizado por ${esc(c.autorizado_por||'—')} el ${esc(new Date(c.autorizado_at).toLocaleDateString('es'))}</small>`:''}
    <label class="chk"><input type="checkbox" name="activo" ${c.activo?'checked':''}><span>Colegio activo</span></label>
    <div style="display:flex;gap:8px"><button class="btn" type="submit">Guardar</button><button class="btn sec" type="button" id="cx">Cancelar</button></div><div id="cer"></div></form>`;
   $('#cx').onclick=()=>{$('#cedit').innerHTML=''};
   $('#ce').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),body={nombre:f.get('nombre').trim(),provincia:(f.get('provincia')||'').trim()||null,grupo:(f.get('grupo')||'').trim()||null,logo_url:(f.get('logo_url')||'').trim()||null,activo:f.has('activo')};
+   const sm=(f.get('school_id_motor')||'').trim();if(sm&&sm!==(c.school_id_motor||''))body.school_id_motor=sm;
    const md=f.get('modo_datos'),ar=(f.get('autorizacion_ref')||'').trim();if(md!==(c.modo_datos||'synthetic_official')||ar!==(c.autorizacion_ref||'')){body.modo_datos=md;if(ar)body.autorizacion_ref=ar}
    try{await api('PATCH','/api/v1/admin/colegios/'+encodeURIComponent(c.id),body);toast('Colegio actualizado');await usuarios()}catch(err){$('#cer').innerHTML=`<div class="errbox">${esc(err.message)}</div>`}}});
  const uc=$('#uc');if(uc)uc.onchange=()=>document.querySelectorAll('#utab tr[data-col]').forEach(r=>{r.style.display=!uc.value||r.dataset.col===uc.value?'':'none'});
@@ -3731,8 +3863,14 @@ const APP=['aula','informe','informecurso','evaluaciones','seguimiento','servici
 const SIDE=[['Inicio'],['grid','Servicios','servicios'],['home','Resumen','demo'],
  ['Estudiantes'],['home','Mi aula','aula'],['bell','A quién acompañar','resultados'],['users','Semáforo pedagógico','estudiantes'],['grid','DECE e inclusión','dece'],['chat','Intervenciones','casos'],['users','Seguimiento','seguimiento'],['chart','Evaluaciones','evaluaciones'],['grid','Informe del curso','informecurso'],
  ['Colegio'],['bell','Resumen de Rectoría','resumen'],['chart','Colecturía','colecturia'],['chart','Docentes y horarios','vice'],['users','Admisiones','admisiones'],
- ['Modelos'],['chart','Modelos y negocio','@mod'],
- ['E-Pakty Admin'],['upload','Carga de datos','carga'],['grid','Integraciones','estado'],['users','Colegios y usuarios','usuarios'],['grid','Mi cuenta','cuenta']];
+ ['@modgrp'],['chart','@modlbl','@mod'],
+ ['Administración'],['upload','Carga de datos','carga'],['grid','Integraciones','estado'],['users','Colegios y usuarios','usuarios'],
+ ['Cuenta'],['grid','Mi cuenta','cuenta']];
+const ESCOLAR=r=>['rectoria','dece','tutor','inspeccion','colecturia','admisiones'].includes(r);
+// En las pantallas del colegio no se muestran nombres técnicos (modelos, proveedores, entornos): solo lo que hace cada pieza.
+const claroTec=t=>!ESCOLAR(ROLE)?String(t??''):String(t??'').replace(/n8n \+ /g,'').replace(/n8n \(flujos y Nova Lite\)/g,'Correos y borradores')
+ .replace(/(Motor )?TabM mini[‑-]FiLM( v[\d.]+)?( y [^,]*)?/g,'Motor de predicción E-Pakty').replace(/Amazon Nova Lite( vía n8n)?/g,'Asistente de redacción')
+ .replace(/\bstaging\b|\bdevelopment\b/gi,'pruebas').replace(/\bproduction\b/gi,'en línea');
 const MOD_TABS=[['ceodash','CEO'],['mlops','MLOps'],['tenants','Colegios'],['datalake','Datos sin nombres'],['n8nobs','Avisos'],['modelos','Cómo se calcula'],['territorio','Zona del colegio'],['territorios','Comparar zonas']];
 const modFirst=()=>MOD_TABS.find(x=>can(x[0]))?.[0];
 // La vitrina general (Servicios y Resumen) es para administración; cada rol entra directo a su trabajo.
@@ -3747,8 +3885,8 @@ function injectTabs(v){if(!MOD_TABS.some(x=>x[0]===v))return;const T=MOD_TABS.fi
 function buildSide(){
  const items=[];let grp=null;
  for(const s of SIDE){if(s.length===1){grp=s[0];continue}if(!sideOk(s[2]))continue;
-  if(grp){items.push(`<div class="side-h">${esc(grp)}</div>`);grp=null}
-  items.push(s[2]==='@mod'?`<button data-v="${modFirst()}" data-mod="1">${ico(s[0])}<span>${s[1]}</span></button>`:`<button data-v="${s[2]}">${ico(s[0])}<span>${s[1]}</span></button>`)}
+  if(grp){items.push(`<div class="side-h">${esc(grp==='@modgrp'?(ESCOLAR(ROLE)?'Zona':'Modelos'):grp)}</div>`);grp=null}
+  items.push(s[2]==='@mod'?`<button data-v="${modFirst()}" data-mod="1">${ico(s[0])}<span>${ESCOLAR(ROLE)?'Contexto territorial':'Modelos y negocio'}</span></button>`:`<button data-v="${s[2]}">${ico(s[0])}<span>${s[1]}</span></button>`)}
  const side=$('#sideItems'),html=items.join('')+`<button id="exitApp">${ico('out')}<span>Salir</span></button>`;
  // Redibujar el menú en cada clic lo devolvía arriba y los botones se movían bajo el dedo: solo se rehace si cambió.
  if(side.dataset.h!==html){const sc=side.parentElement?side.parentElement.scrollTop:0;side.innerHTML=html;side.dataset.h=html;if(side.parentElement)side.parentElement.scrollTop=sc}
@@ -3757,7 +3895,7 @@ function buildSide(){
  $('#rs')&&($('#rs').onchange=e=>{ROLE=e.target.value;dSel=0;show('demo')});
  $('#vc')&&($('#vc').onchange=guard(e=>{VER_COMO=e.target.value;try{VER_COMO?sessionStorage.setItem('ver_como',VER_COMO):sessionStorage.removeItem('ver_como')}catch(_){}
   ROLE=VER_COMO||'admin';MEMO.clear();AULA_SEL='';dSel=0;return show(home())}))}
-$('#icoBell').innerHTML=ico('bell',20);
+$('#icoBell').innerHTML=ico('bell',20);$('#anioLec').textContent='Año lectivo '+anioLectivo();
 // Campana: lo que esta persona tiene pendiente (borradores de la IA por aprobar, última carga), con acceso directo.
 async function avisos(){const L=[];
  if(can('casos')){if(live())await loadCases();

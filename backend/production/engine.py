@@ -32,21 +32,6 @@ def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
 
 
-def mint_jwt(secret: str, role: str, school_id: str, ttl_s: int = 60, now: float | None = None) -> str:
-    """Token HS256 de vida corta con el rol y el colegio YA verificados por la API (mismo formato que usa el motor con Supabase:
-    app_metadata.role y app_metadata.school_id). Lo firma el servidor con un secreto compartido; el navegador nunca lo ve."""
-    t = int(now or time.time())
-    header = _b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}, separators=(',', ':')).encode())
-    claims = _b64(json.dumps({'iss': 'epakti-bff', 'aud': 'authenticated', 'sub': f'bff:{role}', 'iat': t, 'exp': t + ttl_s, 'role': 'authenticated',
-                              'app_metadata': {'role': role, 'school_id': school_id}}, separators=(',', ':')).encode())
-    sig = _b64(hmac.new(secret.encode(), f'{header}.{claims}'.encode(), hashlib.sha256).digest())
-    return f'{header}.{claims}.{sig}'
-
-
-def _b64(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
-
-
 def mint_jwt(secret: str, contract_role: str, school_id: str, *, issuer: str = 'epakti-bff', ttl_s: int = 120, now: float | None = None) -> str:
     """Token HS256 de vida corta con la forma de un JWT de Supabase Auth (el motor lo verifica con SUPABASE_JWT_SECRET).
 
@@ -73,7 +58,6 @@ class EngineClient:
         if url.username or url.password:
             raise ValueError('EPAKTI_ENGINE_BASE_URL no puede llevar credenciales en la URL')
         self.base = base_url.rstrip('/')
-        self.jwt_secret = jwt_secret   # si existe, se envía un JWT firmado en lugar de «ROLE:...» (cuando Wilo apague los roles de prueba)
         self.jwt_secret = jwt_secret   # si existe, la autenticación va con un JWT firmado en vez del rol de prueba
         self.school_id = school_id   # colegio del motor (X-School-Id); lo fija el servidor, nunca el navegador
         self.api_key = api_key
@@ -92,12 +76,13 @@ class EngineClient:
     def _mark_down(self):
         self._down_until = time.monotonic() + self.DOWN_S
 
-    def request(self, method: str, path: str, role: str, *, json=None, params=None, headers=None):
+    def request(self, method: str, path: str, role: str, *, json=None, params=None, headers=None, school_id=None):
         self._check_down()
         contract_role = CONTRACT_ROLE[role]
+        sid = school_id or self.school_id   # cada colegio usa su código en el motor; sin código, el del servidor
         h = {'X-Epakti-Engine-Key': self.api_key, 'X-Epakti-Role': contract_role,
              # El stub de Wilo lee el rol de esta cabecera; el motor productivo usa la clave + X-Epakti-Role.
-             'Authorization': self._bearer(contract_role), **({'X-School-Id': self.school_id} if self.school_id else {}), **(headers or {})}
+             'Authorization': self._bearer(contract_role, sid), **({'X-School-Id': sid} if sid else {}), **(headers or {})}
         try:
             response = self.http.request(method, self.base + path, json=json, params=params, headers=h)
         except httpx.HTTPError as error:
@@ -113,9 +98,9 @@ class EngineClient:
             raise EngineUnavailable('Respuesta no JSON') from None
         return response.status_code, body
 
-    def _bearer(self, contract_role: str) -> str:
+    def _bearer(self, contract_role: str, school_id: str = '') -> str:
         if self.jwt_secret:
-            return 'Bearer ' + mint_jwt(self.jwt_secret, contract_role, self.school_id)
+            return 'Bearer ' + mint_jwt(self.jwt_secret, contract_role, school_id or self.school_id)
         return f'Bearer ROLE:{contract_role}'
 
     def is_live(self) -> bool:
@@ -130,11 +115,12 @@ class EngineClient:
                 raise EngineUnavailable('No se pudo consultar /health del motor') from None
         return self._live
 
-    def upload_csv(self, role: str, files: dict, data: dict, idempotency_key: str):
+    def upload_csv(self, role: str, files: dict, data: dict, idempotency_key: str, school_id=None):
         """EP-02C: sube los CSV del colegio al motor (multipart). Devuelve (status, cuerpo)."""
         contract_role = CONTRACT_ROLE[role]
-        h = {'X-Epakti-Engine-Key': self.api_key, 'X-Epakti-Role': contract_role, 'Authorization': self._bearer(contract_role),
-             'Idempotency-Key': idempotency_key, **({'X-School-Id': self.school_id} if self.school_id else {})}
+        sid = school_id or self.school_id
+        h = {'X-Epakti-Engine-Key': self.api_key, 'X-Epakti-Role': contract_role, 'Authorization': self._bearer(contract_role, sid),
+             'Idempotency-Key': idempotency_key, **({'X-School-Id': sid} if sid else {})}
         multipart = {name: (f'{name}.csv', content, 'text/csv') for name, content in files.items()}
         try:
             response = self.http.post(self.base + '/ingestion/upload-csv', data=data, files=multipart, headers=h, timeout=60)

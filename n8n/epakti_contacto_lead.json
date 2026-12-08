@@ -4,8 +4,9 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
+    "saveManualExecutions": false,
     "saveDataSuccessExecution": "none",
-    "saveDataErrorExecution": "all",
+    "saveDataErrorExecution": "none",
     "executionTimeout": 60
   },
   "nodes": [
@@ -45,8 +46,8 @@
         300
       ],
       "parameters": {
-        "fromEmail": "E-Pakty <chavezdan82@gmail.com>",
-        "toEmail": "chavezdan82@gmail.com",
+        "fromEmail": "={{ 'E-Pakty <' + ($env.EPAKTI_MAIL_FROM || 'no-reply@paktai-ec.com').replace(/^.*<|>.*$/g,'') + '>' }}",
+        "toEmail": "={{ $env.EPAKTI_ADMIN_EMAIL || $env.EPAKTI_TEST_RECIPIENT_EMAIL }}",
         "subject": "={{'Nuevo contacto: ' + $json.body.institucion}}",
         "emailFormat": "text",
         "text": "={{'Nombre: ' + $json.body.nombre_contacto + '\\nColegio: ' + $json.body.institucion + '\\nCorreo: ' + $json.body.correo + '\\nWhatsApp: ' + ($json.body.whatsapp_e164||'—') + '\\nCiudad: ' + ($json.body.ciudad||'—') + '\\nEstudiantes: ' + ($json.body.n_estudiantes_aprox||'—') + '\\nSistema actual: ' + ($json.body.erp_actual||'—') + '\\nMensaje: ' + ($json.body.mensaje||'—')}}",
@@ -79,7 +80,7 @@
       }
     },
     {
-      "id": "0134b468-f921-4361-bd28-a7f48e1c2f31",
+      "id": "cfe1bef7-163c-4712-84b4-62aeeb0f243a",
       "name": "Verificar firma HMAC",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,

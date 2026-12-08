@@ -71,7 +71,7 @@ class Repository:
                          (uuid4(), self.inst, key, kind, Jsonb(payload))).fetchone()
 
     # ================= Carga del colegio =================
-    def save_pipeline(self, run_id, hashes, tables, silver, gold, model, data_mode='synthetic_official'):
+    def save_pipeline(self, run_id, hashes, tables, silver, gold, model, data_mode='synthetic_official', abrir_casos=True):
         tenant = self.inst
         days = self.settings.pii_retention_days
         # LOPDP: los nombres van a la bóveda; Bronze, Silver y Gold quedan seudonimizados (código EST-xxx).
@@ -117,7 +117,8 @@ class Repository:
                 SELECT institution_id,id_estudiante FROM paktai_edu.gold_estudiantes WHERE institution_id=%s AND run_id=%s AND nivel_riesgo<>'Bajo'
                 ON CONFLICT DO NOTHING''', (tenant, run_id))
             critical = []
-            for r in gold_rows:
+            # Con motor, los casos se abren con su semáforo (apply_engine_triage); el modelo propio solo decide sin motor.
+            for r in (gold_rows if abrir_casos else []):
                 c.execute('''UPDATE paktai_edu.intervenciones_dece SET probabilidad=%s,updated_at=now()
                    WHERE institution_id=%s AND id_estudiante=%s AND estado_caso IN ('ABIERTA','EN_SEGUIMIENTO')''',
                           (r['risk'] / 100, tenant, r['id']))
@@ -129,16 +130,80 @@ class Repository:
             self.audit(c, 'pipeline_committed', {'run_id': run_id, 'counts': gold['summary']['riskCounts'], 'students': len(gold_rows)})
         return {'run_id': run_id, 'replayed': False, 'students': len(gold_rows), 'critical_queued': len(critical), 'bajas': bajas}
 
+    # Semáforo del motor → nivel que usan casos, seguimiento y avisos.
+    NIVEL_MOTOR = {'ROJO': 'Crítico', 'NARANJA': 'Moderado', 'AMARILLO': 'Moderado', 'VERDE': 'Bajo'}
+
+    @staticmethod
+    def engine_pct(e):
+        """Probabilidad de permanencia del motor: la operativa si la envía, si no la de validación (OOF)."""
+        for k in ('prob_operativa_permanencia_pct', 'prob_oof_permanencia_auditoria_pct', 'prob_oof_ausentismo_pct'):
+            try:
+                v = float(e.get(k))
+            except (TypeError, ValueError):
+                continue
+            if v == v: return v   # descarta NaN
+        return None
+
+    def apply_engine_triage(self, run_id, triage):
+        """El motor manda: su semáforo y probabilidad reemplazan los del modelo propio en Gold, abren los casos
+        urgentes (ROJO) y quedan como cifras de la carga."""
+        rows = [e for e in (triage or []) if e.get('codigo_estudiante')]
+        if not rows: return None
+        tenant = self.inst; counts = {'Crítico': 0, 'Moderado': 0, 'Bajo': 0}; probs = []; critical = []
+        with self.transaction() as c:
+            gold = {r['id_estudiante']: r['payload'] for r in c.execute(
+                'SELECT id_estudiante,payload FROM paktai_edu.gold_estudiantes WHERE institution_id=%s AND activo', (tenant,)).fetchall()}
+            for e in rows:
+                sid = e['codigo_estudiante']
+                if sid not in gold: continue
+                color = str(e.get('semaforo_docente_color') or 'VERDE').upper(); nivel = self.NIVEL_MOTOR.get(color, 'Bajo')
+                pct = self.engine_pct(e); counts[nivel] += 1
+                if pct is not None: probs.append(pct)
+                extra = {'fuente': 'motor', 'semaforo': color, 'riskLabel': nivel, 'foco': e.get('foco_pedagogico'),
+                         **({'risk': round(pct, 1)} if pct is not None else {})}
+                c.execute("UPDATE paktai_edu.gold_estudiantes SET nivel_riesgo=%s, probabilidad=coalesce(%s,probabilidad),"
+                          " payload=payload||%s, updated_at=now() WHERE institution_id=%s AND id_estudiante=%s",
+                          (nivel, None if pct is None else pct / 100, Jsonb(extra), tenant, sid))
+                if pct is not None:
+                    c.execute("UPDATE paktai_edu.intervenciones_dece SET probabilidad=%s,updated_at=now() WHERE institution_id=%s"
+                              " AND id_estudiante=%s AND estado_caso IN ('ABIERTA','EN_SEGUIMIENTO')", (pct / 100, tenant, sid))
+                if nivel != 'Bajo':
+                    c.execute('INSERT INTO paktai_edu.seguimiento_etapas(institution_id,id_estudiante) VALUES(%s,%s) ON CONFLICT DO NOTHING',
+                              (tenant, sid))
+                if color == 'ROJO':
+                    student = {**gold[sid], **extra, 'id': sid}
+                    student.setdefault('risk', 0); student.setdefault('value_risk_usd', 0)
+                    case, new = self._case(c, student)
+                    if new: critical.append(self.case_payload(student, case['id']))
+            if critical:
+                self.enqueue(c, 'motor:' + run_id, 'N8N', {'run_id': run_id, 'fuente': 'motor', 'estudiantes': critical})
+            resumen = {'fuente': 'motor', 'students': sum(counts.values()), 'critical': counts['Crítico'],
+                       'moderate': counts['Moderado'], 'low': counts['Bajo'],
+                       'averageRisk': round(sum(probs) / len(probs), 1) if probs else None}
+            try:
+                with c.transaction():   # requiere sql/13; sin ese permiso las cifras quedan en el resultado del trabajo
+                    c.execute('UPDATE paktai_edu.pipeline_runs SET summary=summary||%s WHERE institution_id=%s AND run_id=%s',
+                              (Jsonb(resumen), tenant, run_id))
+            except pg_errors.InsufficientPrivilege:
+                pass
+            self.audit(c, 'motor_triage_aplicado', {'run_id': run_id, 'counts': counts, 'casos_nuevos': len(critical)})
+        return {**resumen, 'critical_queued': len(critical)}
+
     NAME_SQL = "coalesce(v.full_name,'" + REDACTED + "')"
 
     def students(self, course=None, parallel=None):
         with self.transaction() as c:
-            return [r['payload'] for r in c.execute(f'''SELECT g.payload||jsonb_build_object('name',{self.NAME_SQL}) AS payload
+            rows = [r['payload'] for r in c.execute(f'''SELECT g.payload||jsonb_build_object('name',{self.NAME_SQL}) AS payload
                 FROM paktai_edu.gold_estudiantes g LEFT JOIN paktai_edu.student_pii_vault v
                   ON v.institution_id=g.institution_id AND v.student_pseudonym_id=g.id_estudiante
-                WHERE g.institution_id=%s AND g.activo AND (%s::text IS NULL OR g.grado_curso=%s)
+                WHERE g.institution_id=%s AND g.activo
                 AND (%s::text IS NULL OR g.paralelo=%s) ORDER BY g.probabilidad DESC''',
-                                                    (self.inst, course, course, parallel, parallel)).fetchall()]
+                                                    (self.inst, parallel, parallel)).fetchall()]
+        if course is not None:
+            from .privacy import norm_course
+            target = norm_course(course)
+            rows = [r for r in rows if norm_course(r.get('course')) == target]
+        return rows
 
     def student(self, student_id):
         """Expediente seudonimizado (sin nombre): es lo que viaja a n8n y al motor."""
@@ -236,13 +301,14 @@ class Repository:
                                                           (self.inst,)).fetchall()}
 
     # ================= Casos e intervenciones =================
-    def _case(self, c, student):
+    def _case(self, c, student, canal=None):
+        canal = canal or ('FINANCIERO' if student.get('driver_principal') == 'FINANCIERO' else 'PEDAGOGICO')
         candidate = uuid4()
         case = c.execute('''INSERT INTO paktai_edu.intervenciones_dece
-            (id,institution_id,id_estudiante,probabilidad,value_risk_usd) VALUES(%s,%s,%s,%s,%s)
-            ON CONFLICT(institution_id,id_estudiante) WHERE estado_caso IN ('ABIERTA','EN_SEGUIMIENTO')
+            (id,institution_id,id_estudiante,probabilidad,value_risk_usd,canal) VALUES(%s,%s,%s,%s,%s,%s)
+            ON CONFLICT(institution_id,id_estudiante,canal) WHERE estado_caso IN ('ABIERTA','EN_SEGUIMIENTO')
             DO UPDATE SET probabilidad=excluded.probabilidad,updated_at=now() RETURNING *''',
-                         (candidate, self.inst, student['id'], student['risk'] / 100, student['value_risk_usd'])).fetchone()
+                         (candidate, self.inst, student['id'], (student.get('risk') or 0) / 100, student.get('value_risk_usd') or 0, canal)).fetchone()
         return case, case['id'] == candidate
 
     @staticmethod
@@ -250,11 +316,14 @@ class Repository:
         allowed = ('id', 'driver_principal', 'risk', 'causas_pct', 'materia_critica', 'overdueMonths', 'tiene_nee')
         return {**{k: student.get(k) for k in allowed}, 'intervention_id': str(case_id)}
 
-    def intervene(self, student_id):
+    def intervene(self, student_id, canal='PEDAGOGICO'):
+        """Abre (o devuelve) el caso del canal pedido: PEDAGOGICO (DECE) o FINANCIERO (Colecturía)."""
         student = self.student(student_id)
         if not student: return None
+        if canal == 'FINANCIERO': student = {**student, 'driver_principal': 'FINANCIERO'}
+        elif student.get('driver_principal') == 'FINANCIERO': student = {**student, 'driver_principal': 'ACADEMICO'}
         with self.transaction() as c:
-            case, new = self._case(c, student)
+            case, new = self._case(c, student, canal)
             if new:
                 self.enqueue(c, 'case:' + str(case['id']), 'N8N', {'estudiantes': [self.case_payload(student, case['id'])]})
                 self._plantilla(c, case['id'], student)
@@ -287,6 +356,8 @@ class Repository:
         if case['agent'] or case['estado_caso'] not in ('ABIERTA', 'EN_SEGUIMIENTO'): return case
         student = self.student(case['id_estudiante'])
         if not student: return case
+        if case.get('canal') == 'FINANCIERO': student = {**student, 'driver_principal': 'FINANCIERO'}
+        elif student.get('driver_principal') == 'FINANCIERO': student = {**student, 'driver_principal': 'ACADEMICO'}
         with self.transaction() as c: self._plantilla(c, case['id'], student)
         return self.case(case['id'])
 
@@ -310,7 +381,7 @@ class Repository:
         """Casos del colegio, del más reciente al más antiguo (para el tablero de intervenciones)."""
         with self.transaction() as c:
             return c.execute(f'''SELECT i.id,i.id_estudiante,{self.NAME_SQL} AS nombre,g.grado_curso AS curso,g.paralelo,
-                g.nivel_riesgo,g.payload->>'driver_principal' AS driver,i.estado_caso,i.delivery_state,(i.agent IS NOT NULL) AS tiene_borrador,
+                g.nivel_riesgo,g.payload->>'driver_principal' AS driver,i.canal,i.estado_caso,i.delivery_state,(i.agent IS NOT NULL) AS tiene_borrador,
                 i.probabilidad,i.created_at,i.updated_at,
                 EXISTS(SELECT 1 FROM paktai_edu.outbox o WHERE o.institution_id=i.institution_id AND o.event_key='delivery:'||i.id::text) AS entrega_en_cola
                 FROM paktai_edu.intervenciones_dece i
@@ -327,6 +398,25 @@ class Repository:
                 WHERE institution_id=%s AND run_id=%s AND source_table='asistencia' AND payload->>'codigo_estudiante'=%s ORDER BY 1""",
                              (self.inst, run['run_id'], student_id)).fetchall()
 
+    def asistencia_paralelo(self, course, parallel):
+        """Asistencia del paralelo, día por día, en una sola consulta (antes eran 20 a 40 peticiones, una por estudiante)."""
+        with self.transaction() as c:
+            run = c.execute('SELECT run_id FROM paktai_edu.pipeline_runs WHERE institution_id=%s ORDER BY created_at DESC LIMIT 1', (self.inst,)).fetchone()
+            if not run: return {'por_dia': {}, 'dias_estudiante': 0}
+            rows = c.execute("""SELECT b.payload->>'fecha' AS fecha, b.payload->>'estado' AS estado, count(*) AS n
+                FROM paktai_edu.bronze_rows b JOIN paktai_edu.gold_estudiantes g
+                  ON g.institution_id=b.institution_id AND g.id_estudiante=b.payload->>'codigo_estudiante'
+                WHERE b.institution_id=%s AND b.run_id=%s AND b.source_table='asistencia' AND g.activo
+                  AND lower(replace(g.grado_curso,' ',''))=lower(replace(%s,' ','')) AND g.paralelo=%s
+                GROUP BY 1,2""", (self.inst, run['run_id'], course, parallel)).fetchall()
+        clave = {'presente': 'P', 'falta_injustificada': 'I', 'falta_justificada': 'J', 'atraso': 'A'}
+        por_dia = {}
+        for r in rows:
+            d = por_dia.setdefault(r['fecha'], {'P': 0, 'I': 0, 'J': 0, 'A': 0, 'tot': 0})
+            d['tot'] += r['n']
+            if r['estado'] in clave: d[clave[r['estado']]] += r['n']
+        return {'por_dia': dict(sorted(por_dia.items())), 'dias_estudiante': len(por_dia)}
+
     # ================= Tracking por etapas =================
     ETAPAS = ('IDENTIFICADO', 'DOCENTE_AVISADO', 'REUNION_FAMILIA', 'CERRADO')
 
@@ -334,7 +424,11 @@ class Repository:
         with self.transaction() as c:
             fecha = c.execute('SELECT created_at FROM paktai_edu.pipeline_runs WHERE institution_id=%s ORDER BY created_at DESC LIMIT 1', (self.inst,)).fetchone()
             rows = c.execute('SELECT * FROM paktai_edu.seguimiento_etapas WHERE institution_id=%s', (self.inst,)).fetchall()
-        return {'fecha_carga': fecha['created_at'] if fecha else None, 'etapas': rows}
+            # Tutor de cada paralelo: es el responsable por defecto de sus estudiantes en el seguimiento.
+            tutores = c.execute("SELECT display_name AS nombre, CASE WHEN username LIKE '%%@%%' THEN username END AS correo, course AS curso,"
+                                " parallel AS paralelo FROM paktai_edu.app_users WHERE institution_id=%s AND role='tutor' AND active"
+                                " AND course IS NOT NULL AND parallel IS NOT NULL ORDER BY created_at", (self.inst,)).fetchall()
+        return {'fecha_carga': fecha['created_at'] if fecha else None, 'etapas': rows, 'tutores': tutores}
 
     def set_etapa(self, student_id, etapa, docente_nombre, docente_correo, user, back_ok, informe=None):
         """Mueve al estudiante de etapa. Hacia atrás solo si se permite (administración, DECE, Rectoría). Al avisar al docente se encola el correo."""
@@ -355,11 +449,12 @@ class Repository:
             if etapa == 'DOCENTE_AVISADO': sets += ['docente_nombre=%s', 'docente_correo=%s']; vals += [docente_nombre, docente_correo]
             row = c.execute('UPDATE paktai_edu.seguimiento_etapas SET ' + ','.join(sets) + ' WHERE institution_id=%s AND id_estudiante=%s RETURNING *', (*vals, inst, student_id)).fetchone()
             if etapa == 'DOCENTE_AVISADO':
-                st = c.execute('SELECT grado_curso,paralelo,payload FROM paktai_edu.gold_estudiantes WHERE institution_id=%s AND id_estudiante=%s', (inst, student_id)).fetchone() or {}
+                st = c.execute('SELECT grado_curso,paralelo,probabilidad,payload FROM paktai_edu.gold_estudiantes WHERE institution_id=%s AND id_estudiante=%s', (inst, student_id)).fetchone() or {}
                 pay = st.get('payload') or {}
                 driver = pay.get('driver_principal') or ''
                 self.enqueue(c, f"docente:{student_id}:{row['docente_avisado_at'].timestamp():.0f}", 'AVISO_DOCENTE',
-                             {'id_estudiante': student_id, 'curso': st.get('grado_curso'), 'paralelo': st.get('paralelo'), 'prioridad': round((pay.get('risk') or 0)),
+                             {'id_estudiante': student_id, 'curso': st.get('grado_curso'), 'paralelo': st.get('paralelo'), 'prioridad': round(float(st['probabilidad']) * 100) if st.get('probabilidad') is not None else round(pay.get('risk') or 0),
+                              'semaforo': pay.get('semaforo'), 'fuente': pay.get('fuente') or 'respaldo',
                               'foco': 'Seguimiento académico' if 'finan' in driver.lower() or not driver else driver, 'materia': pay.get('materia_critica'),
                               'docente_nombre': docente_nombre, 'recipient': docente_correo, 'enviado_por': user, 'environment': self.settings.environment,
                               **({'informe': informe} if informe else {})})
@@ -429,7 +524,7 @@ class Repository:
         with self.transaction() as c:
             return c.execute('SELECT * FROM paktai_edu.evaluaciones WHERE id=%s AND institution_id=%s', (eid, self.inst)).fetchone()
 
-    def save_resultados(self, eid, hojas, user):
+    def save_resultados(self, eid, hojas, user, aviso=None):
         with self.transaction() as c:
             ev = c.execute('SELECT estado FROM paktai_edu.evaluaciones WHERE id=%s AND institution_id=%s FOR UPDATE', (eid, self.inst)).fetchone()
             if not ev or ev['estado'] == 'CONFIRMADA': return False
@@ -443,7 +538,7 @@ class Repository:
                         VALUES(%s,%s,%s,%s,%s,%s,%s,%s)''', (inst, eid, i, h.get('codigo'), r['pregunta'], r.get('correcta'), r.get('puntaje'), r.get('puntaje_max')))
             for n in sorted(nums):
                 c.execute('INSERT INTO paktai_edu.evaluacion_preguntas(evaluacion_id,institution_id,numero) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING', (eid, inst, n))
-            c.execute("UPDATE paktai_edu.evaluaciones SET estado='POR_REVISAR',n_hojas=%s,error=NULL,updated_at=now() WHERE id=%s", (len(hojas), eid))
+            c.execute("UPDATE paktai_edu.evaluaciones SET estado='POR_REVISAR',n_hojas=%s,error=%s,updated_at=now() WHERE id=%s", (len(hojas), (aviso or None) and aviso[:300], eid))
             self.audit(c, 'evaluacion_resultados', {'id': str(eid), 'hojas': len(hojas), 'por': user})
             return True
 
@@ -568,8 +663,46 @@ class Repository:
             return c.execute('''SELECT job_id,source,status,attempts,max_attempts,next_retry_at,duration_ms,error_message,result,
                 created_at,updated_at FROM paktai_edu.ingestion_jobs WHERE job_id=%s''', (job_id,)).fetchone()
 
+    def contar_intento(self, clave):
+        """Ventana fija de 60 s compartida entre todas las instancias (inicio de sesión y formulario de contacto)."""
+        with self.pool.connection() as c, c.transaction():
+            c.execute('SET LOCAL ROLE paktai_service')
+            return c.execute('''INSERT INTO paktai_edu.limites_intentos(clave,ventana,n) VALUES(%s,now(),1)
+                ON CONFLICT(clave) DO UPDATE SET
+                  n=CASE WHEN limites_intentos.ventana<now()-interval '60 seconds' THEN 1 ELSE limites_intentos.n+1 END,
+                  ventana=CASE WHEN limites_intentos.ventana<now()-interval '60 seconds' THEN now() ELSE limites_intentos.ventana END
+                RETURNING n''', (clave[:120],)).fetchone()['n']
+
+    def colegio_ids(self):
+        """Colegios activos, empezando por el del servidor. El worker los recorre todos (cada uno con su RLS)."""
+        base = self.settings.institution
+        try:
+            with self.transaction(base) as c:
+                otros = [r['id'] for r in c.execute('SELECT id FROM paktai_edu.colegios WHERE activo ORDER BY id').fetchall()]
+        except pg_errors.Error:
+            otros = []
+        return [base] + [i for i in otros if i != base]
+
+    def colegio_motor(self):
+        """Código del colegio en el motor (X-School-Id). Sin código propio se usa el del servidor."""
+        try:
+            with self.transaction() as c:
+                row = c.execute('SELECT school_id_motor FROM paktai_edu.colegios WHERE id=%s', (self.inst,)).fetchone()
+        except pg_errors.UndefinedColumn:   # antes de sql/13
+            return None
+        return (row or {}).get('school_id_motor') or None
+
     def claim_job(self):
-        with self.transaction() as c:
+        """Toma el próximo trabajo de cualquier colegio y deja la petición en ese colegio."""
+        for colegio in self.colegio_ids():
+            with self.transaction(colegio) as c:
+                job = self._claim(c)
+            if job:
+                self.use_institution(colegio)
+                return job
+        return None
+
+    def _claim(self, c):
             return c.execute('''UPDATE paktai_edu.ingestion_jobs SET status='PROCESSING',attempts=attempts+1,updated_at=now()
                 WHERE job_id=(SELECT job_id FROM paktai_edu.ingestion_jobs
                   WHERE status='QUEUED' OR (status='FAILED_RETRYABLE' AND next_retry_at<=now())
@@ -654,7 +787,7 @@ class Repository:
             return bool(row)
 
     def update_colegio(self, colegio_id, campos, by):
-        sets = [k for k in ('nombre', 'provincia', 'plan', 'grupo', 'logo_url', 'activo', 'modo_datos', 'autorizacion_ref') if k in campos]
+        sets = [k for k in ('nombre', 'provincia', 'plan', 'grupo', 'logo_url', 'activo', 'modo_datos', 'autorizacion_ref', 'school_id_motor') if k in campos]
         if 'modo_datos' in campos:   # quién autorizó los datos reales y cuándo queda registrado
             campos = {**campos, 'autorizado_por': by if campos['modo_datos'] != 'synthetic_official' else None}
             campos['autorizado_at'] = 'now' if campos['modo_datos'] != 'synthetic_official' else None
@@ -684,6 +817,32 @@ class Repository:
             if cid == self.inst: continue
             u = self.get_user(username, cid)
             if u: return {**u, 'colegio': cid}
+        return None
+
+    # ================= Redacción del informe con IA (asíncrona) =================
+    def crear_redaccion(self, student_id, entrada, user):
+        rid = uuid4()
+        with self.transaction() as c:
+            c.execute("DELETE FROM paktai_edu.informes_ia WHERE institution_id=%s AND created_at<now()-interval '7 days'", (self.inst,))
+            c.execute('INSERT INTO paktai_edu.informes_ia(id,institution_id,id_estudiante,entrada,solicitado_por) VALUES(%s,%s,%s,%s,%s)',
+                      (rid, self.inst, student_id, Jsonb(entrada), user))
+        return str(rid)
+
+    def redaccion(self, rid):
+        with self.transaction() as c:
+            return c.execute('SELECT id,id_estudiante,estado,entrada,texto,error,created_at FROM paktai_edu.informes_ia WHERE id=%s AND institution_id=%s',
+                             (rid, self.inst)).fetchone()
+
+    def cerrar_redaccion(self, rid, texto=None, error=None):
+        with self.transaction() as c:
+            return bool(c.execute('''UPDATE paktai_edu.informes_ia SET estado=%s,texto=%s,error=%s,updated_at=now()
+                WHERE id=%s AND institution_id=%s AND estado='PENDIENTE' RETURNING id''',
+                                  ('LISTA' if texto else 'ERROR', Jsonb(texto) if texto else None, error, rid, self.inst)).fetchone())
+
+    def locate_redaccion(self, rid):
+        for cid in [self.inst] + [i for i in self._ids_colegios() if i != self.inst]:
+            with self.transaction(cid) as c:
+                if c.execute('SELECT 1 FROM paktai_edu.informes_ia WHERE id=%s AND institution_id=%s', (rid, cid)).fetchone(): return cid
         return None
 
     def locate_case(self, case_id):

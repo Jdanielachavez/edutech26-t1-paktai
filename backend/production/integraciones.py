@@ -77,7 +77,8 @@ class LimiteIntentos:
     """Ventana fija de 60 s por clave. Con Upstash el conteo es compartido entre todas las instancias
     serverless de Vercel; sin Upstash (o si Upstash no responde) se cuenta en memoria como antes."""
 
-    def __init__(self, url: str = '', token: str = '', client: httpx.Client | None = None):
+    def __init__(self, url: str = '', token: str = '', client: httpx.Client | None = None, db=None):
+        self.db = db   # contador compartido en la base (sql/13) cuando no hay Upstash
         self.url = (url or os.getenv('UPSTASH_REDIS_REST_URL', '')).rstrip('/')
         self.token = token or os.getenv('UPSTASH_REDIS_REST_TOKEN', '')
         self.client = client
@@ -116,6 +117,11 @@ class LimiteIntentos:
                 return self._redis('epakty:rl:' + clave)
             except Exception as exc:  # Upstash caído: no se bloquea a nadie por eso
                 log.warning('Upstash no respondió (%s); se cuenta en memoria', type(exc).__name__)
+        if self.db:
+            try:
+                return int(self.db(clave))
+            except Exception as exc:  # tabla aún no creada o base caída: no se bloquea a nadie por eso
+                log.warning('Contador en la base no disponible (%s); se cuenta en memoria', type(exc).__name__)
         return self._memoria(clave)
 
 

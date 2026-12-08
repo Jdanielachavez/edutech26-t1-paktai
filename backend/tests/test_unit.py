@@ -104,10 +104,11 @@ def test_bedrock_minimization_and_validation():
         def converse(self,**kwargs):
             text=kwargs['messages'][0]['content'][0]['text']
             assert 'nombre-secreto' not in text and 'telefono' not in text and 'EST-001' not in text
+            assert 'overdueMonths' not in text and 'financiero' not in text.lower()
             assert kwargs['modelId']=='amazon.nova-lite-v1:0'
             payload={'mensaje_representante':'Apoyo','accion_interna_colegio':'Revisar','responsable_asignado':'DECE','plan_3_pasos':['a','b','c']}
             return {'output':{'message':{'content':[{'text':'```json\n'+json.dumps(payload)+'\n```'}]}}}
-    result=generate({'id':'EST-001','name':'nombre-secreto','telefono':'0990000000','driver_principal':'ACADEMICO','tiene_nee':1},FakeBedrock())
+    result=generate({'id':'EST-001','name':'nombre-secreto','telefono':'0990000000','driver_principal':'ACADEMICO','tiene_nee':1,'overdueMonths':3,'causas_pct':{'academico':60,'financiero':40}},FakeBedrock())
     assert result['human_review_required'] is True
     assert 'psicopedagógico' in result['accion_interna_colegio']
 
@@ -154,3 +155,60 @@ def test_engine_fails_fast_after_connection_error():
     except EngineUnavailable:
         pass
     assert len(calls) == 2
+
+
+def test_proxy_rejects_path_traversal_params():
+    from fastapi.testclient import TestClient
+    from backend.production.api import create_app
+    from backend.production.engine import EngineClient
+    import httpx
+    settings = Settings(database_url='', tokens={'a' * 32: {'role': 'admin'}}, engine_base_url='http://127.0.0.1:8090/api/v1', engine_api_key='k' * 20)
+    engine = EngineClient('http://127.0.0.1:8090/api/v1', 'k' * 20, transport=httpx.MockTransport(lambda req: httpx.Response(200, json={})))
+    app = create_app(settings=settings, engine=engine)
+    client = TestClient(app, raise_server_exceptions=False)
+    r = client.get('/api/v1/students/..%2Fadmin/ficha-360', headers={'Authorization': 'Bearer ' + 'a' * 32})
+    assert r.status_code in (404, 422)
+    r2 = client.get('/api/v1/students/..bad/ficha-360', headers={'Authorization': 'Bearer ' + 'a' * 32})
+    assert r2.status_code == 422
+
+
+def test_worker_run_once_purges_and_polls(monkeypatch):
+    from backend.production import worker
+    calls = []
+    class FakeRepo:
+        def purge_expired_pii(self):
+            calls.append('purge'); return 3
+        def colegio_ids(self): return ['base']
+        def use_institution(self, colegio): pass
+    monkeypatch.setattr(worker, 'process_job', lambda r, e: calls.append('job') or False)
+    monkeypatch.setattr(worker, 'tick', lambda r, c, e: calls.append('tick') or True)
+    busy, purged_at = worker.run_once(FakeRepo(), None, None, 0.0, now=100_000.0)
+    assert busy is True and purged_at == 100_000.0 and calls == ['purge', 'job', 'tick']
+    calls.clear()
+    busy2, purged_at2 = worker.run_once(FakeRepo(), None, None, purged_at, now=100_010.0)
+    assert busy2 is True and purged_at2 == 100_000.0 and calls == ['job', 'tick']
+
+
+def test_drafts_never_cross_channels():
+    """Un borrador pedagógico no habla de dinero; uno de Colecturía no habla de NEE (ni se le agrega)."""
+    import pytest
+    ped=AgentDraft(mensaje_representante='Hablemos de la cuota pendiente',accion_interna_colegio='Revisar',responsable_asignado='DECE',plan_3_pasos=['a','b','c'])
+    with pytest.raises(ValueError): enforce_draft(ped,{'driver_principal':'ACADEMICO'})
+    col=AgentDraft(mensaje_representante='Su hijo tiene NEE',accion_interna_colegio='Llamar',responsable_asignado='Colecturía',plan_3_pasos=['a','b','c'])
+    with pytest.raises(ValueError): enforce_draft(col,{'driver_principal':'FINANCIERO'})
+    ok=AgentDraft(mensaje_representante='Conversemos sobre un plan de pagos',accion_interna_colegio='Llamar',responsable_asignado='Colecturía',plan_3_pasos=['a','b','c'])
+    assert 'psicopedag' not in enforce_draft(ok,{'driver_principal':'FINANCIERO','tiene_nee':1})['accion_interna_colegio']
+
+
+def test_engine_uses_each_school_code():
+    """Cada colegio va al motor con su propio X-School-Id (y en el JWT); sin código propio, el del servidor."""
+    import httpx, json as _j, base64
+    from backend.production.engine import EngineClient
+    seen=[]
+    def handler(req):
+        seen.append((req.headers.get('x-school-id'), req.headers.get('authorization'))); return httpx.Response(200, json={})
+    c=EngineClient('http://127.0.0.1:9/api/v1','k'*24,transport=httpx.MockTransport(handler),school_id='SCH-BASE',jwt_secret='s'*32)
+    c.request('GET','/x','dece'); c.request('GET','/x','dece',school_id='SCH-OTRO')
+    claims=lambda tok: _j.loads(base64.urlsafe_b64decode(tok.split('.')[1]+'=='))
+    assert seen[0][0]=='SCH-BASE' and claims(seen[0][1][7:])['app_metadata']['school_id']=='SCH-BASE'
+    assert seen[1][0]=='SCH-OTRO' and claims(seen[1][1][7:])['app_metadata']['school_id']=='SCH-OTRO'

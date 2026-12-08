@@ -21,6 +21,7 @@ import logging
 import os
 import re
 import time
+from datetime import datetime, timezone
 from fastapi import FastAPI, Depends, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -29,7 +30,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 from .config import Settings
 from .repository import Repository
-from .validation import TABLES
+from .validation import TABLES, allowed_rows, allowed_csv
 from .contracts import (EtapaUpdate, SeguimientoCreate, ResultadoExamen, TemasExamen, DraftCallback, DraftEdit, StateUpdate, DeliveryRequest, WorkflowError, DispatchRequest,
                         OutcomeLog, Onboard, BatchSync, ContactLead, LoginRequest, SimulationRequest, UserCreate, UserPatch,
                         ChangePassword, enforce_draft, ColegioCreate, ColegioPatch)
@@ -42,6 +43,7 @@ from urllib.parse import urlparse
 
 log = logging.getLogger('paktai')
 IDEMPOTENCY = re.compile(r'^[A-Za-z0-9_.:-]{8,100}$')
+SAFE_PATH_PARAM = re.compile(r'^[A-Za-z0-9._-]{1,80}$')
 MAX_ENGINE_BODY = 256 * 1024
 SIN_DATOS = 'Aún no hay datos cargados: el administrador debe subir los seis CSV'
 
@@ -56,6 +58,7 @@ ENGINE_ROUTES = [
     ('POST', '/api/v1/admissions/evaluate-applicant', ('admisiones', 'dece', 'colecturia', 'admin', 'rectoria')),  # EP-03
     ('POST', '/api/v1/tenants/onboard', ('rectoria', 'admin', 'epakti_ceo', 'epakti_cs')),                    # EP-01
     ('GET', '/api/v1/admin/mlops/overview-and-drift', ('admin', 'epakti_ceo', 'epakti_mlops', 'epakti_ds')),           # EP-12
+    ('GET', '/api/v1/admin/mlops/models/{modelo_id}', ('admin', 'epakti_ceo', 'epakti_mlops', 'epakti_ds')),          # EP-12B
     ('GET', '/api/v1/admin/tenants', ('admin', 'epakti_ceo', 'epakti_cs', 'epakti_mlops')),                            # EP-13
     ('POST', '/api/v1/admin/mlops/retrain', ('epakti_mlops', 'epakti_ds', 'epakti_ceo')),                     # EP-14
     ('POST', '/api/v1/admin/mlops/models/{model_version}/promote', ('epakti_mlops', 'epakti_ceo')),          # EP-15
@@ -72,7 +75,7 @@ ENGINE_PROBES = [
     ('EP-08', 'GET', '/dashboard/colecturia/cartera-hogares', 'colecturia', 'pagos', None),
     ('EP-09', 'GET', '/dashboard/vicerrectorado/docentes-horarios', 'rectoria', 'rendimiento', None),
     ('EP-03', 'POST', '/admissions/evaluate-applicant', 'admisiones', 'admisiones', 'no_probado'),
-    ('EP-10', 'POST', '/n8n/dispatch-alerts', 'rectoria', 'familias', {'cupo': 1, 'approved': True, 'dry_run': True}),
+    ('EP-10', 'POST', '/n8n/dispatch-alerts', 'rectoria', 'familias', {'cupo': 1, 'limit': 1, 'approved': True, 'dry_run': True}),
     ('EP-11', 'POST', '/interventions/log-outcome', 'rectoria', 'familias', 'no_probado'),
     ('EP-18', 'GET', '/admin/n8n/observability', 'epakti_mlops', 'familias', None),
     ('EP-02', 'POST', '/ingestion/upload-csv', 'rectoria', 'datos', 'no_probado'),
@@ -87,7 +90,8 @@ def create_app(settings=None, repository=None, engine=None):
     config = settings or Settings()
     repo = repository or Repository(config)
     integraciones.iniciar_sentry('api')            # apagado sin SENTRY_DSN
-    limite = integraciones.LimiteIntentos()        # Upstash si hay credenciales; si no, en memoria
+    # Upstash si hay credenciales; si no, la base (compartida entre instancias de Vercel); si nada responde, en memoria.
+    limite = integraciones.LimiteIntentos(db=repo.contar_intento if config.database_url else None)
     clerk = integraciones.VerificadorClerk()       # apagado sin CLERK_ISSUER
     conocimiento = integraciones.Conocimiento()    # apagado sin PINECONE_API_KEY / PINECONE_INDEX_HOST
     if engine is None and config.engine_base_url:
@@ -318,7 +322,7 @@ def create_app(settings=None, repository=None, engine=None):
     def me(identity=Depends(authenticate)):
         record = repo.get_user(identity['user']) if identity.get('user') else None
         colegio = repo.get_colegio(repo.inst)
-        return {'colegio': {'id': colegio['id'], 'nombre': colegio['nombre'], 'logo_url': colegio['logo_url'],
+        return {'colegio': {'id': colegio['id'], 'nombre': colegio['nombre'], 'logo_url': colegio['logo_url'], 'provincia': colegio.get('provincia'),
                             'modo_datos': colegio.get('modo_datos') or 'synthetic_official', 'autorizacion_ref': colegio.get('autorizacion_ref')} if colegio else None,
                 'role': identity['role'], 'name': identity.get('name'), 'usuario': identity.get('user'),
                 'clave_editable': record is not None, 'debe_cambiar_clave': bool(record and record['must_change_password']),
@@ -452,6 +456,12 @@ def create_app(settings=None, repository=None, engine=None):
             raise HTTPException(404, 'Estudiante no encontrado')
         return student
 
+    @app.get('/api/v1/aula/asistencia')
+    async def asistencia_aula(curso: str, paralelo: str, identity=Depends(roles('tutor', 'admin', 'rectoria'))):
+        """Mi aula: la asistencia del paralelo en una sola respuesta. El tutor solo puede pedir el suyo."""
+        if identity['role'] == 'tutor': curso, paralelo = identity['course'], identity['parallel']
+        return await run_in_threadpool(repo.asistencia_paralelo, curso[:40], paralelo[:10])
+
     @app.get('/api/v1/students/{student_id}/seguimiento')
     async def seguimiento_get(student_id: str, identity=Depends(roles(*SEGUIMIENTO))):
         await _estudiante_visible(identity, student_id)
@@ -499,21 +509,48 @@ def create_app(settings=None, repository=None, engine=None):
         if not config.n8n_base_url: raise HTTPException(503, 'La redacción con IA (n8n) aún no está configurada. El informe se ve igual con su texto normal.')
         data = await _informe(identity, student_id)
         entrada = informes.entrada_para_ia(data)
-        raw = json.dumps({'informe': entrada}, ensure_ascii=False, separators=(',', ':')).encode()
+        rid = await run_in_threadpool(repo.crear_redaccion, data['estudiante']['id'], entrada, identity.get('user') or identity['role'])
+        raw = json.dumps({'informe': entrada, 'solicitud': rid}, ensure_ascii=False, separators=(',', ':')).encode()
         stamp = str(int(time.time()))
         h = {'Content-Type': 'application/json', 'X-Epakti-Timestamp': stamp, 'X-Epakti-Signature': 'sha256=' + hmac.new(config.n8n_hmac_secret.encode(), stamp.encode() + b'.' + raw, hashlib.sha256).hexdigest()}
         if os.getenv('N8N_WEBHOOK_TOKEN'): h['X-Epakti-Webhook-Token'] = os.environ['N8N_WEBHOOK_TOKEN']
         def llamar():
-            with httpx.Client(timeout=40, follow_redirects=False) as c:
+            with httpx.Client(timeout=10, follow_redirects=False) as c:
                 return c.post(f"{config.n8n_base_url.rstrip('/')}/epakti-redactar-informe", content=raw, headers=h)
         try:
-            r = await run_in_threadpool(llamar); r.raise_for_status(); out = r.json()
+            r = await run_in_threadpool(llamar); r.raise_for_status()
         except Exception:
+            await run_in_threadpool(repo.cerrar_redaccion, rid, None, 'n8n no respondió')
             raise HTTPException(502, 'La IA no respondió ahora. Intenta de nuevo en un momento; el informe normal sigue disponible.')
-        texto, error = informes.validar_redaccion(out, entrada)
-        if error: raise HTTPException(502, 'La IA devolvió un texto que no pasó la revisión (' + error + '). Se muestra el informe normal.')
-        with repo.transaction() as c: repo.audit(c, 'informe_redactado_ia', {'estudiante': data['estudiante']['id'], 'rol': identity['role']})
-        return {'estudiante': data['estudiante']['id'], 'redaccion': texto, 'aviso': 'Redactado con IA a partir de los datos del informe; revísalo antes de compartirlo.'}
+        with repo.transaction() as c: repo.audit(c, 'informe_redaccion_pedida', {'estudiante': data['estudiante']['id'], 'rol': identity['role']})
+        return JSONResponse({'solicitud': rid, 'estado': 'PENDIENTE', 'poll_url': f'/api/v1/informes/redaccion/{rid}'}, status_code=202)
+
+    @app.get('/api/v1/informes/redaccion/{rid}')
+    async def redaccion_estado(rid: UUID, identity=Depends(roles(*SEGUIMIENTO))):
+        r = await run_in_threadpool(repo.redaccion, str(rid))
+        if not r: raise HTTPException(404, 'Solicitud no encontrada')
+        await _estudiante_visible(identity, r['id_estudiante'])
+        if r['estado'] == 'PENDIENTE' and (datetime.now(timezone.utc) - r['created_at']).total_seconds() > 90:
+            await run_in_threadpool(repo.cerrar_redaccion, str(rid), None, 'la IA tardó demasiado')
+            r = await run_in_threadpool(repo.redaccion, str(rid))
+        out = {'estudiante': r['id_estudiante'], 'estado': r['estado']}
+        if r['estado'] == 'LISTA': out.update(redaccion=r['texto'], aviso='Redactado con IA a partir de los datos del informe; revísalo antes de compartirlo.')
+        if r['estado'] == 'ERROR': out['error'] = 'La IA no pudo redactarlo (' + (r['error'] or 'sin respuesta') + '). Se muestra el informe normal.'
+        return out
+
+    @app.post('/api/v1/informes/redaccion/{rid}')
+    async def redaccion_callback(rid: UUID, request: Request, identity=Depends(roles('worker', 'n8n_callback'))):
+        """n8n devuelve la redacción. Se valida aquí (sin temas económicos ni cifras inventadas) antes de mostrarla."""
+        repo.use_institution(await run_in_threadpool(repo.locate_redaccion, str(rid)))
+        r = await run_in_threadpool(repo.redaccion, str(rid))
+        if not r: raise HTTPException(404, 'Solicitud no encontrada')
+        try: out = await request.json()
+        except ValueError: out = None
+        texto, error = informes.validar_redaccion(out, r['entrada'])
+        ok = await run_in_threadpool(repo.cerrar_redaccion, str(rid), texto, error)
+        if texto and ok:
+            with repo.transaction() as c: repo.audit(c, 'informe_redactado_ia', {'estudiante': r['id_estudiante']})
+        return {'guardado': ok, 'valida': bool(texto), **({'motivo': error} if error else {})}
 
     @app.get('/api/v1/students/{student_id}/asistencia')
     async def asistencia_estudiante(student_id: str, identity=Depends(roles(*SEGUIMIENTO))):
@@ -641,7 +678,8 @@ def create_app(settings=None, repository=None, engine=None):
         if body.error or not body.hojas:
             await run_in_threadpool(repo.evaluacion_error, str(eid), body.error or 'El lector no encontró respuestas en las fotos. Prueba con fotos más nítidas o carga un CSV.')
             return {'guardado': False}
-        ok = await run_in_threadpool(repo.save_resultados, str(eid), [h.model_dump() for h in body.hojas], 'lector-n8n')
+        aviso = ('No se pudieron leer: ' + '; '.join(f[:80] for f in body.fallas)) if body.fallas else None
+        ok = await run_in_threadpool(repo.save_resultados, str(eid), [h.model_dump() for h in body.hojas], 'lector-n8n', aviso)
         if not ok: raise HTTPException(409, 'Evaluación inexistente o ya confirmada')
         return {'guardado': True, 'revision_humana_requerida': True}
 
@@ -727,13 +765,28 @@ def create_app(settings=None, repository=None, engine=None):
             raise HTTPException(428, 'Falta la cabecera Idempotency-Key (8 a 100 caracteres: letras, números, _ . : -)')
         if set(body.tablas) != set(TABLES): raise HTTPException(422, 'Se requieren las seis tablas oficiales')
         if any(not rows for rows in body.tablas.values()): raise HTTPException(422, 'Hay tablas vacías')
+        tablas, descartadas = {}, {}
+        for t, rows in body.tablas.items():
+            tablas[t], extra = allowed_rows(t, rows)
+            if extra: descartadas[t] = extra
         # Huella real del contenido: dos cargas distintas nunca se confunden y la misma carga no se procesa dos veces.
         hashes = {t: hashlib.sha256(json.dumps(rows, sort_keys=True, ensure_ascii=False, separators=(',', ':'), default=str).encode()).hexdigest()
-                  for t, rows in body.tablas.items()}
+                  for t, rows in tablas.items()}
         modo = _modo_para_cargar(body.synthetic_declaration)
         key = 'sync:' + repo.inst + ':' + hashlib.sha256(''.join(hashes[k] for k in sorted(hashes)).encode()).hexdigest()
-        job_id, created = repo.create_job(key, 'json', {'formato': 'json', 'tablas': body.tablas, 'modo_datos': modo}, hashes)
-        return accepted(job_id, created)
+        job_id, created = repo.create_job(key, 'json', {'formato': 'json', 'tablas': tablas, 'modo_datos': modo}, hashes)
+        return {**accepted(job_id, created), 'columnas_descartadas': descartadas}
+
+    def _gunzip(data, limite):
+        """Descomprime sin pasar del límite (un archivo pequeño no puede inflarse hasta llenar la memoria)."""
+        import zlib
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            out = d.decompress(data, limite + 1)
+        except zlib.error:
+            raise ValueError('archivo comprimido dañado') from None
+        if len(out) > limite or d.unconsumed_tail: raise ValueError('lote demasiado grande')
+        return out
 
     def _modo_para_cargar(declara_sinteticos):
         """Datos sintéticos: basta declararlo. Datos reales: el colegio debe tener registrada su autorización institucional."""
@@ -747,23 +800,33 @@ def create_app(settings=None, repository=None, engine=None):
     @app.post('/api/v1/pipeline/batch', status_code=202)
     async def batch(files: list[UploadFile] = File(...), synthetic_declaration: bool = Form(False), identity=Depends(roles('admin', 'rectoria'))):
         modo = await run_in_threadpool(_modo_para_cargar, synthetic_declaration)
-        names = [f.filename for f in files]
+        # El navegador sube los CSV comprimidos (.csv.gz) para no chocar con el límite de 4,5 MB por petición de Vercel.
+        names = [f.filename[:-3] if (f.filename or '').endswith('.csv.gz') else f.filename for f in files]
         if len(names) != 6 or set(names) != {t + '.csv' for t in TABLES}:
             raise HTTPException(422, 'Se requieren exactamente los seis CSV oficiales')
-        archivos, hashes, total = {}, {}, 0
-        for upload in files:
+        archivos, hashes, total, descartadas = {}, {}, 0, {}
+        for upload, nombre in zip(files, names):
             data = b''
             while chunk := await upload.read(65536):
-                total += len(chunk)
-                if total > config.max_upload_bytes: raise HTTPException(413, 'Lote demasiado grande')
                 data += chunk
-            try: archivos[upload.filename] = data.decode('utf-8-sig')
+                if len(data) > config.max_upload_bytes: raise HTTPException(413, 'Lote demasiado grande')
+            if upload.filename.endswith('.gz'):
+                try: data = _gunzip(data, config.max_upload_bytes - total)
+                except ValueError as error: raise HTTPException(413 if 'grande' in str(error) else 422, f'{nombre}: {error}') from None
+            total += len(data)
+            if total > config.max_upload_bytes: raise HTTPException(413, 'Lote demasiado grande')
+            upload.filename = nombre
+            try: texto = data.decode('utf-8-sig')
             except UnicodeDecodeError: raise HTTPException(422, f'{upload.filename}: el archivo debe estar en UTF-8') from None
-            hashes[upload.filename] = hashlib.sha256(data).hexdigest()
+            # LOPDP: columnas fuera del contrato (cédula, correo, teléfono…) no llegan ni a la cola.
+            texto, extra = allowed_csv(upload.filename[:-4], texto)
+            if extra: descartadas[upload.filename[:-4]] = extra
+            archivos[upload.filename] = texto
+            hashes[upload.filename] = hashlib.sha256(texto.encode()).hexdigest()
         # La huella incluye el colegio del motor: los mismos archivos en un colegio nuevo se procesan de verdad.
         key = 'csv:' + hashlib.sha256((repo.inst + '|' + ''.join(hashes[k] for k in sorted(hashes))).encode()).hexdigest()
         job_id, created = await run_in_threadpool(repo.create_job, key, 'csv', {'formato': 'csv', 'archivos': archivos, 'modo_datos': modo}, hashes)
-        return accepted(job_id, created)
+        return {**accepted(job_id, created), 'columnas_descartadas': descartadas}
 
     # Historial de cargas y visor de los archivos originales (seudonimizados). Solo lectura.
     @app.get('/api/v1/admin/cargas')
@@ -798,8 +861,11 @@ def create_app(settings=None, repository=None, engine=None):
 
     # ================= Casos, borradores y aprobación humana =================
     @app.post('/api/v1/intervene/{student_id}', status_code=202)
-    def intervene(student_id: str, identity=Depends(roles('admin', 'dece'))):
-        result = repo.intervene(student_id)
+    def intervene(student_id: str, canal: str = 'PEDAGOGICO', identity=Depends(roles('admin', 'rectoria', 'dece', 'colecturia'))):
+        # Colecturía solo abre casos de pagos; DECE solo pedagógicos; Administración elige.
+        canal = {'colecturia': 'FINANCIERO', 'dece': 'PEDAGOGICO'}.get(identity['role'], canal.upper())
+        if canal not in ('PEDAGOGICO', 'FINANCIERO'): raise HTTPException(422, 'Canal inválido')
+        result = repo.intervene(student_id, canal)
         if not result: raise HTTPException(404, 'Estudiante no encontrado')
         if result['created']: _despachar()
         return result
@@ -814,13 +880,19 @@ def create_app(settings=None, repository=None, engine=None):
         repo.use_institution(repo.locate_case(case_id))
         case = repo.case(case_id)
         if not case: raise HTTPException(404, 'Caso no encontrado')
-        student = repo.student(case['id_estudiante'])
-        return {'stored': repo.complete_draft(case_id, enforce_draft(body.draft, student), body.lease_token), 'human_review_required': True}
+        student = dict(repo.student(case['id_estudiante']) or {})
+        # El canal del caso manda: un caso de Colecturía es de pagos aunque el estudiante tenga otro foco, y viceversa.
+        if case.get('canal') == 'FINANCIERO': student['driver_principal'] = 'FINANCIERO'
+        elif student.get('driver_principal') in (None, 'FINANCIERO'): student['driver_principal'] = 'ACADEMICO'
+        try: value = enforce_draft(body.draft, student)
+        except ValueError as error: raise HTTPException(422, str(error)) from None
+        return {'stored': repo.complete_draft(case_id, value, body.lease_token), 'human_review_required': True}
 
     # Casos: DECE lleva los pedagógicos y socioemocionales; Colecturía, los de pagos. Administración ve todos.
-    CASOS = ('admin', 'dece', 'colecturia')
+    CASOS = ('admin', 'rectoria', 'dece', 'colecturia')
 
     def _es_financiero(case):
+        if case.get('canal'): return case['canal'] == 'FINANCIERO'
         ag = case.get('agent') or {}
         if ag.get('responsable_asignado') == 'Colecturía': return True
         driver = case.get('driver')
@@ -828,7 +900,7 @@ def create_app(settings=None, repository=None, engine=None):
         return driver == 'FINANCIERO'
 
     def _caso_de(identity, case):
-        if identity['role'] == 'admin': return True
+        if identity['role'] in ('admin', 'rectoria'): return True
         return _es_financiero(case) == (identity['role'] == 'colecturia')
 
     def _caso_visible(identity, case_id):
@@ -918,7 +990,8 @@ def create_app(settings=None, repository=None, engine=None):
         # En el motor, admin equivale a rectorado; para leer los tableros internos va como CEO, solo lectura.
         if role == 'admin' and method == 'GET' and path.startswith('/admin/'): role = 'epakti_ceo'
         try:
-            status, body = await run_in_threadpool(engine.request, method, path, role, json=json, params=params)
+            school = await run_in_threadpool(repo.colegio_motor) if repo.settings.database_url else None
+            status, body = await run_in_threadpool(lambda: engine.request(method, path, role, json=json, params=params, school_id=school))
         except EngineUnavailable:
             raise HTTPException(503, 'El motor no está disponible en este momento') from None
         if status >= 400:
@@ -940,6 +1013,9 @@ def create_app(settings=None, repository=None, engine=None):
         engine_path = route.removeprefix('/api/v1')
 
         async def proxy(request: Request, identity=Depends(roles(*allowed))):
+            for pname, pval in request.path_params.items():
+                if not SAFE_PATH_PARAM.fullmatch(str(pval)) or '..' in str(pval):
+                    raise HTTPException(422, f'Parámetro {pname} inválido')
             path = engine_path.format(**request.path_params)
             if identity['role'] == 'tutor' and '{codigo}' in route:
                 student = await run_in_threadpool(repo.student, request.path_params['codigo'].upper())
@@ -970,7 +1046,8 @@ def create_app(settings=None, repository=None, engine=None):
 
     @app.post('/api/v1/n8n/dispatch-alerts', status_code=202)                                           # EP-10
     async def dispatch(body: DispatchRequest, identity=Depends(roles('admin', 'rectoria', 'dece', 'colecturia'))):
-        status, result = await call_engine('POST', '/n8n/dispatch-alerts', identity, json=body.model_dump())
+        # El contrato del motor pide `limit`; `cupo` se mantiene mientras ambos convivan.
+        status, result = await call_engine('POST', '/n8n/dispatch-alerts', identity, json={**body.model_dump(), 'limit': body.cupo})
         with repo.transaction() as c: repo.audit(c, 'alerts_360_dispatched', {'cupo': body.cupo, 'role': identity['role']})
         return for_role(identity['role'], result)
 

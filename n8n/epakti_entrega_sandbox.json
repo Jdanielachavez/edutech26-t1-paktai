@@ -48,7 +48,7 @@
       "parameters": {}
     },
     {
-      "id": "e196967a-55d6-4b83-97a6-ed981481c9a4",
+      "id": "d7d2a4bd-2d5b-4fff-9f6a-f62ce9ddf0d5",
       "name": "Verificar firma HMAC",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,

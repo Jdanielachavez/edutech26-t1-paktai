@@ -4,8 +4,9 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
+    "saveManualExecutions": false,
     "saveDataSuccessExecution": "none",
-    "saveDataErrorExecution": "all",
+    "saveDataErrorExecution": "none",
     "executionTimeout": 60
   },
   "nodes": [
@@ -76,7 +77,7 @@
         200
       ],
       "parameters": {
-        "fromEmail": "E-Pakty <chavezdan82@gmail.com>",
+        "fromEmail": "={{ 'E-Pakty <' + ($env.EPAKTI_MAIL_FROM || 'no-reply@paktai-ec.com').replace(/^.*<|>.*$/g,'') + '>' }}",
         "toEmail": "={{$json.body.destinatario}}",
         "subject": "Mensaje de tu unidad educativa",
         "emailFormat": "text",
@@ -123,7 +124,7 @@
       }
     },
     {
-      "id": "c2e99094-440e-463d-be33-b7d28e263651",
+      "id": "2cf82557-e6e3-4ebd-9762-8abb0544976a",
       "name": "Verificar firma HMAC",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,

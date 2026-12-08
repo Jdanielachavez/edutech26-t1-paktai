@@ -4,8 +4,9 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
+    "saveManualExecutions": false,
     "saveDataSuccessExecution": "none",
-    "saveDataErrorExecution": "all",
+    "saveDataErrorExecution": "none",
     "executionTimeout": 60
   },
   "nodes": [
@@ -45,8 +46,8 @@
         300
       ],
       "parameters": {
-        "fromEmail": "E-Pakty <chavezdan82@gmail.com>",
-        "toEmail": "chavezdan82@gmail.com",
+        "fromEmail": "={{ 'E-Pakty <' + ($env.EPAKTI_MAIL_FROM || 'no-reply@paktai-ec.com').replace(/^.*<|>.*$/g,'') + '>' }}",
+        "toEmail": "={{ $env.EPAKTI_ADMIN_EMAIL || $env.EPAKTI_TEST_RECIPIENT_EMAIL }}",
         "subject": "={{'Error en flujo ' + $json.body.workflow_id}}",
         "emailFormat": "text",
         "text": "={{'Ejecución: ' + $json.body.execution_id + '\\nNodo: ' + $json.body.node + '\\nCódigo: ' + $json.body.code}}",
@@ -79,7 +80,7 @@
       }
     },
     {
-      "id": "23a75dd5-fbf5-4d71-bdf6-674e63916245",
+      "id": "9391d270-6524-41e3-9b12-aed8c6e0c131",
       "name": "Verificar firma HMAC",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
