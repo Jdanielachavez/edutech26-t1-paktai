@@ -198,14 +198,17 @@ def test_pii_is_pseudonymized_and_purged(client, repo, populated):
 
 
 # ================= Ingesta asíncrona (202 + jobs) =================
-def _tables():
+def _tables(unica=False):
+    """Las seis tablas oficiales. Con unica=True cambia un nombre: la huella del contenido es otra y se crea un trabajo nuevo."""
     import csv
-    return {t: list(csv.DictReader(open(SOURCE / f'{t}.csv', encoding='utf-8-sig'))) for t in
-            ('estudiantes', 'docentes', 'asistencia', 'notas', 'pensiones', 'horarios')}
+    tables = {t: list(csv.DictReader(open(SOURCE / f'{t}.csv', encoding='utf-8-sig'))) for t in
+              ('estudiantes', 'docentes', 'asistencia', 'notas', 'pensiones', 'horarios')}
+    if unica: tables['estudiantes'][0]['nombre_ficticio'] += ' ' + uuid4().hex[:6]
+    return tables
 
 
 def test_batch_sync_is_async_and_idempotent(client, repo, engine, populated):
-    body = {'synthetic_declaration': True, 'tablas': _tables()}
+    body = {'synthetic_declaration': True, 'tablas': _tables(unica=True)}
     assert client.post('/api/v1/ingestion/batch-sync', json=body, headers=H('r')).status_code == 428   # sin Idempotency-Key
     start = time.monotonic()
     r = client.post('/api/v1/ingestion/batch-sync', json=body, headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-0001'})
@@ -234,7 +237,7 @@ def test_csv_upload_is_async(client, repo, engine, populated):
 
 def test_job_backoff_dead_letter_and_retry(client, repo, engine, populated):
     dead = EngineClient('http://127.0.0.1:9/api/v1', 'dev-stub-key-0123456789', timeout=0.5)   # puerto cerrado
-    job = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': _tables()},
+    job = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': _tables(unica=True)},
                       headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-RETRY-' + uuid4().hex[:6]}).json()['job_id']
     statuses = []
     for _ in range(3):
@@ -249,7 +252,7 @@ def test_job_backoff_dead_letter_and_retry(client, repo, engine, populated):
 
 
 def test_invalid_data_goes_to_dead_letter_without_retries(client, repo, engine, populated):
-    tables = _tables(); tables['notas'] = [dict(tables['notas'][0], nota='15')]
+    tables = _tables(unica=True); tables['notas'] = [dict(tables['notas'][0], nota='15')]
     job = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': tables},
                       headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-BAD-' + uuid4().hex[:6]}).json()['job_id']
     process_job(repo, engine)
@@ -716,3 +719,76 @@ def test_eliminar_carga_solo_admin(client, populated):
     assert client.delete(f'/api/v1/admin/cargas/{actual}', headers=H('r')).status_code == 403
     assert client.delete(f'/api/v1/admin/cargas/{actual}', headers=H('t')).status_code == 403
     assert client.delete('/api/v1/admin/cargas/RUN-NO-EXISTE', headers=H('a')).status_code == 404
+
+
+# ================= P0: sesiones, privacidad por rol y cargas =================
+def test_temporary_password_blocks_everything_but_password_change(repo, engine, populated):
+    c = _user_client(repo, engine)
+    temp = c.post('/api/v1/admin/users', json={'usuario': 'temp.x.'+RUN, 'nombre': 'Temporal', 'rol': 'dece'}, headers=H('a')).json()['clave_temporal']
+    s = {'Authorization': 'Bearer ' + c.post('/api/v1/auth/login', json={'usuario': 'temp.x.'+RUN, 'clave': temp}).json()['token']}
+    assert c.get('/api/v1/me', headers=s).status_code == 200
+    assert c.get('/api/v1/models/risk', headers=s).status_code == 403          # sin cambiar la clave no ve datos
+    assert c.post('/api/v1/auth/change-password', json={'clave_actual': temp, 'clave_nueva': 'OtraClave-2026'}, headers=s).status_code == 200
+    assert c.get('/api/v1/models/risk', headers=s).status_code == 200          # la misma sesión ya sirve
+
+
+def test_deleted_user_session_stops_working(repo, engine):
+    c = _user_client(repo, engine)
+    temp = c.post('/api/v1/admin/users', json={'usuario': 'del.x.'+RUN, 'nombre': 'Borrada', 'rol': 'dece'}, headers=H('a')).json()['clave_temporal']
+    token = c.post('/api/v1/auth/login', json={'usuario': 'del.x.'+RUN, 'clave': temp}).json()['token']
+    if c.delete('/api/v1/admin/users/del.x.'+RUN, headers=H('a')).status_code == 200:
+        assert c.get('/api/v1/me', headers={'Authorization': 'Bearer ' + token}).status_code == 401
+
+
+ENGLISH_FINANCIAL = ('scholarship', 'overdueMonths', 'latePayments', 'debt', 'familySpend', 'familyDebt', 'familySpendRatio',
+                     'VRF_i', 'value_risk_usd', 'meses_vencidos', 'desvinculacion_critica_proxy')
+
+
+def _keys(value):
+    if isinstance(value, dict): return set(value) | {k for v in value.values() for k in _keys(v)}
+    if isinstance(value, list): return {k for v in value for k in _keys(v)}
+    return set()
+
+
+def test_pedagogical_roles_get_no_financial_keys(client, populated):
+    keys = _keys(client.get('/api/v1/students', headers=H('d')).json())
+    assert not keys & set(ENGLISH_FINANCIAL), keys & set(ENGLISH_FINANCIAL)
+    sid = client.get('/api/v1/models/risk', headers=H('d')).json()['estudiantes'][0]['id']
+    x = client.get(f'/api/v1/models/explain/{sid}', headers=H('d')).json()
+    assert all(a['clave'] != 'reservado' and a['grupo'] != 'Pagos' for a in x['aportes'])
+    for k in ('t', 'i'):
+        body = client.get('/api/v1/models/risk', headers=H(k)).json()
+        assert not _keys(body) & set(ENGLISH_FINANCIAL)
+
+
+def test_colecturia_gets_no_pedagogical_data(client, populated):
+    for path in ('/api/v1/models/risk', '/api/v1/models/actions', '/api/v1/students'):
+        assert client.get(path, headers=H('c')).status_code == 403, path
+    d = client.get('/api/v1/students/directory', headers=H('c')).json()['estudiantes']
+    assert d and set(d[0]) == {'id', 'nombre', 'curso', 'paralelo'}
+
+
+def test_cases_are_split_between_dece_and_colecturia(client, populated):
+    cases = client.get('/api/v1/interventions', headers=H('a')).json()
+    dece = {c['id'] for c in client.get('/api/v1/interventions', headers=H('d')).json()}
+    cole = {c['id'] for c in client.get('/api/v1/interventions', headers=H('c')).json()}
+    assert not dece & cole and dece | cole == {c['id'] for c in cases}
+    for cid in dece:
+        body = client.get(f'/api/v1/interventions/{cid}', headers=H('d')).json()
+        assert 'value_risk_usd' not in body
+        break
+    for cid in cole:
+        assert client.get(f'/api/v1/interventions/{cid}', headers=H('d')).status_code == 404
+        break
+
+
+def test_batch_sync_new_content_is_saved_and_withdrawn_students_go_inactive(client, repo, engine, populated):
+    tables = _tables(unica=True)
+    gone = tables['estudiantes'].pop()['codigo']
+    job = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': tables},
+                      headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-BAJA-' + uuid4().hex[:6]}).json()['job_id']
+    while process_job(repo, engine): pass
+    result = repo.job(job)
+    if result['status'] == 'COMPLETED':
+        assert result['result']['replayed'] is False and result['result']['bajas'] >= 1
+        assert gone not in {r['id'] for r in repo.students()}

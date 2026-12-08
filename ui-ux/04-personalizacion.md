@@ -12,6 +12,7 @@ Detalles:
 
 - El usuario es único en toda la plataforma (no se puede repetir entre colegios).
 - «Editar» permite cambiar nombre, provincia, grupo, logo y activar o desactivar el colegio.
+- «Datos que sube»: sintéticos, o reales (piloto autorizado / producción). Con datos reales hay que anotar la autorización del colegio (acta, convenio o documento); queda registrado quién la anotó y cuándo. Sin ella, la carga se rechaza.
 - «Ver cuentas de» filtra la lista de cuentas por colegio.
 - Los datos de estudiantes de un colegio nuevo se cargan en «Carga de datos». Esa parte aún no está pensada para varios colegios.
 - Dónde está en el código: `usuarios()` y `pintaColegio()` en `index.html`; en la API, `/api/v1/admin/colegios` y `/api/v1/me`; en la base, la tabla `paktai_edu.colegios` (`sql/11_colegios.sql`).

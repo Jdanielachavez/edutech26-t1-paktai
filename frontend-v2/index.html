@@ -1293,7 +1293,7 @@ body{background:#fff;color:var(--a-ink)}
 .cm-top img{position:absolute;width:40px;height:40px;transform:rotate(-45deg) scaleY(1.2)}
 .cm-pl:nth-of-type(n) .cm-top img+*{}
 .cm-pl.main .cm-top{background:linear-gradient(135deg,#7a55d6,#5B36B4);box-shadow:inset 0 0 0 1px #3a1f82}
-.cm-pl.main .cm-top b{color:#f5c84c}.cm-pl.main .cm-side{background:#3a1f82}
+.cm-pl.main .cm-top b{color:#f5c84c;top:0;left:0}.cm-pl.main .cm-side{background:#3a1f82}
 .cm-pl.main .cm-top:after{content:"";position:absolute;width:46%;height:46%;border-radius:50%;border:2px solid #f5c84c;box-shadow:0 0 28px 6px #f5c84c66}
 .cm-ln{position:absolute;top:0;height:0;transform:translateY(calc(var(--base) - var(--i)*var(--g) + 2px));opacity:0;transition:opacity .5s .3s,transform .9s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i)*35ms + .15s),calc(var(--i)*35ms)}
 .cm-ln.l{left:30%;right:calc(50% + 120px)}.cm-ln.r{left:calc(50% + 120px);right:30%}
@@ -1304,7 +1304,10 @@ body{background:#fff;color:var(--a-ink)}
 .cm-card.l{left:2%;transform:translateY(calc(var(--base) - var(--i)*var(--g) - 50%)) translateX(-10px)}.cm-card.r{right:2%;transform:translateY(calc(var(--base) - var(--i)*var(--g) - 50%)) translateX(10px)}
 .cm[data-open="1"] .cm-card{opacity:1;pointer-events:auto}
 .cm[data-open="1"] .cm-card.l,.cm[data-open="1"] .cm-card.r{transform:translateY(calc(var(--base) - var(--i)*var(--g) - 50%)) translateX(0)}
-.cm-card:hover,.cm-card:focus-visible{border-color:var(--sun);outline:none}
+.cm-card:hover,.cm-card:focus-visible{border-color:var(--sun);outline:none;box-shadow:0 0 0 3px #f5c84c40,0 0 34px 4px #f5c84c66}
+.cm-pl .cm-top{transition:box-shadow .3s,filter .3s}
+.cm-pl.hi .cm-top{box-shadow:inset 0 0 0 2px #f5c84c,0 0 46px 10px #f5c84c99;filter:brightness(1.04)}
+.cm-pl.hi .cm-top b{color:#d9a21f}.cm-pl.main.hi .cm-top b{color:#ffe08a}
 .cm-card header{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}.cm-n{font:600 12px var(--font-ui);color:var(--ink2);font-variant-numeric:tabular-nums}
 .cm-card h3{font:600 16px/1.2 var(--font-display);letter-spacing:-.015em;margin:0;color:var(--ink)}
 .cm-card header em{font:700 10px var(--font-ui);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin-left:auto}
@@ -1925,9 +1928,8 @@ async function demoModels(method,p,body,query){
   for(const[k] of FEATS)mean[k]=all.reduce((a,x)=>a+dTerms(C,x)[k],0)/all.length;
   const base=M.modelo.intercepto+dSum(mean);let hidden=0;const ap=[];
   for(const[k,label,gr] of FEATS){const v=mine_t[k]-mean[k];if(gr==='financiero'&&!money){hidden+=v;continue}ap.push({clave:k,factor:label,grupo:GROUPS[gr],valor_log_odds:v,efecto:v>0?'sube el riesgo':v<0?'baja el riesgo':'sin efecto'})}
-  if(hidden)ap.push({clave:'reservado',factor:'Otros factores (no visibles para tu rol)',grupo:'Reservado',valor_log_odds:hidden,efecto:hidden>0?'sube el riesgo':'baja el riesgo'});
   ap.sort((a,b)=>Math.abs(b.valor_log_odds)-Math.abs(a.valor_log_odds));
-  const lg=base+ap.reduce((a,x)=>a+x.valor_log_odds,0),pr=sigm(lg);
+  const lg=base+ap.reduce((a,x)=>a+x.valor_log_odds,0)+hidden,pr=sigm(lg);
   const ent={promedio:r.average,caida_ultimo_corte:r.delta_nota_ultimo_corte,faltas_injustificadas_pct:r.unjustifiedAbsence,racha_faltas:r.racha_faltas_injustificadas,bienestar:r.score_bienestar,rezago_edad:r.rezago_edad,transicion_critica:r.transicion_critica,tiene_nee:r.tiene_nee};
   if(money){ent.meses_vencidos=r.overdueMonths;ent.golpe_financiero=r.dummy_shock_financiero}
   return {id:r.id,nombre:r.name,curso:r.course,paralelo:r.parallel,probabilidad:pr,probabilidad_base_cohorte:sigm(base),nivel:dNivel(M,pr),semaforo:dSem(dBands(M,all.map(x=>dProb(M,x))),pr),semaforo_etiqueta:SEM_LABEL[dSem(dBands(M,all.map(x=>dProb(M,x))),pr)],base_log_odds:base,log_odds:lg,aportes:ap,entradas:ent,
@@ -1983,7 +1985,7 @@ const ROLE_NAME={admin:'E-Pakty Admin',rectoria:'Rectoría',dece:'DECE',tutor:'D
  epakti_ceo:'E-Pakty · Dirección',epakti_mlops:'E-Pakty · Modelos',epakti_ds:'E-Pakty · Ciencia de datos',epakti_cs:'E-Pakty · Éxito de clientes'};
 const DEMO_ROLES=['rectoria','dece','tutor','inspeccion','colecturia','admisiones'];
 const INTERNOS=['epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'];
-const VIEWERS=['admin','rectoria','dece','tutor','inspeccion','colecturia'],OPERATORS=['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'];
+const VIEWERS=['admin','rectoria','dece','tutor','inspeccion'],OPERATORS=['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'];
 const LIVE_ONLY=['estado','panel','usuarios','cuenta']
 let MUST_CHANGE=false,STUB=['resumen','estudiantes','dece','colecturia','vice','territorios','admisiones'];
 const stubHidden=()=>live()&&!(ME&&ME.motor_vivo);   // con el motor de Wilo en vivo, los tableros dejan de ser demo
@@ -2086,7 +2088,7 @@ const AYUDA_NEE='NEE: necesidad educativa especial. Por ejemplo dislexia, TDAH, 
 const AYUDA_PRIO='Urgente: actuar esta semana. Pronto: en las próximas semanas. Observar: vigilar. Va bien: seguimiento normal.';
 const neeTxt=v=>noNee(v)?'':` · NEE: ${esc(v)} ${ayuda(AYUDA_NEE)}`;
 // Nombres desde nuestra base (el motor no los guarda). Si el rol no puede verlos, se usa el código.
-async function nombresMap(){if(!live())return{};try{const R=await api('GET','/api/v1/models/risk');const m={};(R.estudiantes||[]).forEach(r=>{if(r.nombre)m[r.id]=r.nombre});return m}catch(e){if(e.message===STALE)throw e;return{}}}
+async function nombresMap(){if(!live())return{};try{const R=await api('GET','/api/v1/students/directory');const m={};(R.estudiantes||[]).forEach(r=>{if(r.nombre)m[r.id]=r.nombre});return m}catch(e){if(e.message===STALE)throw e;return{}}}
 const nombreDe=(m,e)=>m[e.codigo_estudiante]||(e.nombre_ficticio&&e.nombre_ficticio!==e.codigo_estudiante?e.nombre_ficticio:e.codigo_estudiante);
 const buscador=(id,ph)=>`<input type="search" id="${id}" class="busca" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocomplete="off">`;
 const coincide=(q,...xs)=>!q||xs.join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q);
@@ -2540,6 +2542,10 @@ function plataforma(){
  cm.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')set(false)});
  hit.addEventListener('click',()=>{if(toque||matchMedia('(hover:none)').matches||cm.dataset.open==='0')set(cm.dataset.open!=='1')});
  cm.addEventListener('focusin',e=>{if(e.target.closest('.cm-card'))set(true)});
+ // Al pasar por una tarjeta, su capa se enciende en amarillo.
+ const pls=[...cm.querySelectorAll('.cm-pl')],luz=c=>pls.forEach((p,i)=>p.classList.toggle('hi',!!c&&String(i)===c.style.getPropertyValue('--i')));
+ cm.addEventListener('pointerover',e=>luz(e.target.closest('.cm-card')));cm.addEventListener('focusin',e=>luz(e.target.closest('.cm-card')));
+ cm.addEventListener('pointerleave',()=>luz(null));cm.addEventListener('focusout',()=>luz(null));
  if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){let t;const io=new IntersectionObserver(es=>es.forEach(e=>{clearTimeout(t);if(e.isIntersecting&&e.intersectionRatio>.6)t=setTimeout(()=>set(true),500);else if(!e.isIntersecting)set(false)}),{threshold:[0,.6]});io.observe(cm)}
 })();
  document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=guard(async()=>{const[r,v]=b.dataset.demo.split(':');if(!live())ROLE=r;dSel=0;await show(v)}));
@@ -2618,7 +2624,7 @@ function carga(){
    <small>o pulsa para buscarlos en tu computadora · solo .csv</small>
   </label>
   <p class="dzst" id="dzst">Todavía no has elegido archivos.</p>
-  <label class="chk"><input type="checkbox" id="syn"><span>Confirmo que el colegio me autorizó a subir estos datos.</span></label>
+  <label class="chk"><input type="checkbox" id="syn"><span>${(ME?.colegio?.modo_datos||'synthetic_official')==='synthetic_official'?'Confirmo que estos archivos son datos sintéticos.':'Confirmo que el colegio autorizó subir estos datos'+(ME?.colegio?.autorizacion_ref?` (${esc(ME.colegio.autorizacion_ref)})`:'')+'.'}</span></label>
   <div style="margin-top:20px"><button class="btn y" id="up" disabled>Cargar y analizar</button></div>
   ${live()?'':'<div class="errbox">Estás en el demo. Para cargar archivos reales entra con tu usuario y contraseña de administración.</div>'}
   <div id="upr"></div></div>
@@ -2664,7 +2670,7 @@ ${etapasHtml(j)}
  const poll=async id=>{const nav=NAV;for(let k=0;k<180;k++){if(nav!==NAV)return;const j=await api('GET',`/api/v1/ingestion/jobs/${id}`);if(nav!==NAV)return;showJob(j);if(['COMPLETED','DEAD_LETTER'].includes(j.status))return j;await new Promise(r=>setTimeout(r,2000))}};
  up.onclick=async()=>{
   up.disabled=true;up.textContent='Enviando…';$('#upr').innerHTML='';
-  try{const fd=new FormData();[...fi.files].forEach(f=>fd.append('files',f,f.name));fd.append('synthetic_declaration','true');
+  try{const fd=new FormData();[...fi.files].forEach(f=>fd.append('files',f,f.name));fd.append('synthetic_declaration',String(syn.checked&&(ME?.colegio?.modo_datos||'synthetic_official')==='synthetic_official'));
    const r=await apiForm('/api/v1/pipeline/batch',fd);up.textContent='Procesando en segundo plano…';await poll(r.job_id)}
   catch(e){$('#upr').innerHTML=`<div class="errbox"><b>No se pudo cargar.</b><br>${esc(e.message==='Failed to fetch'?'No se pudo conectar con la API (¿dirección, HTTPS o CORS?)':e.message)}</div>`}
   up.textContent='Cargar y analizar';refresh()}}
@@ -2903,7 +2909,7 @@ async function admisiones(){
   const b=$('#ab');b.disabled=true;b.textContent='Evaluando…';
   try{const a=await api('POST','/api/v1/admissions/evaluate-applicant',body),E=a.vista_admision_pedagogica_dece,Fn=a.vista_admision_financiera_solo_colecturia;
    $('#ar').innerHTML=`${E?tarjeta('Riesgo académico desde el día 1',E.semaforo_ingreso_educativo,E.etiqueta,N(E.prob_riesgo_academico_pct),'probabilidad de que le cueste alcanzar las notas',N(E.indice_estabilidad_educativa_0_100)!=null?`Estabilidad educativa: <b>${N(E.indice_estabilidad_educativa_0_100)} de 100</b> ${ayuda('Qué tan estable viene su trayectoria escolar: más alto es mejor.')}`:'',E.protocolo_dia_1):''}
-    ${Fn?tarjeta('Riesgo de atraso en la matrícula',Fn.semaforo_ingreso_financiero,Fn.etiqueta,N(Fn.prob_incumplimiento_pago_pct),'probabilidad de que la familia pague tarde',N(Fn.prob_morosidad_cronica_2m_pct)!=null?`Llegar a deber 2 meses o más: <b>${Math.round(N(Fn.prob_morosidad_cronica_2m_pct))} %</b>`:'',Fn.protocolo_matricula):''}`}
+    ${Fn&&FIN_ROLES.includes(ROLE)?tarjeta('Riesgo de atraso en la matrícula',Fn.semaforo_ingreso_financiero,Fn.etiqueta,N(Fn.prob_incumplimiento_pago_pct),'probabilidad de que la familia pague tarde',N(Fn.prob_morosidad_cronica_2m_pct)!=null?`Llegar a deber 2 meses o más: <b>${Math.round(N(Fn.prob_morosidad_cronica_2m_pct))} %</b>`:'',Fn.protocolo_matricula):''}`}
   finally{b.disabled=false;b.textContent='Evaluar postulante'}})}
 
 
@@ -3016,7 +3022,7 @@ function fichaCasoHTML(cs,editable,action,states){
  const a=cs?.agent,plan=(a?.plan_3_pasos||[]).filter(Boolean);
  const msg=a?(editable?`<textarea class="dm" id="dm" maxlength="3000">${esc(a.mensaje_representante)}</textarea><div class="fm-sv"><button class="btn sec" id="sv">Guardar cambios</button><span>Puedes editarlo antes de enviarlo</span></div>`:`<div class="draft">${esc(a.mensaje_representante)}</div>`):'<div class="draft">Se prepara al crear la intervención.</div>';
  return `<section class="fm"><h3>Intervención y mensaje a la familia</h3>
- <div class="fm-card"><div class="fm-h"><b>Mensaje para la familia</b>${a?'<span class="fm-tag">Borrador listo</span>':''}</div>${msg}</div>
+ <div class="fm-card"><div class="fm-h"><b>Mensaje para la familia</b>${a?`<span class="fm-tag">${a.origen==='plantilla'?'Borrador base':'Borrador de la IA'}</span>`:''}</div>${msg}</div>
  ${a?`<div class="fm-card fm-eq"><div class="fm-h"><b>Para el equipo del colegio</b>${a.responsable_asignado?`<span class="fm-tag fm-resp">${esc(a.responsable_asignado)}</span>`:''}</div><p>${esc(a.accion_interna_colegio)}</p>${plan.length?`<ol class="fm-plan">${plan.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`:''}</div>`:''}
  <div class="fm-act">${action}</div>${states}</section>`}
 function opcionesHTML(it,juntas){
@@ -3154,6 +3160,8 @@ function svcChip(sv){
  if(!sv.ep.length)return sem('VERDE','Modelo propio');
  if(!OPERATORS.includes(ROLE))return sem('VERDE','Disponible');
  if(!ENG?.rutas)return sem('AMARILLO','Comprobando…');
+ // Los mensajes a familias pasan por n8n: si n8n no responde, el servicio no está conectado aunque el motor sí.
+ if(sv.id==='familias'&&ENG.n8n&&ENG.n8n.estado!=='ok')return sem(ENG.n8n.estado==='sin_configurar'?'AMARILLO':'ROJO',ENG.n8n.estado==='sin_configurar'?'n8n sin configurar':'n8n sin conexión');
  // Las rutas que escriben datos no se prueban solas (no_probado): no cuentan como falla.
  const todas=ENG.rutas.filter(r=>sv.ep.includes(r.ep)),rs=todas.filter(r=>r.estado!=='no_probado');if(!rs.length)return sem('VERDE','Disponible');
  const worst=ENG_ORDER.find(k=>rs.some(r=>r.estado===k))||'ok',[c,t]=ENG_ST[worst]||['AMARILLO',worst];
@@ -3325,7 +3333,7 @@ async function aula(){
  const cola=L.slice();await Promise.all(Array.from({length:8},async()=>{while(cola.length){const e=cola.shift();try{sumar(await asistenciaDias(e.id))}catch(err){if(err.message===STALE)throw err}}}));
  const fechas=Object.keys(dias).sort();
  const faltasHoy=L.filter(e=>N(e.asistencia)!=null&&N(e.asistencia)<80).length;
- const motivos={};L.forEach(e=>{const k=e.factor_principal||'Otro';motivos[k]=(motivos[k]||0)+1});
+ const motivos={};L.forEach(e=>{let k=e.factor_principal||'Otro';if(k==='Pagos'&&!FIN_ROLES.includes(ROLE))k='Otro';motivos[k]=(motivos[k]||0)+1});
  const totMot=L.length||1;
  const TAG={'Notas y aprendizaje':['tp-ac','#4A2A99'],'Faltas y bienestar':['tp-co','#8A5A00'],'Pagos':['tp-fi','#9A2B3B']};
  const lun=f=>{const d=new Date(f+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d.toISOString().slice(0,10)};
@@ -3648,10 +3656,14 @@ const qc=b=>b.dataset.c?'?colegio='+encodeURIComponent(b.dataset.c):'';
   $('#cedit').innerHTML=`<form id="ce" class="card" style="margin-top:14px;display:grid;gap:10px;max-width:640px"><b>Editar ${esc(c.nombre)}</b>
    <label class="ulab">Nombre<input name="nombre" value="${esc(c.nombre)}"></label><label class="ulab">Provincia<input name="provincia" value="${esc(c.provincia||'')}"></label>
    <label class="ulab">Grupo<input name="grupo" value="${esc(c.grupo||'')}"></label><label class="ulab">Logo (https://…)<input name="logo_url" value="${esc(c.logo_url||'')}"></label>
+   <label class="ulab">Datos que sube<select name="modo_datos">${[['synthetic_official','Sintéticos (demostración)'],['pilot_authorized','Reales · piloto autorizado'],['production','Reales · producción']].map(([v,t])=>`<option value="${v}" ${(c.modo_datos||'synthetic_official')===v?'selected':''}>${t}</option>`).join('')}</select></label>
+   <label class="ulab">Autorización del colegio <small>(acta, convenio o documento; obligatoria con datos reales)</small><input name="autorizacion_ref" value="${esc(c.autorizacion_ref||'')}" maxlength="200"></label>
+   ${c.autorizado_at?`<small class="mini2">Autorizado por ${esc(c.autorizado_por||'—')} el ${esc(new Date(c.autorizado_at).toLocaleDateString('es'))}</small>`:''}
    <label class="chk"><input type="checkbox" name="activo" ${c.activo?'checked':''}><span>Colegio activo</span></label>
    <div style="display:flex;gap:8px"><button class="btn" type="submit">Guardar</button><button class="btn sec" type="button" id="cx">Cancelar</button></div><div id="cer"></div></form>`;
   $('#cx').onclick=()=>{$('#cedit').innerHTML=''};
   $('#ce').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),body={nombre:f.get('nombre').trim(),provincia:(f.get('provincia')||'').trim()||null,grupo:(f.get('grupo')||'').trim()||null,logo_url:(f.get('logo_url')||'').trim()||null,activo:f.has('activo')};
+   const md=f.get('modo_datos'),ar=(f.get('autorizacion_ref')||'').trim();if(md!==(c.modo_datos||'synthetic_official')||ar!==(c.autorizacion_ref||'')){body.modo_datos=md;if(ar)body.autorizacion_ref=ar}
    try{await api('PATCH','/api/v1/admin/colegios/'+encodeURIComponent(c.id),body);toast('Colegio actualizado');await usuarios()}catch(err){$('#cer').innerHTML=`<div class="errbox">${esc(err.message)}</div>`}}});
  const uc=$('#uc');if(uc)uc.onchange=()=>document.querySelectorAll('#utab tr[data-col]').forEach(r=>{r.style.display=!uc.value||r.dataset.col===uc.value?'':'none'});
  const f=$('#uf');const pintaRol=()=>{$('#tutorf').style.display=f.rol.value==='tutor'?'block':'none';$('#rolmsg').textContent=ROL_AYUDA[f.rol.value]||'Cada rol ve solo lo suyo.'};

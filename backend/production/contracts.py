@@ -85,7 +85,7 @@ class Onboard(BaseModel):
 class BatchSync(BaseModel):
     """EP-02: los seis cuadros del colegio en JSON (lo que enviaría un ERP o n8n)."""
     model_config=ConfigDict(extra='forbid')
-    synthetic_declaration: Literal[True]
+    synthetic_declaration: bool=False   # obligatorio (True) solo si el colegio trabaja con datos sintéticos
     tablas: dict[Literal['estudiantes','docentes','asistencia','notas','pensiones','horarios'],list[dict[str,str|int|float|None]]]
 
 class ContactLead(BaseModel):
@@ -183,3 +183,5 @@ class ColegioPatch(BaseModel):
     grupo: str|None=Field(default=None,max_length=60)
     logo_url: str|None=Field(default=None,max_length=500)
     activo: bool|None=None
+    modo_datos: Literal['synthetic_official','pilot_authorized','production']|None=None
+    autorizacion_ref: str|None=Field(default=None,min_length=3,max_length=200)

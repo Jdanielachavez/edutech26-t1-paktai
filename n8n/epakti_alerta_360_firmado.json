@@ -252,39 +252,6 @@
       }
     },
     {
-      "id": "node-9-mlops-callback",
-      "name": "9. Registro Automático de Intervención en Motor MLOps E-Pakti (POST /api/v1/interventions/log-outcome)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        3060,
-        260
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.EPAKTI_CALLBACK_BASE_URL + '/interventions/log-outcome' }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-Epakti-Callback-Token",
-              "value": "={{ $env.EPAKTI_CALLBACK_TOKEN }}"
-            },
-            {
-              "name": "X-School-Id",
-              "value": "={{ $('8a. Preparar alerta (correo + callback)').item.json.school_id }}"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ school_id: $('8a. Preparar alerta (correo + callback)').item.json.school_id, codigo_estudiante: $('8a. Preparar alerta (correo + callback)').item.json.codigo_estudiante, rol_ejecutor: $('8a. Preparar alerta (correo + callback)').item.json.rol_ejecutor, tipo_intervencion: $('8a. Preparar alerta (correo + callback)').item.json.tipo_intervencion, canal_n8n: 'Correo_prueba_interna', intervencion_aplicada: 1, fecha_ejecucion: $now.toISO(), compromiso_representante: null }) }}",
-        "options": {
-          "timeout": 30000
-        }
-      }
-    },
-    {
       "id": "verify-hmac",
       "name": "1b. Verificar firma HMAC",
       "type": "n8n-nodes-base.code",
@@ -295,7 +262,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Verifica la firma HMAC-SHA256 que pone el motor de E-Pakti: X-Epakti-Signature = \"sha256=\" + HMAC(secreto, bytes originales del cuerpo).\n// Falla cerrado: sin secreto configurado, sin firma, firma falsa o envío vencido => se rechaza y NO se procesa nada.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst headers = item.json.headers || {};\nlet ok = false, motivo = 'firma inválida', body = null;\ntry {\n  const secret = $env.N8N_WEBHOOK_HMAC_SECRET || '';\n  if (secret.length < 32) throw new Error('secreto HMAC no configurado en n8n');\n  const sig = String(headers['x-epakti-signature'] || '');\n  if (!sig.startsWith('sha256=')) throw new Error('falta X-Epakti-Signature');\n  const ts = headers['x-epakti-timestamp'];                      // opcional: si el motor lo envía, se exige que sea reciente\n  if (ts && Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new Error('envío vencido');\n  const raw = await this.helpers.getBinaryDataBuffer(0, 'data');  // bytes originales (opción Raw Body del Webhook)\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex');\n  const a = Buffer.from(sig), b = Buffer.from(expected);\n  if (!(a.length === b.length && crypto.timingSafeEqual(a, b))) throw new Error('firma inválida');\n  const parsed = JSON.parse(raw.toString('utf8'));               // el cuerpo que se procesa es exactamente el que se firmó\n  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('cuerpo inválido');\n  body = parsed;\n  ok = true;                                                      // solo si la firma Y el cuerpo son válidos\n} catch (e) { motivo = e.message; }\nreturn [{ json: { firma_valida: ok, motivo_rechazo: ok ? null : motivo, ...(ok ? { headers, body } : {}) } }];"
+        "jsCode": "// Verifica la firma HMAC-SHA256 que pone el motor de E-Pakti (o el worker): exige HMAC(secreto, timestamp + '.' + raw) con no más de 5 minutos de diferencia.\n// Falla cerrado: sin secreto configurado, sin firma, timestamp inválido/vencido o firma falsa => se rechaza y NO se procesa nada.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst headers = item.json.headers || {};\nlet ok = false, motivo = 'firma inválida', body = null;\ntry {\n  const secret = $env.N8N_WEBHOOK_HMAC_SECRET || '';\n  if (secret.length < 32) throw new Error('secreto HMAC no configurado en n8n');\n  const sig = String(headers['x-epakti-signature'] || '');\n  if (!sig.startsWith('sha256=')) throw new Error('falta X-Epakti-Signature');\n  const ts = headers['x-epakti-timestamp'];\n  const tsNum = Number(ts);\n  if (ts === undefined || ts === null || String(ts) === '' || !Number.isFinite(tsNum) || Math.abs(Date.now() / 1000 - tsNum) > 300) throw new Error('envío vencido o sin X-Epakti-Timestamp');\n  const raw = await this.helpers.getBinaryDataBuffer(0, 'data');\n  const a = Buffer.from(sig);\n  const candidates = [];\n  candidates.push('sha256=' + crypto.createHmac('sha256', secret).update(Buffer.concat([Buffer.from(String(ts) + '.'), raw])).digest('hex'));\n  const match = candidates.some((expected) => { const b = Buffer.from(expected); return a.length === b.length && crypto.timingSafeEqual(a, b); });\n  if (!match) throw new Error('firma inválida');\n  const parsed = JSON.parse(raw.toString('utf8'));\n  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('cuerpo inválido');\n  body = parsed;\n  ok = true;\n} catch (e) { motivo = e.message; }\nreturn [{ json: { firma_valida: ok, motivo_rechazo: ok ? null : motivo, ...(ok ? { headers, body } : {}) } }];"
       }
     },
     {
@@ -389,7 +356,7 @@
       ],
       "parameters": {
         "fromEmail": "={{ $env.EPAKTI_MAIL_FROM }}",
-        "toEmail": "={{ $env.EPAKTI_TEST_RECIPIENT_EMAIL }}",
+        "toEmail": "={{ $json.rol_ejecutor === 'COLECTURIA' ? ($env.EPAKTI_RECIPIENT_COLECTURIA || $env.EPAKTI_TEST_RECIPIENT_EMAIL) : ($env.EPAKTI_RECIPIENT_PEDAGOGICO || $env.EPAKTI_TEST_RECIPIENT_EMAIL) }}",
         "subject": "={{ $json.asunto }}",
         "emailFormat": "html",
         "options": {
@@ -610,13 +577,7 @@
     },
     "8b. Correo al destinatario interno (prueba)": {
       "main": [
-        [
-          {
-            "node": "9. Registro Automático de Intervención en Motor MLOps E-Pakti (POST /api/v1/interventions/log-outcome)",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     }
   },

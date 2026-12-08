@@ -37,7 +37,8 @@ Solo se publica con el visto bueno de quien administra el proyecto.
 ## Base de datos
 
 Las tablas nuevas se crean con `./scripts/supabase_migrate.sh`: pide la contraseña de administrador de la base de Supabase
-(no se ve al escribir) y aplica `sql/04_schema_base_datos.sql` y `sql/11_colegios.sql`. La contraseña no se comparte con
+(no se ve al escribir) y aplica `sql/04_schema_base_datos.sql`, `sql/11_colegios.sql` y `sql/12_piloto_y_purga.sql`.
+**Antes de publicar cambios que usan columnas nuevas, corre la migración**: la API las necesita. La contraseña no se comparte con
 nadie ni se pega en un chat; si pasa, se cambia en Supabase.
 
 ## Qué corre en producción

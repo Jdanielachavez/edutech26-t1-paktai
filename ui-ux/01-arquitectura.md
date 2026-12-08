@@ -14,7 +14,7 @@
 | `data/demo-bundle.json`, `demo-modelo.json` | Datos ficticios del modo demostración |
 | `data/territorios.json` | Las 7 zonas del país para «Comparar zonas» |
 | `fonts/` | Inter y Instrument Sans autoalojadas |
-| `docs.html` | Documentación pública |
+| `docs/documentacion_interna.html` | Documentación interna: vive solo en el repositorio, no se publica |
 | `epakty-logo*.svg/png`, `epakty-mark.svg` | Logo de E-Pakty |
 
 Orden de carga: `tokens.css` → `<style>` de `index.html` → `config.js` → `integraciones.js` → `sonidos.js` → scripts de MLOps → el script principal.

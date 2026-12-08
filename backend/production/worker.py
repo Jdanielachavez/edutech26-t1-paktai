@@ -197,7 +197,8 @@ def process_job(repo, engine=None):
             tables = validate_source(source)
             source_files = {p.stem: p.read_bytes() for p in source.glob('*.csv')}
             silver, gold, model = build(source, write_outputs=False)
-            result = repo.save_pipeline(run_id, hashes, tables, silver, gold, model)
+            data_mode = job['payload'].get('modo_datos') or 'synthetic_official'
+            result = repo.save_pipeline(run_id, hashes, tables, silver, gold, model, data_mode=data_mode)
     except DataValidationError as error:
         # Datos inválidos: reintentar no los arregla.
         repo.finish_job(job_id, 'DEAD_LETTER', error=str(error)[:500], duration_ms=elapsed())
@@ -207,7 +208,10 @@ def process_job(repo, engine=None):
         repo.finish_job(job_id, 'FAILED_RETRYABLE' if retry else 'DEAD_LETTER', error=f'Error interno ({type(error).__name__})',
                         retry_in_s=backoff(s.worker_backoff_base_s, job['attempts']) if retry else None, duration_ms=elapsed())
         return True
-    if engine is not None:
+    if result.get('replayed') and repo.run_pushed(result['run_id']):
+        # Los mismos datos ya se procesaron: no se vuelven a enviar al motor.
+        result['motor'] = 'sin cambios: esta carga ya estaba procesada'
+    elif engine is not None:
         try:
             outcome = push_to_engine(engine, s, source_files, job_id, silver)
         except EngineUnavailable as error:

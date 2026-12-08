@@ -25,7 +25,8 @@
         "authentication": "headerAuth",
         "responseMode": "onReceived",
         "options": {
-          "responseCode": 200
+          "responseCode": 200,
+          "rawBody": true
         }
       },
       "credentials": {
@@ -45,10 +46,35 @@
         300
       ],
       "parameters": {}
+    },
+    {
+      "id": "e196967a-55d6-4b83-97a6-ed981481c9a4",
+      "name": "Verificar firma HMAC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        120,
+        460
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Firma HMAC-SHA256(secreto, timestamp + \".\" + cuerpo crudo), con no más de 5 minutos de diferencia. Falla cerrado.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst secret = $env.N8N_WEBHOOK_HMAC_SECRET || '';\nif (secret.length < 32) throw new Error('Secreto HMAC no configurado en n8n');\nconst sig = String(headers['x-epakti-signature'] || '');\nconst ts = String(headers['x-epakti-timestamp'] || '');\nif (!sig.startsWith('sha256=')) throw new Error('Falta X-Epakti-Signature');\nconst tsNum = Number(ts);\nif (!ts || !Number.isFinite(tsNum) || Math.abs(Date.now() / 1000 - tsNum) > 300) throw new Error('Envío vencido o sin X-Epakti-Timestamp');\nconst raw = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst esperado = 'sha256=' + crypto.createHmac('sha256', secret).update(Buffer.concat([Buffer.from(ts + '.'), raw])).digest('hex');\nconst a = Buffer.from(sig), b = Buffer.from(esperado);\nif (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('Firma inválida');\nreturn $input.all().map((i) => ({ json: i.json }));"
+      }
     }
   ],
   "connections": {
     "Webhook entrega": {
+      "main": [
+        [
+          {
+            "node": "Verificar firma HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar firma HMAC": {
       "main": [
         [
           {

@@ -35,7 +35,7 @@ from .contracts import (EtapaUpdate, SeguimientoCreate, ResultadoExamen, TemasEx
                         ChangePassword, enforce_draft, ColegioCreate, ColegioPatch)
 from .delivery import recipient_for, DeliveryConfigurationError
 from .engine import EngineClient, EngineUnavailable
-from .privacy import for_role, scope_students, norm_course
+from .privacy import for_role, scope_students, norm_course, timeline_for_role, FINANCIAL_ROLES
 from . import accounts, models, informes, integraciones
 import httpx
 from urllib.parse import urlparse
@@ -103,7 +103,10 @@ def create_app(settings=None, repository=None, engine=None):
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
                        allow_headers=['Authorization', 'Content-Type', 'Idempotency-Key'])
 
-    async def authenticate(authorization: str = Header(default='')):
+    # Con la contraseña temporal solo se puede ver la cuenta y cambiar la clave.
+    SIN_CAMBIO_DE_CLAVE = {'/api/v1/auth/change-password', '/api/v1/me'}
+
+    async def authenticate(request: Request, authorization: str = Header(default='')):
         # Exige el esquema Bearer y compara bytes: un texto no ASCII no provoca un 500.
         scheme, _, supplied = authorization.partition(' ')
         if scheme.lower() == 'bearer':
@@ -114,7 +117,12 @@ def create_app(settings=None, repository=None, engine=None):
             if session:
                 # Desde aquí, todo lo que se consulte pertenece al colegio de la persona.
                 repo.use_institution(session.get('colegio'))
-                if await run_in_threadpool(repo.user_active, session['user'], session.get('colegio')) is False: raise HTTPException(401, 'Usuario desactivado')
+                state = await run_in_threadpool(repo.user_state, session['user'], session.get('colegio'))
+                # Una cuenta de la base que se borró o desactivó deja de entrar al instante, aunque su sesión no haya vencido.
+                if (state is None and session.get('src') == 'db') or (state is not None and not state['active']):
+                    raise HTTPException(401, 'Usuario desactivado')
+                if state and state['must_change'] and request.url.path not in SIN_CAMBIO_DE_CLAVE:
+                    raise HTTPException(403, 'Debes cambiar tu contraseña antes de seguir')
                 return session
         raise HTTPException(401, 'No autorizado')
 
@@ -176,6 +184,7 @@ def create_app(settings=None, repository=None, engine=None):
                             'course': db_user['course'], 'parallel': db_user['parallel']}} if db_user['active'] else {}
             must_change = db_user['must_change_password']
         identity = accounts.authenticate_user(users, body.usuario, body.clave)
+        if identity: identity['src'] = 'db' if db_user else 'servidor'
         if identity and db_user: identity['colegio'] = db_user['colegio']
         with repo.transaction() as c:
             repo.audit(c, 'login_ok' if identity else 'login_failed', {'usuario': body.usuario.strip().lower()[:60], 'ip_hash': hashlib.sha256(ip.encode()).hexdigest()[:12]})
@@ -205,6 +214,7 @@ def create_app(settings=None, repository=None, engine=None):
             repo.audit(c, 'login_clerk_ok' if ok else 'login_clerk_sin_rol', {'usuario': identity['user'][:60], 'ip_hash': hashlib.sha256(ip.encode()).hexdigest()[:12]})
         if not ok: raise HTTPException(403, 'Tu cuenta aún no tiene un rol asignado en E-Pakty; pídelo a la administración')
         identity['name'] = identity['name'] or identity['role']
+        identity['src'] = 'clerk'
         token, expires = accounts.issue_session(config.session_secret, identity, config.session_ttl_s)
         return {'token': token, 'expira': expires, 'usuario': identity['name'], 'role': identity['role'],
                 'operador': identity['role'] in accounts.OPERATOR_ROLES, 'debe_cambiar_clave': False}
@@ -250,7 +260,13 @@ def create_app(settings=None, repository=None, engine=None):
         campos = body.model_dump(exclude_unset=True)
         if campos.get('logo_url') and not re.match(r'^https://\S+$', campos['logo_url']): raise HTTPException(422, 'El logo debe ser un enlace que empiece con https://')
         if campos.get('activo') is False and colegio_id == repo.inst: raise HTTPException(409, 'No puedes desactivar el colegio con el que estás trabajando')
-        if not repo.update_colegio(colegio_id, campos, identity.get('user') or 'admin'): raise HTTPException(404, 'Colegio no encontrado o sin cambios')
+        if campos.get('modo_datos') not in (None, 'synthetic_official') and not campos.get('autorizacion_ref'):
+            raise HTTPException(422, 'Para datos reales, anota la autorización del colegio (número de acta, convenio o documento)')
+        try:
+            ok = repo.update_colegio(colegio_id, campos, identity.get('user') or 'admin')
+        except pg_errors.CheckViolation:
+            raise HTTPException(422, 'Datos reales sin autorización registrada') from None
+        if not ok: raise HTTPException(404, 'Colegio no encontrado o sin cambios')
         return {'updated': True}
 
     @app.get('/api/v1/admin/users')
@@ -302,7 +318,8 @@ def create_app(settings=None, repository=None, engine=None):
     def me(identity=Depends(authenticate)):
         record = repo.get_user(identity['user']) if identity.get('user') else None
         colegio = repo.get_colegio(repo.inst)
-        return {'colegio': {'id': colegio['id'], 'nombre': colegio['nombre'], 'logo_url': colegio['logo_url']} if colegio else None,
+        return {'colegio': {'id': colegio['id'], 'nombre': colegio['nombre'], 'logo_url': colegio['logo_url'],
+                            'modo_datos': colegio.get('modo_datos') or 'synthetic_official', 'autorizacion_ref': colegio.get('autorizacion_ref')} if colegio else None,
                 'role': identity['role'], 'name': identity.get('name'), 'usuario': identity.get('user'),
                 'clave_editable': record is not None, 'debe_cambiar_clave': bool(record and record['must_change_password']),
                 'course': identity.get('course'),
@@ -325,7 +342,9 @@ def create_app(settings=None, repository=None, engine=None):
         return for_role(identity['role'], {'summary': row, 'model_status': 'reference_not_trained'})
 
     # ================= Modelos reales sobre los datos cargados =================
-    VIEW = ('admin', 'rectoria', 'dece', 'tutor', 'inspeccion', 'colecturia')
+    # Riesgo, explicación y simulación son pedagógicos: Colecturía no los ve (notas, asistencia, NEE, bienestar).
+    VIEW = ('admin', 'rectoria', 'dece', 'tutor', 'inspeccion')
+    ESCOLARES = VIEW + ('colecturia', 'admisiones')
 
     def cohort_and_model():
         model = repo.latest_model()
@@ -369,8 +388,14 @@ def create_app(settings=None, repository=None, engine=None):
         try: return models.simulate(model, row, cohort, body.acciones, identity['role'])
         except ValueError as error: raise HTTPException(422, str(error)) from None
 
+    @app.get('/api/v1/students/directory')
+    def students_directory(identity=Depends(roles(*ESCOLARES))):
+        """Solo código, nombre, curso y paralelo: para poner nombre a los códigos que devuelve el motor. Sin notas, pagos ni NEE."""
+        rows = repo.students(identity['course'], identity['parallel']) if identity['role'] == 'tutor' else repo.students()
+        return {'estudiantes': [{'id': r.get('id'), 'nombre': r.get('name'), 'curso': r.get('course'), 'paralelo': r.get('parallel')} for r in rows]}
+
     @app.get('/api/v1/models/provinces')
-    def model_provinces(identity=Depends(roles(*VIEW))):
+    def model_provinces(identity=Depends(roles(*ESCOLARES))):
         return models.provinces()
 
     @app.get('/api/v1/models/territory')
@@ -380,17 +405,17 @@ def create_app(settings=None, repository=None, engine=None):
         except KeyError: raise HTTPException(404, 'Provincia no encontrada') from None
 
     # ================= Estado de integraciones (administrador) =================
+    def n8n_health():
+        if not config.n8n_base_url: return {'estado': 'sin_configurar', 'detalle': 'Falta N8N_WEBHOOK_BASE_URL'}
+        u = urlparse(config.n8n_base_url)
+        try:
+            r = httpx.get(f'{u.scheme}://{u.netloc}/healthz', timeout=10, follow_redirects=False)
+            return {'estado': 'ok' if r.status_code == 200 else 'error', 'detalle': f'HTTP {r.status_code}'}
+        except httpx.HTTPError as error:
+            return {'estado': 'error', 'detalle': type(error).__name__}
+
     @app.get('/api/v1/admin/status')
     async def admin_status(identity=Depends(roles('admin', 'epakti_ceo', 'epakti_mlops', 'epakti_ds', 'epakti_cs'))):
-        def n8n_health():
-            if not config.n8n_base_url: return {'estado': 'sin_configurar', 'detalle': 'Falta N8N_WEBHOOK_BASE_URL'}
-            u = urlparse(config.n8n_base_url)
-            try:
-                r = httpx.get(f'{u.scheme}://{u.netloc}/healthz', timeout=10, follow_redirects=False)
-                return {'estado': 'ok' if r.status_code == 200 else 'error', 'detalle': f'HTTP {r.status_code}'}
-            except httpx.HTTPError as error:
-                return {'estado': 'error', 'detalle': type(error).__name__}
-
         def engine_health():
             if engine is None: return {'estado': 'sin_configurar', 'detalle': 'Falta EPAKTI_ENGINE_BASE_URL'}
             try:
@@ -430,7 +455,8 @@ def create_app(settings=None, repository=None, engine=None):
     @app.get('/api/v1/students/{student_id}/seguimiento')
     async def seguimiento_get(student_id: str, identity=Depends(roles(*SEGUIMIENTO))):
         await _estudiante_visible(identity, student_id)
-        return {'estudiante': student_id.upper(), 'eventos': await run_in_threadpool(repo.timeline, student_id.upper())}
+        eventos = await run_in_threadpool(repo.timeline, student_id.upper())
+        return {'estudiante': student_id.upper(), 'eventos': timeline_for_role(identity['role'], eventos)}
 
     @app.post('/api/v1/students/{student_id}/seguimiento', status_code=201)
     async def seguimiento_add(student_id: str, body: SeguimientoCreate, identity=Depends(roles(*SEGUIMIENTO))):
@@ -638,7 +664,8 @@ def create_app(settings=None, repository=None, engine=None):
         """Prueba, ahora mismo, cada ruta del motor de Wilo y dice qué responde, qué falta y por qué. No modifica nada."""
         started = time.monotonic()
         if engine is None:
-            return {'motor': {'estado': 'sin_configurar', 'detalle': 'Falta EPAKTI_ENGINE_BASE_URL'}, 'rutas': [], 'ms': 0}
+            return {'motor': {'estado': 'sin_configurar', 'detalle': 'Falta EPAKTI_ENGINE_BASE_URL'}, 'rutas': [], 'ms': 0,
+                    'n8n': await run_in_threadpool(n8n_health)}
         def health():
             # El motor corre detrás de un túnel desde Ecuador: desde Vercel a veces tarda más de 4 s. Se reintenta una vez.
             for intento in range(2):
@@ -675,7 +702,8 @@ def create_app(settings=None, repository=None, engine=None):
             return {**base, 'estado': 'error', 'http': status, 'ms': ms, 'detalle': str(code)[:120] or 'El motor rechazó la solicitud'}
         rutas = await asyncio.gather(*[run_in_threadpool(probe, it) for it in ENGINE_PROBES])
         with repo.transaction() as c: repo.audit(c, 'engine_check', {'por': identity.get('user') or identity['role'], 'motor': motor['estado']})
-        return {'motor': motor, 'colegio_motor': config.engine_school_id, 'rutas': list(rutas), 'ms': round((time.monotonic() - started) * 1000)}
+        n8n = await run_in_threadpool(n8n_health)   # los mensajes a familias dependen de n8n, no solo del motor
+        return {'motor': motor, 'n8n': n8n, 'colegio_motor': config.engine_school_id, 'rutas': list(rutas), 'ms': round((time.monotonic() - started) * 1000)}
 
     # ================= Ingesta asíncrona: EP-02, EP-02B y subida de CSV =================
     def accepted(job_id, created):
@@ -688,12 +716,26 @@ def create_app(settings=None, repository=None, engine=None):
             raise HTTPException(428, 'Falta la cabecera Idempotency-Key (8 a 100 caracteres: letras, números, _ . : -)')
         if set(body.tablas) != set(TABLES): raise HTTPException(422, 'Se requieren las seis tablas oficiales')
         if any(not rows for rows in body.tablas.values()): raise HTTPException(422, 'Hay tablas vacías')
-        job_id, created = repo.create_job('sync:' + config.engine_school_id + ':' + idempotency_key, 'json', {'formato': 'json', 'tablas': body.tablas}, {})
+        # Huella real del contenido: dos cargas distintas nunca se confunden y la misma carga no se procesa dos veces.
+        hashes = {t: hashlib.sha256(json.dumps(rows, sort_keys=True, ensure_ascii=False, separators=(',', ':'), default=str).encode()).hexdigest()
+                  for t, rows in body.tablas.items()}
+        modo = _modo_para_cargar(body.synthetic_declaration)
+        key = 'sync:' + repo.inst + ':' + hashlib.sha256(''.join(hashes[k] for k in sorted(hashes)).encode()).hexdigest()
+        job_id, created = repo.create_job(key, 'json', {'formato': 'json', 'tablas': body.tablas, 'modo_datos': modo}, hashes)
         return accepted(job_id, created)
 
+    def _modo_para_cargar(declara_sinteticos):
+        """Datos sintéticos: basta declararlo. Datos reales: el colegio debe tener registrada su autorización institucional."""
+        modo = repo.modo_datos()
+        if modo['modo'] == 'synthetic_official':
+            if declara_sinteticos is not True: raise HTTPException(422, 'Este colegio trabaja con datos sintéticos: confirma que los archivos lo son')
+        elif not (modo['autorizacion'] and modo['autorizado_at']):
+            raise HTTPException(409, 'Falta registrar la autorización del colegio para cargar datos reales')
+        return modo['modo']
+
     @app.post('/api/v1/pipeline/batch', status_code=202)
-    async def batch(files: list[UploadFile] = File(...), synthetic_declaration: bool = Form(...), identity=Depends(roles('admin'))):
-        if synthetic_declaration is not True: raise HTTPException(422, 'El hackathon solo permite datos sintéticos declarados')
+    async def batch(files: list[UploadFile] = File(...), synthetic_declaration: bool = Form(False), identity=Depends(roles('admin', 'rectoria'))):
+        modo = await run_in_threadpool(_modo_para_cargar, synthetic_declaration)
         names = [f.filename for f in files]
         if len(names) != 6 or set(names) != {t + '.csv' for t in TABLES}:
             raise HTTPException(422, 'Se requieren exactamente los seis CSV oficiales')
@@ -708,8 +750,8 @@ def create_app(settings=None, repository=None, engine=None):
             except UnicodeDecodeError: raise HTTPException(422, f'{upload.filename}: el archivo debe estar en UTF-8') from None
             hashes[upload.filename] = hashlib.sha256(data).hexdigest()
         # La huella incluye el colegio del motor: los mismos archivos en un colegio nuevo se procesan de verdad.
-        key = 'csv:' + hashlib.sha256((config.engine_school_id + '|' + ''.join(hashes[k] for k in sorted(hashes))).encode()).hexdigest()
-        job_id, created = await run_in_threadpool(repo.create_job, key, 'csv', {'formato': 'csv', 'archivos': archivos}, hashes)
+        key = 'csv:' + hashlib.sha256((repo.inst + '|' + ''.join(hashes[k] for k in sorted(hashes))).encode()).hexdigest()
+        job_id, created = await run_in_threadpool(repo.create_job, key, 'csv', {'formato': 'csv', 'archivos': archivos, 'modo_datos': modo}, hashes)
         return accepted(job_id, created)
 
     # Historial de cargas y visor de los archivos originales (seudonimizados). Solo lectura.
@@ -764,32 +806,55 @@ def create_app(settings=None, repository=None, engine=None):
         student = repo.student(case['id_estudiante'])
         return {'stored': repo.complete_draft(case_id, enforce_draft(body.draft, student), body.lease_token), 'human_review_required': True}
 
+    # Casos: DECE lleva los pedagógicos y socioemocionales; Colecturía, los de pagos. Administración ve todos.
+    CASOS = ('admin', 'dece', 'colecturia')
+
+    def _es_financiero(case):
+        ag = case.get('agent') or {}
+        if ag.get('responsable_asignado') == 'Colecturía': return True
+        driver = case.get('driver')
+        if driver is None: driver = (repo.student(case['id_estudiante']) or {}).get('driver_principal')
+        return driver == 'FINANCIERO'
+
+    def _caso_de(identity, case):
+        if identity['role'] == 'admin': return True
+        return _es_financiero(case) == (identity['role'] == 'colecturia')
+
+    def _caso_visible(identity, case_id):
+        case = repo.case(case_id)
+        if not case or not _caso_de(identity, case): raise HTTPException(404, 'Caso no encontrado')
+        return case
+
+    def _caso_para(identity, case):
+        case = dict(case); case.pop('driver', None)
+        return case if identity['role'] in FINANCIAL_ROLES else for_role(identity['role'], case)
+
     @app.get('/api/v1/interventions')
-    def list_cases(identity=Depends(roles('admin', 'dece'))):
-        return repo.list_cases()
+    def list_cases(identity=Depends(roles(*CASOS))):
+        return [_caso_para(identity, c) for c in repo.list_cases() if _caso_de(identity, c)]
 
     @app.patch('/api/v1/interventions/{case_id}/draft')
-    def edit_draft(case_id: UUID, body: DraftEdit, identity=Depends(roles('admin', 'dece'))):
+    def edit_draft(case_id: UUID, body: DraftEdit, identity=Depends(roles(*CASOS))):
+        _caso_visible(identity, case_id)
         # La persona puede corregir el texto antes de aprobarlo; el resto del borrador no cambia.
         if not repo.edit_draft_message(case_id, body.mensaje_representante, identity['role']):
             raise HTTPException(409, 'Caso sin borrador, ya aprobado para envío o cerrado')
         return {'updated': True, 'human_review_required': True}
 
     @app.get('/api/v1/interventions/{case_id}')
-    def get_case(case_id: UUID, identity=Depends(roles('admin', 'dece'))):
-        case = repo.case(case_id)
-        if not case: raise HTTPException(404, 'Caso no encontrado')
-        return repo.ensure_draft(case)
+    def get_case(case_id: UUID, identity=Depends(roles(*CASOS))):
+        return _caso_para(identity, repo.ensure_draft(_caso_visible(identity, case_id)))
 
     @app.patch('/api/v1/interventions/{case_id}')
-    def update(case_id: UUID, body: StateUpdate, identity=Depends(roles('admin', 'dece'))):
+    def update(case_id: UUID, body: StateUpdate, identity=Depends(roles(*CASOS))):
+        _caso_visible(identity, case_id)
         if not repo.update_case(case_id, body.estado_caso): raise HTTPException(409, 'Caso inexistente o ya cerrado')
         return {'updated': True}
 
     @app.post('/api/v1/interventions/{case_id}/approve-delivery', status_code=202)
-    def delivery(case_id: UUID, body: DeliveryRequest, identity=Depends(roles('admin', 'dece'))):
-        case = repo.case(case_id)
-        if not case or not case['agent']: raise HTTPException(409, 'Caso sin borrador')
+    def delivery(case_id: UUID, body: DeliveryRequest, identity=Depends(roles(*CASOS))):
+        case = _caso_visible(identity, case_id)
+        if not case['agent']: raise HTTPException(409, 'Caso sin borrador')
         if case['estado_caso'] not in ('ABIERTA', 'EN_SEGUIMIENTO'): raise HTTPException(409, 'Caso cerrado')
         try: destination = recipient_for(body.channel, body.recipient, config.environment)
         except DeliveryConfigurationError as error: raise HTTPException(422, str(error)) from None
