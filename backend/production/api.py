@@ -32,7 +32,7 @@ from .repository import Repository
 from .validation import TABLES
 from .contracts import (EtapaUpdate, SeguimientoCreate, ResultadoExamen, TemasExamen, DraftCallback, DraftEdit, StateUpdate, DeliveryRequest, WorkflowError, DispatchRequest,
                         OutcomeLog, Onboard, BatchSync, ContactLead, LoginRequest, SimulationRequest, UserCreate, UserPatch,
-                        ChangePassword, enforce_draft)
+                        ChangePassword, enforce_draft, ColegioCreate, ColegioPatch)
 from .delivery import recipient_for, DeliveryConfigurationError
 from .engine import EngineClient, EngineUnavailable
 from .privacy import for_role, scope_students, norm_course
@@ -103,7 +103,7 @@ def create_app(settings=None, repository=None, engine=None):
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
                        allow_headers=['Authorization', 'Content-Type', 'Idempotency-Key'])
 
-    def authenticate(authorization: str = Header(default='')):
+    async def authenticate(authorization: str = Header(default='')):
         # Exige el esquema Bearer y compara bytes: un texto no ASCII no provoca un 500.
         scheme, _, supplied = authorization.partition(' ')
         if scheme.lower() == 'bearer':
@@ -112,7 +112,9 @@ def create_app(settings=None, repository=None, engine=None):
                 if hmac.compare_digest(token.encode('utf-8'), raw): return identity
             session = accounts.read_session(config.session_secret, supplied.strip())
             if session:
-                if repo.user_active(session['user']) is False: raise HTTPException(401, 'Usuario desactivado')
+                # Desde aquí, todo lo que se consulte pertenece al colegio de la persona.
+                repo.use_institution(session.get('colegio'))
+                if await run_in_threadpool(repo.user_active, session['user'], session.get('colegio')) is False: raise HTTPException(401, 'Usuario desactivado')
                 return session
         raise HTTPException(401, 'No autorizado')
 
@@ -166,13 +168,15 @@ def create_app(settings=None, repository=None, engine=None):
         _rate_limit(attempts, ip, config.login_rate_limit, 'Demasiados intentos; espera un minuto')
         name = body.usuario.strip().lower()
         users = dict(config.users)
-        db_user = repo.get_user(name)
+        db_user = repo.locate_user(name)
+        if db_user: repo.use_institution(db_user['colegio'])
         must_change = False
         if db_user:   # un usuario de la base manda sobre uno del mismo nombre en el servidor; desactivado = no entra
             users = {name: {'hash': db_user['password_hash'], 'role': db_user['role'], 'name': db_user['display_name'],
                             'course': db_user['course'], 'parallel': db_user['parallel']}} if db_user['active'] else {}
             must_change = db_user['must_change_password']
         identity = accounts.authenticate_user(users, body.usuario, body.clave)
+        if identity and db_user: identity['colegio'] = db_user['colegio']
         with repo.transaction() as c:
             repo.audit(c, 'login_ok' if identity else 'login_failed', {'usuario': body.usuario.strip().lower()[:60], 'ip_hash': hashlib.sha256(ip.encode()).hexdigest()[:12]})
         if not identity: raise HTTPException(401, 'Usuario o contraseña incorrectos')
@@ -228,9 +232,30 @@ def create_app(settings=None, repository=None, engine=None):
     # ================= Usuarios (administración) =================
     def temp_password(): return secrets.token_urlsafe(9)
 
+    # ================= Colegios (administración de E-Pakty) =================
+    @app.get('/api/v1/admin/colegios')
+    def list_colegios(identity=Depends(roles('admin'))):
+        return {'colegios': repo.list_colegios(), 'colegio_del_servidor': repo.inst}
+
+    @app.post('/api/v1/admin/colegios', status_code=201)
+    def create_colegio(body: ColegioCreate, identity=Depends(roles('admin'))):
+        slug = re.sub(r'[^a-z0-9]+', '-', body.nombre.lower().translate(str.maketrans('áéíóúüñ', 'aeiouun'))).strip('-')[:50]
+        if len(slug) < 3: raise HTTPException(422, 'El nombre del colegio es muy corto')
+        data = {**body.model_dump(), 'id': slug}
+        if not repo.create_colegio(data, identity.get('user') or 'admin'): raise HTTPException(409, 'Ya existe un colegio con ese nombre')
+        return {'id': slug}
+
+    @app.patch('/api/v1/admin/colegios/{colegio_id}')
+    def patch_colegio(colegio_id: str, body: ColegioPatch, identity=Depends(roles('admin'))):
+        campos = body.model_dump(exclude_unset=True)
+        if campos.get('logo_url') and not re.match(r'^https://\S+$', campos['logo_url']): raise HTTPException(422, 'El logo debe ser un enlace que empiece con https://')
+        if campos.get('activo') is False and colegio_id == repo.inst: raise HTTPException(409, 'No puedes desactivar el colegio con el que estás trabajando')
+        if not repo.update_colegio(colegio_id, campos, identity.get('user') or 'admin'): raise HTTPException(404, 'Colegio no encontrado o sin cambios')
+        return {'updated': True}
+
     @app.get('/api/v1/admin/users')
     def list_users(identity=Depends(roles('admin'))):
-        return {'usuarios': repo.list_users(), 'del_servidor': sorted(config.users)}
+        return {'usuarios': repo.all_users(), 'del_servidor': sorted(config.users), 'colegios': repo.list_colegios()}
 
     @app.exception_handler(pg_errors.UndefinedTable)
     async def missing_table(request, exc):
@@ -240,29 +265,31 @@ def create_app(settings=None, repository=None, engine=None):
     def create_user(body: UserCreate, identity=Depends(roles('admin'))):
         if body.rol == 'tutor' and not (body.curso and body.paralelo): raise HTTPException(422, 'El tutor necesita curso y paralelo')
         if body.usuario in config.users: raise HTTPException(409, 'Ese usuario ya existe en el servidor')
+        if body.colegio and body.colegio != repo.inst and not repo.get_colegio(body.colegio): raise HTTPException(404, 'Ese colegio no existe')
+        if repo.locate_user(body.usuario): raise HTTPException(409, 'Ese usuario ya existe')
         password = body.clave or temp_password()
         ok = repo.create_user(body.usuario, accounts.hash_password(password), body.rol, body.nombre,
                               body.curso if body.rol == 'tutor' else None, body.paralelo if body.rol == 'tutor' else None,
-                              identity.get('user') or 'admin', must_change=body.clave is None)
+                              identity.get('user') or 'admin', must_change=body.clave is None, colegio=body.colegio)
         if not ok: raise HTTPException(409, 'Ese usuario ya existe')
         return {'usuario': body.usuario, 'clave_temporal': password if body.clave is None else None}
 
     @app.delete('/api/v1/admin/users/{username}')
-    def delete_user(username: str, identity=Depends(roles('admin'))):
+    def delete_user(username: str, colegio: str | None = None, identity=Depends(roles('admin'))):
         if username == identity.get('user'): raise HTTPException(409, 'No puedes eliminar tu propio usuario')
-        deleted = repo.delete_user(username, by=identity.get('user') or 'admin')
+        deleted = repo.delete_user(username, by=identity.get('user') or 'admin', colegio=colegio)
         if deleted is None:
             raise HTTPException(409, 'La base todavía no permite eliminar cuentas: falta ejecutar sql/08_eliminar_usuarios.sql en Supabase')
         if not deleted: raise HTTPException(404, 'Usuario no encontrado en la base (los del servidor se cambian en su configuración)')
         return {'usuario': username, 'eliminado': True}
 
     @app.patch('/api/v1/admin/users/{username}')
-    def patch_user(username: str, body: UserPatch, identity=Depends(roles('admin'))):
+    def patch_user(username: str, body: UserPatch, colegio: str | None = None, identity=Depends(roles('admin'))):
         if body.activo is None and not body.restablecer_clave: raise HTTPException(422, 'Nada que cambiar')
         if username == identity.get('user') and body.activo is False: raise HTTPException(409, 'No puedes desactivar tu propio usuario')
         password = temp_password() if body.restablecer_clave else None
         if not repo.update_user(username, active=body.activo, password_hash=accounts.hash_password(password) if password else None,
-                                must_change=True if password else None, by=identity.get('user') or 'admin'):
+                                must_change=True if password else None, by=identity.get('user') or 'admin', colegio=colegio):
             raise HTTPException(404, 'Usuario no encontrado en la base (los del servidor se cambian en su configuración)')
         return {'usuario': username, 'clave_temporal': password}
 
@@ -274,7 +301,9 @@ def create_app(settings=None, repository=None, engine=None):
     @app.get('/api/v1/me')
     def me(identity=Depends(authenticate)):
         record = repo.get_user(identity['user']) if identity.get('user') else None
-        return {'role': identity['role'], 'name': identity.get('name'), 'usuario': identity.get('user'),
+        colegio = repo.get_colegio(repo.inst)
+        return {'colegio': {'id': colegio['id'], 'nombre': colegio['nombre'], 'logo_url': colegio['logo_url']} if colegio else None,
+                'role': identity['role'], 'name': identity.get('name'), 'usuario': identity.get('user'),
                 'clave_editable': record is not None, 'debe_cambiar_clave': bool(record and record['must_change_password']),
                 'course': identity.get('course'),
                 'parallel': identity.get('parallel'), 'operador': identity['role'] in accounts.OPERATOR_ROLES,
@@ -724,10 +753,12 @@ def create_app(settings=None, repository=None, engine=None):
 
     @app.post('/api/v1/interventions/{case_id}/claim')
     def claim(case_id: UUID, identity=Depends(roles('worker'))):
+        repo.use_institution(repo.locate_case(case_id))
         return repo.claim_draft(case_id)
 
     @app.post('/api/v1/interventions/{case_id}/draft')
     def draft(case_id: UUID, body: DraftCallback, identity=Depends(roles('worker'))):
+        repo.use_institution(repo.locate_case(case_id))
         case = repo.case(case_id)
         if not case: raise HTTPException(404, 'Caso no encontrado')
         student = repo.student(case['id_estudiante'])

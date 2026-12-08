@@ -29,6 +29,7 @@ class UserCreate(BaseModel):
     curso: str|None=Field(default=None,max_length=40)
     paralelo: str|None=Field(default=None,max_length=4)
     clave: str|None=Field(default=None,min_length=10,max_length=200)   # si se omite, se genera una temporal
+    colegio: str|None=Field(default=None,pattern=r'^[A-Za-z0-9-]{3,60}$')   # si se omite, el colegio del servidor
 
 class UserPatch(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -164,3 +165,21 @@ class EtapaUpdate(BaseModel):
     etapa: Literal['IDENTIFICADO','DOCENTE_AVISADO','REUNION_FAMILIA','CERRADO']
     docente_nombre: str|None=Field(default=None,min_length=2,max_length=120)
     docente_correo: str|None=Field(default=None,max_length=254,pattern=r'^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$')
+
+
+class ColegioCreate(BaseModel):
+    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
+    nombre: str=Field(min_length=3,max_length=120)
+    provincia: str|None=Field(default=None,max_length=60)
+    plan: str=Field(default='PILOTO',max_length=30)
+    grupo: str|None=Field(default=None,max_length=60)
+    logo_url: str|None=Field(default=None,max_length=500,pattern=r'^https://\S+$')
+
+class ColegioPatch(BaseModel):
+    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
+    nombre: str|None=Field(default=None,min_length=3,max_length=120)
+    provincia: str|None=Field(default=None,max_length=60)
+    plan: str|None=Field(default=None,max_length=30)
+    grupo: str|None=Field(default=None,max_length=60)
+    logo_url: str|None=Field(default=None,max_length=500)
+    activo: bool|None=None
