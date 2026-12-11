@@ -104,5 +104,8 @@ class Settings:
             _https_or_local(self.n8n_base_url, 'N8N_WEBHOOK_BASE_URL')
             if len(self.n8n_hmac_secret) < 32:
                 raise ValueError('Falta N8N_WEBHOOK_HMAC_SECRET (mínimo 32 caracteres)')
+            # Los webhooks de n8n exigen además el token de «Header Auth»: sin él, todos los envíos fallarían con 403.
+            if len(os.getenv('N8N_WEBHOOK_TOKEN', '')) < 16:
+                raise ValueError('Falta N8N_WEBHOOK_TOKEN (mínimo 16 caracteres)')
         if not 1 <= self.pii_retention_days <= 3650:
             raise ValueError('PII_RETENTION_DAYS fuera de rango (1 a 3650)')

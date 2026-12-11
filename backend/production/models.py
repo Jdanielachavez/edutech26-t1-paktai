@@ -149,11 +149,9 @@ def explain(model: dict, row: dict, cohort: list[dict], viewer: str) -> dict:
             continue
         contributions.append({'clave': key, 'factor': label, 'grupo': GROUP_LABELS[group], 'valor_log_odds': shap,
                               'efecto': 'sube el riesgo' if shap > 0 else 'baja el riesgo' if shap < 0 else 'sin efecto'})
-    if hidden:
-        contributions.append({'clave': 'reservado', 'factor': 'Otros factores (no visibles para tu rol)', 'grupo': 'Reservado',
-                              'valor_log_odds': hidden, 'efecto': 'sube el riesgo' if hidden > 0 else 'baja el riesgo'})
+    # Los factores financieros no se devuelven a quien no es de Colecturía, ni siquiera agrupados: solo cuentan en la probabilidad.
     contributions.sort(key=lambda c: abs(c['valor_log_odds']), reverse=True)
-    logit = base_logit + sum(c['valor_log_odds'] for c in contributions)
+    logit = base_logit + sum(c['valor_log_odds'] for c in contributions) + hidden
     p, p0 = sigmoid(logit), sigmoid(base_logit)
     th = bands(model, [probability(model, r) for r in cohort])
     inputs = {'promedio': row.get('average'), 'caida_ultimo_corte': row.get('delta_nota_ultimo_corte'),
@@ -222,8 +220,7 @@ def simulate(model: dict, row: dict, cohort: list[dict], action_keys: list[str],
             'antes': face(p_before),
             'despues': face(p_after),
             'reduccion_relativa': 1 - p_after / p_before if p_before else 0.0,
-            'nota': 'Así quedaría el riesgo si la acción logra su objetivo. Es una estimación, no una promesa: '
-                    'solo el acompañamiento real dirá si funcionó.'}
+            'nota': ''}
 
 
 # ================= 2. Contexto territorial =================

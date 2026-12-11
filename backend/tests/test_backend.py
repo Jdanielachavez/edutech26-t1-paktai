@@ -55,6 +55,9 @@ def stub():
 def engine(stub):
     client = EngineClient(stub, 'dev-stub-key-0123456789'); yield client; client.close()
 
+# El usuario es único en toda la plataforma: cada corrida usa nombres propios para no chocar con corridas anteriores.
+RUN = uuid4().hex[:8]
+
 
 @pytest.fixture(scope='module')
 def repo(stub):
@@ -195,14 +198,17 @@ def test_pii_is_pseudonymized_and_purged(client, repo, populated):
 
 
 # ================= Ingesta asíncrona (202 + jobs) =================
-def _tables():
+def _tables(unica=False):
+    """Las seis tablas oficiales. Con unica=True cambia un nombre: la huella del contenido es otra y se crea un trabajo nuevo."""
     import csv
-    return {t: list(csv.DictReader(open(SOURCE / f'{t}.csv', encoding='utf-8-sig'))) for t in
-            ('estudiantes', 'docentes', 'asistencia', 'notas', 'pensiones', 'horarios')}
+    tables = {t: list(csv.DictReader(open(SOURCE / f'{t}.csv', encoding='utf-8-sig'))) for t in
+              ('estudiantes', 'docentes', 'asistencia', 'notas', 'pensiones', 'horarios')}
+    if unica: tables['estudiantes'][0]['nombre_ficticio'] += ' ' + uuid4().hex[:6]
+    return tables
 
 
 def test_batch_sync_is_async_and_idempotent(client, repo, engine, populated):
-    body = {'synthetic_declaration': True, 'tablas': _tables()}
+    body = {'synthetic_declaration': True, 'tablas': _tables(unica=True)}
     assert client.post('/api/v1/ingestion/batch-sync', json=body, headers=H('r')).status_code == 428   # sin Idempotency-Key
     start = time.monotonic()
     r = client.post('/api/v1/ingestion/batch-sync', json=body, headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-0001'})
@@ -229,9 +235,146 @@ def test_csv_upload_is_async(client, repo, engine, populated):
     assert client.get(r.json()['poll_url'], headers=H('a')).json()['status'] == 'COMPLETED'
 
 
+def test_engine_triage_drives_cases_notices_and_load_counts(client, repo, engine, populated):
+    """P0-3: con motor, el semáforo del motor abre los casos, fija la prioridad del aviso al docente y las cifras de la carga."""
+    job = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': _tables(unica=True)},
+                      headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-MOTOR-' + uuid4().hex[:6]}).json()['job_id']
+    while process_job(repo, engine): pass
+    res = repo.job(job)['result']
+    assert res['cifras_motor']['fuente'] == 'motor' and res['cifras_motor']['students'] > 0, res
+    tri = engine.request('GET', '/dashboard/docente-tutor/triage', 'dece')[1]['estudiantes']
+    rojo = next(e for e in tri if e['semaforo_docente_color'] == 'ROJO')
+    verde = next(e for e in tri if e['semaforo_docente_color'] == 'VERDE')
+    with repo.transaction() as c:
+        g = c.execute("SELECT nivel_riesgo,probabilidad,payload->>'fuente' AS f FROM paktai_edu.gold_estudiantes WHERE institution_id=%s AND id_estudiante=%s",
+                      (repo.inst, rojo['codigo_estudiante'])).fetchone()
+        assert g['nivel_riesgo'] == 'Crítico' and g['f'] == 'motor'
+        assert abs(float(g['probabilidad']) * 100 - repo.engine_pct(rojo)) < 0.01
+        assert c.execute("SELECT count(*) n FROM paktai_edu.intervenciones_dece WHERE institution_id=%s AND id_estudiante=%s",
+                         (repo.inst, rojo['codigo_estudiante'])).fetchone()['n'] == 1
+        assert c.execute("SELECT nivel_riesgo FROM paktai_edu.gold_estudiantes WHERE institution_id=%s AND id_estudiante=%s",
+                         (repo.inst, verde['codigo_estudiante'])).fetchone()['nivel_riesgo'] == 'Bajo'
+        run = c.execute("SELECT summary FROM paktai_edu.pipeline_runs WHERE institution_id=%s AND run_id=%s", (repo.inst, res['run_id'])).fetchone()
+        assert run['summary']['fuente'] == 'motor' and run['summary']['critical'] == res['cifras_motor']['critical']
+    row, err = repo.set_etapa(rojo['codigo_estudiante'], 'DOCENTE_AVISADO', 'Docente Prueba', 'docente@colegio.ec', 'r', True)
+    assert err is None
+    with repo.transaction() as c:
+        aviso = c.execute("SELECT payload FROM paktai_edu.outbox WHERE kind='AVISO_DOCENTE' AND payload->>'id_estudiante'=%s ORDER BY created_at DESC LIMIT 1",
+                          (rojo['codigo_estudiante'],)).fetchone()['payload']
+    assert aviso['fuente'] == 'motor' and aviso['semaforo'] == 'ROJO' and aviso['prioridad'] == round(repo.engine_pct(rojo))
+
+
+def test_colecturia_opens_its_own_payment_case(client, repo, populated):
+    """Un estudiante puede tener a la vez un caso pedagógico (DECE) y uno de pagos (Colecturía); cada rol ve solo el suyo."""
+    sid = 'EST-077'
+    ped = client.post(f'/api/v1/intervene/{sid}', headers=H('d')).json()
+    fin = client.post(f'/api/v1/intervene/{sid}', headers=H('c')).json()
+    assert ped['id'] != fin['id']
+    assert client.post(f'/api/v1/intervene/{sid}', headers=H('c')).json()['id'] == fin['id']   # idempotente
+    ver = lambda who: {c['id'] for c in client.get('/api/v1/interventions', headers=H(who)).json() if c['id_estudiante'] == sid}
+    assert ver('c') == {fin['id']} and ver('d') == {ped['id']} and ver('a') == {ped['id'], fin['id']}
+    assert client.get(f"/api/v1/interventions/{fin['id']}", headers=H('d')).status_code == 404
+    caso = client.get(f"/api/v1/interventions/{fin['id']}", headers=H('c')).json()
+    assert caso['canal'] == 'FINANCIERO' and caso['agent']['responsable_asignado'] == 'Colecturía'
+    assert client.post(f'/api/v1/intervene/{sid}', headers=H('t')).status_code == 403
+
+
+def test_report_drafting_is_async_and_validated(client, repo, populated, monkeypatch):
+    """La redacción con IA responde 202 al instante; n8n devuelve el texto después y se valida antes de mostrarlo."""
+    import httpx as _h
+    sent = []
+    real = _h.Client.post
+    def fake(self, url, *a, **k):   # solo se intercepta la llamada a n8n; el TestClient también es un httpx.Client
+        if not str(url).startswith(N8N): return real(self, url, *a, **k)
+        sent.append(json.loads(k['content'])); return _h.Response(202, request=_h.Request('POST', url))
+    monkeypatch.setattr(_h.Client, 'post', fake)
+    r = client.post('/api/v1/students/EST-001/informe/redactar', headers=H('a'))
+    assert r.status_code == 202, r.text
+    rid = r.json()['solicitud']; assert sent[0]['solicitud'] == rid and 'nombre' not in json.dumps(sent[0]['informe'])
+    assert client.get(r.json()['poll_url'], headers=H('a')).json()['estado'] == 'PENDIENTE'
+    malo = {'ok': True, 'resumen': 'Debe 500 dólares de pensión, hay que cobrar.', 'que_pasa': ['x'], 'que_hacer': ['y']}
+    assert client.post(f'/api/v1/informes/redaccion/{rid}', json=malo, headers=H('w')).json()['valida'] is False
+    assert client.get(r.json()['poll_url'], headers=H('a')).json()['estado'] == 'ERROR'
+    r2 = client.post('/api/v1/students/EST-001/informe/redactar', headers=H('a')).json()
+    bueno = {'ok': True, 'resumen': 'Le está costando venir a clases y conviene acompañarle desde ya.', 'que_pasa': ['Falta varios días.'], 'que_hacer': ['Hablar con la familia esta semana.']}
+    assert client.post(f"/api/v1/informes/redaccion/{r2['solicitud']}", json=bueno, headers=H('w')).json()['valida'] is True
+    fin = client.get(r2['poll_url'], headers=H('a')).json()
+    assert fin['estado'] == 'LISTA' and fin['redaccion']['que_hacer'] == ['Hablar con la familia esta semana.']
+    assert client.post(f"/api/v1/informes/redaccion/{r2['solicitud']}", json=bueno, headers=H('a')).status_code == 403
+
+
+def test_report_drafting_goes_through_queue_when_n8n_is_local(client, repo, populated, monkeypatch):
+    """Sin acceso directo a n8n (EPAKTI_DESPACHO_EN_PETICION=0), la redacción queda en la cola y el worker la entrega."""
+    import httpx as _h
+    from backend.production import worker
+    monkeypatch.setenv('EPAKTI_DESPACHO_EN_PETICION', '0')
+    sent = []
+    real = _h.Client.post
+    def fake(self, url, *a, **k):
+        if not str(url).startswith(N8N): return real(self, url, *a, **k)
+        sent.append((str(url), json.loads(k['content']))); return _h.Response(202, request=_h.Request('POST', url))
+    monkeypatch.setattr(_h.Client, 'post', fake)
+    r = client.post('/api/v1/students/EST-001/informe/redactar', headers=H('a'))
+    assert r.status_code == 202 and not sent   # la petición no llama a n8n
+    rid = r.json()['solicitud']
+    with _h.Client() as cl:
+        while worker.tick(repo, cl): pass
+    url, body = next((u, b) for u, b in sent if u.endswith('/epakti-redactar-informe'))
+    assert body['solicitud'] == rid and 'nombre' not in json.dumps(body['informe'])
+    assert client.get(r.json()['poll_url'], headers=H('a')).json()['estado'] == 'PENDIENTE'
+
+
+def test_classroom_attendance_in_one_request(client, repo, populated):
+    """Mi aula pide la asistencia del paralelo en una sola llamada; el tutor solo recibe la de su paralelo."""
+    a = client.get('/api/v1/aula/asistencia', params={'curso': '8vo EGB', 'paralelo': 'A'}, headers=H('a')).json()
+    assert a['por_dia'] and all(d['tot'] == d['P'] + d['I'] + d['J'] + d['A'] for d in a['por_dia'].values())
+    uno = next(iter(a['por_dia'].values()))
+    n = sum(1 for s in repo.students() if s)   # hay estudiantes
+    t = client.get('/api/v1/aula/asistencia', params={'curso': '10 EGB', 'paralelo': 'B'}, headers=H('t')).json()
+    assert t == a   # el tutor de 8vo A pide otro paralelo y recibe el suyo
+    assert client.get('/api/v1/aula/asistencia', params={'curso': '8vo EGB', 'paralelo': 'A'}, headers=H('c')).status_code == 403
+    assert uno['tot'] > 0 and n > 0
+
+
+def test_upload_drops_columns_outside_the_contract(client, repo, engine, populated):
+    """LOPDP: cédula, correo o teléfono subidos por error no se guardan ni viajan al motor."""
+    tables = _tables(unica=True)
+    for r in tables['estudiantes']: r.update(cedula='1712345678', correo='familia@correo.ec', telefono='0999999999')
+    r = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': tables},
+                    headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-PII-' + uuid4().hex[:6]})
+    assert r.status_code == 202 and r.json()['columnas_descartadas'] == {'estudiantes': ['cedula', 'correo', 'telefono']}
+    with repo.transaction() as c:
+        payload = c.execute('SELECT payload FROM paktai_edu.ingestion_jobs WHERE job_id=%s', (r.json()['job_id'],)).fetchone()['payload']
+    assert all('cedula' not in row and 'correo' not in row for row in payload['tablas']['estudiantes'])
+    while process_job(repo, engine): pass
+    with repo.transaction() as c:
+        leaked = c.execute("SELECT count(*) AS n FROM paktai_edu.bronze_rows WHERE payload ? 'cedula' OR payload ? 'correo' OR payload ? 'telefono'").fetchone()['n']
+    assert leaked == 0
+
+
+def test_csv_upload_drops_columns_outside_the_contract():
+    from backend.production.validation import allowed_csv
+    text, extra = allowed_csv('estudiantes', 'codigo,nombre_ficticio,cedula,curso\nEST-1,Ana,1712345678,8vo\n')
+    assert extra == ['cedula'] and 'cedula' not in text and '1712345678' not in text and 'EST-1,Ana,8vo' in text
+
+
+def test_csv_upload_accepts_gzip_and_blocks_bombs(client, repo, engine, populated):
+    """Los CSV llegan comprimidos desde el navegador; un archivo que se infla más allá del límite se rechaza."""
+    import gzip
+    files = [('files', (p.name + '.gz', gzip.compress(p.read_bytes().replace(b'Ana', b'Ana ' + uuid4().hex[:4].encode(), 1)), 'application/gzip'))
+             for p in SOURCE.glob('*.csv')]
+    r = client.post('/api/v1/pipeline/batch', files=files, data={'synthetic_declaration': 'true'}, headers=H('a'))
+    assert r.status_code == 202, r.text
+    while process_job(repo, engine): pass
+    assert client.get(r.json()['poll_url'], headers=H('a')).json()['status'] == 'COMPLETED'
+    bomba = [('files', (p.name + '.gz', gzip.compress(b'0' * (25 * 1024 * 1024)) if p.stem == 'notas' else gzip.compress(p.read_bytes()), 'application/gzip'))
+             for p in SOURCE.glob('*.csv')]
+    assert client.post('/api/v1/pipeline/batch', files=bomba, data={'synthetic_declaration': 'true'}, headers=H('a')).status_code == 413
+
+
 def test_job_backoff_dead_letter_and_retry(client, repo, engine, populated):
     dead = EngineClient('http://127.0.0.1:9/api/v1', 'dev-stub-key-0123456789', timeout=0.5)   # puerto cerrado
-    job = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': _tables()},
+    job = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': _tables(unica=True)},
                       headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-RETRY-' + uuid4().hex[:6]}).json()['job_id']
     statuses = []
     for _ in range(3):
@@ -246,7 +389,7 @@ def test_job_backoff_dead_letter_and_retry(client, repo, engine, populated):
 
 
 def test_invalid_data_goes_to_dead_letter_without_retries(client, repo, engine, populated):
-    tables = _tables(); tables['notas'] = [dict(tables['notas'][0], nota='15')]
+    tables = _tables(unica=True); tables['notas'] = [dict(tables['notas'][0], nota='15')]
     job = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': tables},
                       headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-BAD-' + uuid4().hex[:6]}).json()['job_id']
     process_job(repo, engine)
@@ -321,11 +464,13 @@ def test_dispatch_requires_explicit_approval(client, populated):
 # ================= Envíos a n8n firmados (sin SMTP ni WhatsApp en el backend) =================
 def test_family_message_goes_to_n8n_signed(client, repo, populated, monkeypatch):
     monkeypatch.setenv('STAGING_EMAIL', 'test@example.org'); monkeypatch.setenv('STAGING_ALLOWLIST', 'test@example.org')
+    monkeypatch.setenv('EPAKTI_DESPACHO_EN_PETICION', '0')   # el envío lo hace el drain de la prueba, para revisar la firma
     case = repo.intervene('EST-004'); lease = repo.claim_draft(case['id'])
     draft = {'mensaje_representante': 'Apoyo', 'accion_interna_colegio': 'Revisar', 'responsable_asignado': 'DECE', 'plan_3_pasos': ['a', 'b', 'c']}
     path = '/api/v1/interventions/' + case['id']
     body = {'channel': 'email', 'recipient': 'family@example.org', 'approved': True}
-    assert client.post(path + '/approve-delivery', json=body, headers=H('a')).status_code == 409    # sin borrador
+    # Desde que cada caso nace con un borrador base, se puede aprobar sin esperar a la IA.
+    assert repo.case(case['id'])['agent']['origen'] == 'plantilla'
     assert client.post(path + '/draft', json={'lease_token': lease['lease_token'], 'draft': draft}, headers=H('w')).status_code == 200
     assert client.post(path + '/approve-delivery', json=body, headers=H('a')).json()['queued']
     assert not client.post(path + '/approve-delivery', json=body, headers=H('a')).json()['queued']
@@ -430,21 +575,23 @@ def test_n8n_observability_merges_engine_and_backend(client, populated):
 # ================= Usuarios con contraseña =================
 def _user_client(repo, engine):
     import dataclasses
+    with repo.pool.connection() as c:   # cada prueba empieza sin intentos de inicio de sesión acumulados
+        c.execute('DELETE FROM paktai_edu.limites_intentos')
     return TestClient(create_app(dataclasses.replace(repo.settings, session_secret='s' * 40), repo, engine), raise_server_exceptions=False)
 
 
 def test_admin_manages_users_end_to_end(repo, engine):
     c = _user_client(repo, engine)
     assert c.get('/api/v1/admin/users', headers=H('r')).status_code == 403                      # rectoría no administra usuarios
-    assert c.post('/api/v1/admin/users', json={'usuario': 'tutor.x', 'nombre': 'Tutor X', 'rol': 'tutor'}, headers=H('a')).status_code == 422
-    made = c.post('/api/v1/admin/users', json={'usuario': 'tutor.x', 'nombre': 'Tutor X', 'rol': 'tutor', 'curso': '8vo EGB', 'paralelo': 'A'}, headers=H('a'))
+    assert c.post('/api/v1/admin/users', json={'usuario': 'tutor.x.'+RUN, 'nombre': 'Tutor X', 'rol': 'tutor'}, headers=H('a')).status_code == 422
+    made = c.post('/api/v1/admin/users', json={'usuario': 'tutor.x.'+RUN, 'nombre': 'Tutor X', 'rol': 'tutor', 'curso': '8vo EGB', 'paralelo': 'A'}, headers=H('a'))
     assert made.status_code == 201 and len(made.json()['clave_temporal']) >= 10
     temp = made.json()['clave_temporal']
-    assert c.post('/api/v1/admin/users', json={'usuario': 'tutor.x', 'nombre': 'Otra', 'rol': 'dece'}, headers=H('a')).status_code == 409
+    assert c.post('/api/v1/admin/users', json={'usuario': 'tutor.x.'+RUN, 'nombre': 'Otra', 'rol': 'dece'}, headers=H('a')).status_code == 409
     assert 'password_hash' not in str(c.get('/api/v1/admin/users', headers=H('a')).json())    # nunca se devuelve el hash
-    bad = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': 'incorrecta'})
+    bad = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': 'incorrecta'})
     assert bad.status_code == 401
-    login = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': temp}).json()
+    login = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': temp}).json()
     assert login['role'] == 'tutor' and login['debe_cambiar_clave'] is True
     session = {'Authorization': 'Bearer ' + login['token']}
     me = c.get('/api/v1/me', headers=session).json()
@@ -453,16 +600,16 @@ def test_admin_manages_users_end_to_end(repo, engine):
     assert c.post('/api/v1/auth/change-password', json={'clave_actual': 'mala', 'clave_nueva': 'NuevaClave-2026'}, headers=session).status_code == 400
     assert c.post('/api/v1/auth/change-password', json={'clave_actual': temp, 'clave_nueva': 'corta'}, headers=session).status_code == 422
     assert c.post('/api/v1/auth/change-password', json={'clave_actual': temp, 'clave_nueva': 'NuevaClave-2026'}, headers=session).json() == {'cambiada': True}
-    assert c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': temp}).status_code == 401
-    ok = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': 'NuevaClave-2026'}).json()
+    assert c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': temp}).status_code == 401
+    ok = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': 'NuevaClave-2026'}).json()
     assert ok['debe_cambiar_clave'] is False
     # desactivar: ya no entra y su sesión vigente deja de servir
-    assert c.patch('/api/v1/admin/users/tutor.x', json={'activo': False}, headers=H('a')).status_code == 200
-    assert c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': 'NuevaClave-2026'}).status_code == 401
+    assert c.patch('/api/v1/admin/users/tutor.x.'+RUN, json={'activo': False}, headers=H('a')).status_code == 200
+    assert c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': 'NuevaClave-2026'}).status_code == 401
     assert c.get('/api/v1/me', headers={'Authorization': 'Bearer ' + ok['token']}).status_code == 401
     # restablecer: reactivar y entregar una clave temporal nueva
-    reset = c.patch('/api/v1/admin/users/tutor.x', json={'activo': True, 'restablecer_clave': True}, headers=H('a')).json()
-    again = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x', 'clave': reset['clave_temporal']}).json()
+    reset = c.patch('/api/v1/admin/users/tutor.x.'+RUN, json={'activo': True, 'restablecer_clave': True}, headers=H('a')).json()
+    again = c.post('/api/v1/auth/login', json={'usuario': 'tutor.x.'+RUN, 'clave': reset['clave_temporal']}).json()
     assert again['debe_cambiar_clave'] is True
     assert c.patch('/api/v1/admin/users/no.existe', json={'activo': False}, headers=H('a')).status_code == 404
 
@@ -470,10 +617,10 @@ def test_admin_manages_users_end_to_end(repo, engine):
 def test_admin_cannot_deactivate_own_user(repo, engine):
     c = _user_client(repo, engine)
     pw = 'ClaveAdmin-12345'
-    assert c.post('/api/v1/admin/users', json={'usuario': 'admin.prueba', 'nombre': 'Admin', 'rol': 'admin', 'clave': pw}, headers=H('a')).status_code == 201
-    token = c.post('/api/v1/auth/login', json={'usuario': 'admin.prueba', 'clave': pw}).json()['token']
+    assert c.post('/api/v1/admin/users', json={'usuario': 'admin.prueba.'+RUN, 'nombre': 'Admin', 'rol': 'admin', 'clave': pw}, headers=H('a')).status_code == 201
+    token = c.post('/api/v1/auth/login', json={'usuario': 'admin.prueba.'+RUN, 'clave': pw}).json()['token']
     mine = {'Authorization': 'Bearer ' + token}
-    assert c.patch('/api/v1/admin/users/admin.prueba', json={'activo': False}, headers=mine).status_code == 409
+    assert c.patch('/api/v1/admin/users/admin.prueba.'+RUN, json={'activo': False}, headers=mine).status_code == 409
     assert c.get('/api/v1/admin/users', headers=mine).status_code == 200
 
 
@@ -685,13 +832,13 @@ def test_asistencia_es_la_del_archivo_cargado(client, repo, populated):
 
 def test_admin_deletes_user_but_not_itself(client):
     c = client
-    assert c.post('/api/v1/admin/users', json={'usuario': 'borrar.me', 'nombre': 'Borrar', 'rol': 'dece'}, headers=H('a')).status_code == 201
-    r = c.delete('/api/v1/admin/users/borrar.me', headers=H('a'))
+    assert c.post('/api/v1/admin/users', json={'usuario': 'borrar.me.'+RUN, 'nombre': 'Borrar', 'rol': 'dece'}, headers=H('a')).status_code == 201
+    r = c.delete('/api/v1/admin/users/borrar.me.'+RUN, headers=H('a'))
     assert r.status_code in (200, 409)
     if r.status_code == 200:
-        assert r.json() == {'usuario': 'borrar.me', 'eliminado': True}
-        assert c.delete('/api/v1/admin/users/borrar.me', headers=H('a')).status_code == 404
-    assert c.delete('/api/v1/admin/users/borrar.me', headers=H('r')).status_code == 403
+        assert r.json() == {'usuario': 'borrar.me.'+RUN, 'eliminado': True}
+        assert c.delete('/api/v1/admin/users/borrar.me.'+RUN, headers=H('a')).status_code == 404
+    assert c.delete('/api/v1/admin/users/borrar.me.'+RUN, headers=H('r')).status_code == 403
 
 
 def test_historial_de_cargas_y_visor(client, populated):
@@ -711,3 +858,106 @@ def test_eliminar_carga_solo_admin(client, populated):
     assert client.delete(f'/api/v1/admin/cargas/{actual}', headers=H('r')).status_code == 403
     assert client.delete(f'/api/v1/admin/cargas/{actual}', headers=H('t')).status_code == 403
     assert client.delete('/api/v1/admin/cargas/RUN-NO-EXISTE', headers=H('a')).status_code == 404
+
+
+# ================= P0: sesiones, privacidad por rol y cargas =================
+def test_temporary_password_blocks_everything_but_password_change(repo, engine, populated):
+    c = _user_client(repo, engine)
+    temp = c.post('/api/v1/admin/users', json={'usuario': 'temp.x.'+RUN, 'nombre': 'Temporal', 'rol': 'dece'}, headers=H('a')).json()['clave_temporal']
+    s = {'Authorization': 'Bearer ' + c.post('/api/v1/auth/login', json={'usuario': 'temp.x.'+RUN, 'clave': temp}).json()['token']}
+    assert c.get('/api/v1/me', headers=s).status_code == 200
+    assert c.get('/api/v1/models/risk', headers=s).status_code == 403          # sin cambiar la clave no ve datos
+    assert c.post('/api/v1/auth/change-password', json={'clave_actual': temp, 'clave_nueva': 'OtraClave-2026'}, headers=s).status_code == 200
+    assert c.get('/api/v1/models/risk', headers=s).status_code == 200          # la misma sesión ya sirve
+
+
+def test_login_limit_is_shared_between_instances(repo, engine):
+    """El límite de intentos se cuenta en la base: dos instancias (como dos funciones de Vercel) suman juntas."""
+    a, b = _user_client(repo, engine), _user_client(repo, engine)
+    codes = [(a if i % 2 else b).post('/api/v1/auth/login', json={'usuario': 'nadie', 'clave': 'x' * 10}).status_code
+             for i in range(repo.settings.login_rate_limit + 2)]
+    assert codes[-1] == 429, codes
+    with repo.pool.connection() as c: c.execute('DELETE FROM paktai_edu.limites_intentos')
+
+
+def test_deleted_user_session_stops_working(repo, engine):
+    c = _user_client(repo, engine)
+    temp = c.post('/api/v1/admin/users', json={'usuario': 'del.x.'+RUN, 'nombre': 'Borrada', 'rol': 'dece'}, headers=H('a')).json()['clave_temporal']
+    token = c.post('/api/v1/auth/login', json={'usuario': 'del.x.'+RUN, 'clave': temp}).json()['token']
+    if c.delete('/api/v1/admin/users/del.x.'+RUN, headers=H('a')).status_code == 200:
+        assert c.get('/api/v1/me', headers={'Authorization': 'Bearer ' + token}).status_code == 401
+
+
+ENGLISH_FINANCIAL = ('scholarship', 'overdueMonths', 'latePayments', 'debt', 'familySpend', 'familyDebt', 'familySpendRatio',
+                     'VRF_i', 'value_risk_usd', 'meses_vencidos', 'desvinculacion_critica_proxy')
+
+
+def _keys(value):
+    if isinstance(value, dict): return set(value) | {k for v in value.values() for k in _keys(v)}
+    if isinstance(value, list): return {k for v in value for k in _keys(v)}
+    return set()
+
+
+def test_pedagogical_roles_get_no_financial_keys(client, populated):
+    keys = _keys(client.get('/api/v1/students', headers=H('d')).json())
+    assert not keys & set(ENGLISH_FINANCIAL), keys & set(ENGLISH_FINANCIAL)
+    sid = client.get('/api/v1/models/risk', headers=H('d')).json()['estudiantes'][0]['id']
+    x = client.get(f'/api/v1/models/explain/{sid}', headers=H('d')).json()
+    assert all(a['clave'] != 'reservado' and a['grupo'] != 'Pagos' for a in x['aportes'])
+    for k in ('t', 'i'):
+        body = client.get('/api/v1/models/risk', headers=H(k)).json()
+        assert not _keys(body) & set(ENGLISH_FINANCIAL)
+
+
+def test_colecturia_gets_no_pedagogical_data(client, populated):
+    for path in ('/api/v1/models/risk', '/api/v1/models/actions', '/api/v1/students'):
+        assert client.get(path, headers=H('c')).status_code == 403, path
+    d = client.get('/api/v1/students/directory', headers=H('c')).json()['estudiantes']
+    assert d and set(d[0]) == {'id', 'nombre', 'curso', 'paralelo'}
+
+
+def test_cases_are_split_between_dece_and_colecturia(client, populated):
+    cases = client.get('/api/v1/interventions', headers=H('a')).json()
+    dece = {c['id'] for c in client.get('/api/v1/interventions', headers=H('d')).json()}
+    cole = {c['id'] for c in client.get('/api/v1/interventions', headers=H('c')).json()}
+    assert not dece & cole and dece | cole == {c['id'] for c in cases}
+    for cid in dece:
+        body = client.get(f'/api/v1/interventions/{cid}', headers=H('d')).json()
+        assert 'value_risk_usd' not in body
+        break
+    for cid in cole:
+        assert client.get(f'/api/v1/interventions/{cid}', headers=H('d')).status_code == 404
+        break
+
+
+def test_batch_sync_new_content_is_saved_and_withdrawn_students_go_inactive(client, repo, engine, populated):
+    tables = _tables(unica=True)
+    gone = tables['estudiantes'].pop()['codigo']
+    job = client.post('/api/v1/ingestion/batch-sync', json={'synthetic_declaration': True, 'tablas': tables},
+                      headers={**H('r'), 'Idempotency-Key': 'JOB-TEST-BAJA-' + uuid4().hex[:6]}).json()['job_id']
+    while process_job(repo, engine): pass
+    result = repo.job(job)
+    if result['status'] == 'COMPLETED':
+        assert result['result']['replayed'] is False and result['result']['bajas'] >= 1
+        assert gone not in {r['id'] for r in repo.students()}
+
+
+def test_report_uses_the_same_risk_as_the_engine_ficha(client, populated):
+    sid = client.get('/api/v1/dashboard/docente-tutor/triage', headers=H('d')).json()['estudiantes'][0]['codigo_estudiante']
+    ficha = client.get(f'/api/v1/students/{sid}/ficha-360', headers=H('d')).json()
+    ficha = ficha.get('ficha', ficha)
+    inf = client.get(f'/api/v1/students/{sid}/informe', headers=H('d')).json()
+    if ficha.get('prob_operativa_permanencia_pct') not in (None, ''):
+        assert inf['fuente'] == 'motor'
+        assert inf['riesgo_pct'] == round(float(ficha['prob_operativa_permanencia_pct']), 1)
+        assert inf['semaforo'] == ficha['semaforo_docente_operativo_color']
+
+
+def test_etapas_incluye_tutor_del_paralelo(client, repo, populated):
+    # El tutor creado para un paralelo aparece como responsable por defecto de ese paralelo en el seguimiento.
+    usuario = 'tutor.seg.' + RUN
+    assert client.post('/api/v1/admin/users', json={'usuario': usuario, 'nombre': 'Tutora Seguimiento', 'rol': 'tutor',
+                                                    'curso': '9no EGB', 'paralelo': 'B'}, headers=H('a')).status_code in (200, 201)
+    tut = client.get('/api/v1/seguimiento/etapas', headers=H('d')).json()['tutores']
+    t = next(x for x in tut if x['nombre'] == 'Tutora Seguimiento')
+    assert t['curso'] == '9no EGB' and t['paralelo'] == 'B' and 'password_hash' not in t

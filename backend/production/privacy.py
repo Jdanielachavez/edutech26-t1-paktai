@@ -10,10 +10,14 @@ import re
 # Con límites de palabra: «cabecera» no es «beca», «suspensión» no es «pensión», «moral» no es «mora».
 FINANCIAL = re.compile(r'\bpagos?\b|pagar|\bmora\b|morosidad|cuota|deuda|\bpensi[oó]n|\bbecas?\b|cartera|convenio|colectur|'
                        r'financ|\bmontos?\b|matr[ií]cula|liquidez|cobranza|\busd\b|tard[ií]o', re.I)
+# Claves financieras en inglés o con siglas que el motor y el modelo de referencia usan (se comparan sin mayúsculas).
+FINANCIAL_KEY = re.compile(r'debt|family.?spend|\bspend|payment|overdue|scholarship|tuition|\bfees?\b|usd|vrf|value.?risk|shock.?financ|'
+                           r'desvinculacion.?critica|saldo|arrears|billing|collect', re.I)
 # Claves que guardan nombres propios: hay apellidos como «Mora» que no son datos financieros.
 NAME_KEYS = re.compile(r'^(nombre|name)', re.I)
 # Etiquetas de política que el propio motor usa («CERO_DATOS_FINANCIEROS_EXPUESTOS»).
-POLICY_KEYS = {'politica_rbac', 'acceso_rbac', 'politica_privacidad_rbac'}
+POLICY_KEYS = {'politica_rbac', 'acceso_rbac', 'politica_privacidad_rbac',
+               'nota_uso_etico_lopdp', 'nota_uso_etico_lopdp_loei'}   # el aviso legal de admisiones menciona «convenios»
 REDACTED = '[reservado a Colecturía]'
 FINANCIAL_ROLES = {'admin', 'rectoria', 'colecturia', 'epakti_ceo', 'epakti_mlops', 'epakti_ds', 'epakti_cs'}
 
@@ -30,7 +34,7 @@ def strip_financial(value, key=''):
         for k, v in value.items():
             if k in POLICY_KEYS or NAME_KEYS.match(k):
                 out[k] = v
-            elif is_financial(k):
+            elif is_financial(k) or FINANCIAL_KEY.search(k.replace('_', ' ')):
                 continue
             else:
                 out[k] = strip_financial(v, k)
@@ -46,6 +50,12 @@ def strip_financial(value, key=''):
 
 def for_role(role: str, body):
     return body if role in FINANCIAL_ROLES else strip_financial(body)
+
+
+def timeline_for_role(role: str, events):
+    """Docentes, DECE e inspección no ven gestiones de cobro ni convenios de pago en la línea de tiempo."""
+    if role in FINANCIAL_ROLES: return events
+    return [e for e in events if (e.get('rol') or '') != 'colecturia' and not is_financial(e.get('texto') or '')]
 
 
 def norm_course(text):

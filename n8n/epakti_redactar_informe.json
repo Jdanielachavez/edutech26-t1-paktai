@@ -1,124 +1,196 @@
 {
- "id": "epRedactarInforme",
- "name": "E-Pakty · Redactar informe en palabras simples (Nova Lite)",
- "active": false,
- "settings": {
-  "executionOrder": "v1"
- },
- "nodes": [
-  {
-   "id": "n1",
-   "name": "Webhook redactar informe",
-   "type": "n8n-nodes-base.webhook",
-   "typeVersion": 2,
-   "position": [
-    0,
-    0
-   ],
-   "webhookId": "epakti-redactar-informe",
-   "parameters": {
-    "httpMethod": "POST",
-    "path": "epakti-redactar-informe",
-    "responseMode": "lastNode",
-    "authentication": "headerAuth",
-    "options": {}
-   },
-   "credentials": {
-    "httpHeaderAuth": {
-     "id": "epWebhook",
-     "name": "E-Pakty webhook"
-    }
-   }
+  "id": "epRedactarInforme",
+  "name": "E-Pakty · Redactar informe en palabras simples (Nova Lite)",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": false,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "executionTimeout": 120
   },
-  {
-   "id": "n2",
-   "name": "Armar petición",
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    240,
-    0
-   ],
-   "parameters": {
-    "jsCode": "// Arma la petición a Nova Lite. Solo recibe datos pedagógicos y SIN nombre: la IA reescribe, no decide ni inventa.\nconst b = $input.first().json.body || $input.first().json;\nconst SISTEMA = \"Eres un redactor para colegios de Ecuador. Reescribes un informe de acompañamiento escolar para que lo entienda una persona sin conocimientos técnicos (un docente, un padre o una madre). Reglas: frases cortas y claras, español de Ecuador, tono cálido y respetuoso, sin jerga (no digas 'riesgo relativo', 'SHAP', 'modelo', 'puntaje'). NO inventes datos ni cifras: usa solo las que te doy. No hagas diagnósticos ni culpes a la familia ni al estudiante. No menciones dinero, pensiones ni pagos. Di 'el estudiante' o 'la estudiante' como 'esta persona', sin nombre. Responde SOLO un JSON válido con esta forma: {\\\"resumen\\\":\\\"2 frases: quién es y qué pasa\\\",\\\"que_pasa\\\":[\\\"hasta 3 frases cortas, una por problema\\\"],\\\"que_hacer\\\":[\\\"hasta 3 frases cortas con la acción, quién la hace y cuándo\\\"]}\";\nconst datos = JSON.stringify(b.informe);\nreturn [{json:{req:{system:[{text:SISTEMA}],messages:[{role:'user',content:[{text:'Datos del informe (JSON):\\n'+datos}]}],inferenceConfig:{maxTokens:700,temperature:0.2}}}}];"
-   }
-  },
-  {
-   "id": "n3",
-   "name": "Nova Lite redacta",
-   "type": "n8n-nodes-base.httpRequest",
-   "typeVersion": 4.2,
-   "position": [
-    480,
-    0
-   ],
-   "parameters": {
-    "method": "POST",
-    "url": "https://bedrock-runtime.us-east-1.amazonaws.com/model/amazon.nova-lite-v1:0/converse",
-    "authentication": "predefinedCredentialType",
-    "nodeCredentialType": "aws",
-    "sendBody": true,
-    "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify($json.req) }}",
-    "options": {
-     "timeout": 30000
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Webhook redactar informe",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "epakti-redactar-informe",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "epakti-redactar-informe",
+        "responseMode": "onReceived",
+        "authentication": "headerAuth",
+        "options": {
+          "rawBody": true,
+          "responseCode": 202
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "epWebhook",
+          "name": "E-Pakty webhook"
+        }
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Armar petición",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Arma la petición a Nova Lite. Solo recibe datos pedagógicos y SIN nombre: la IA reescribe, no decide ni inventa.\nconst b = $input.first().json.body || $input.first().json;\nconst SISTEMA = \"Eres un redactor para colegios de Ecuador. Reescribes un informe de acompañamiento escolar para que lo entienda una persona sin conocimientos técnicos (un docente, un padre o una madre). Reglas: frases cortas y claras, español de Ecuador, tono cálido y respetuoso, sin jerga (no digas 'riesgo relativo', 'SHAP', 'modelo', 'puntaje'). NO inventes datos ni cifras: usa solo las que te doy. No hagas diagnósticos ni culpes a la familia ni al estudiante. No menciones dinero, pensiones ni pagos. Di 'el estudiante' o 'la estudiante' como 'esta persona', sin nombre. Responde SOLO un JSON válido con esta forma: {\\\"resumen\\\":\\\"2 frases: quién es y qué pasa\\\",\\\"que_pasa\\\":[\\\"hasta 3 frases cortas, una por problema\\\"],\\\"que_hacer\\\":[\\\"hasta 3 frases cortas con la acción, quién la hace y cuándo\\\"]}\";\nconst datos = JSON.stringify(b.informe);\nreturn [{json:{req:{system:[{text:SISTEMA}],messages:[{role:'user',content:[{text:'Datos del informe (JSON):\\n'+datos}]}],inferenceConfig:{maxTokens:700,temperature:0.2}}}}];"
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Nova Lite redacta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://bedrock-runtime.us-east-1.amazonaws.com/model/amazon.nova-lite-v1:0/converse",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "aws",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "aws": {
+          "id": "LVNKyAvZZeKDUl3s",
+          "name": "AWS (IAM) account"
+        }
+      },
+      "continueOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n4",
+      "name": "Validar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Extrae el JSON de la respuesta. Si no es válido, se devuelve error y la API usa el texto original.\nconst it = $input.first().json;\ntry {\n  if (it.error) throw new Error('AWS: ' + (it.error.message || it.error));\n  let t = (it.output?.message?.content || []).map(c => c.text || '').join('').trim();\n  t = t.replace(/^```json\\s*|^```\\s*|```$/g, '').trim();\n  const j = JSON.parse(t);\n  const arr = (a) => (Array.isArray(a) ? a : []).map(x => String(x).trim()).filter(Boolean).slice(0, 3);\n  return [{json:{ok:true, resumen:String(j.resumen||'').trim(), que_pasa:arr(j.que_pasa), que_hacer:arr(j.que_hacer)}}];\n} catch (e) { return [{json:{ok:false, error:String(e.message||e).slice(0,200)}}]; }"
+      }
+    },
+    {
+      "id": "085adcb3-9f82-4b6f-99d9-e23763a32833",
+      "name": "Verificar firma HMAC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        120,
+        160
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Firma HMAC-SHA256(secreto, timestamp + \".\" + cuerpo crudo), con no más de 5 minutos de diferencia. Falla cerrado.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst secret = $env.N8N_WEBHOOK_HMAC_SECRET || '';\nif (secret.length < 32) throw new Error('Secreto HMAC no configurado en n8n');\nconst sig = String(headers['x-epakti-signature'] || '');\nconst ts = String(headers['x-epakti-timestamp'] || '');\nif (!sig.startsWith('sha256=')) throw new Error('Falta X-Epakti-Signature');\nconst tsNum = Number(ts);\nif (!ts || !Number.isFinite(tsNum) || Math.abs(Date.now() / 1000 - tsNum) > 300) throw new Error('Envío vencido o sin X-Epakti-Timestamp');\nconst raw = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst esperado = 'sha256=' + crypto.createHmac('sha256', secret).update(Buffer.concat([Buffer.from(ts + '.'), raw])).digest('hex');\nconst a = Buffer.from(sig), b = Buffer.from(esperado);\nif (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('Firma inválida');\nreturn $input.all().map((i) => ({ json: i.json }));"
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{'http://host.docker.internal:8000/api/v1/informes/redaccion/'+($('Verificar firma HMAC').first().json.body||{}).solicitud}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Devolver a E-Pakty",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        0
+      ],
+      "id": "ep-redactar-devolver",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "epApiWorker",
+          "name": "E-Pakty API worker"
+        }
+      }
     }
-   },
-   "credentials": {
-    "aws": {
-     "id": "LVNKyAvZZeKDUl3s",
-     "name": "AWS (IAM) account"
+  ],
+  "connections": {
+    "Webhook redactar informe": {
+      "main": [
+        [
+          {
+            "node": "Verificar firma HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar petición": {
+      "main": [
+        [
+          {
+            "node": "Nova Lite redacta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nova Lite redacta": {
+      "main": [
+        [
+          {
+            "node": "Validar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar firma HMAC": {
+      "main": [
+        [
+          {
+            "node": "Armar petición",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Devolver a E-Pakty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
-   },
-   "continueOnFail": true
-  },
-  {
-   "id": "n4",
-   "name": "Validar respuesta",
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    720,
-    0
-   ],
-   "parameters": {
-    "jsCode": "// Extrae el JSON de la respuesta. Si no es válido, se devuelve error y la API usa el texto original.\nconst it = $input.first().json;\ntry {\n  if (it.error) throw new Error('AWS: ' + (it.error.message || it.error));\n  let t = (it.output?.message?.content || []).map(c => c.text || '').join('').trim();\n  t = t.replace(/^```json\\s*|^```\\s*|```$/g, '').trim();\n  const j = JSON.parse(t);\n  const arr = (a) => (Array.isArray(a) ? a : []).map(x => String(x).trim()).filter(Boolean).slice(0, 3);\n  return [{json:{ok:true, resumen:String(j.resumen||'').trim(), que_pasa:arr(j.que_pasa), que_hacer:arr(j.que_hacer)}}];\n} catch (e) { return [{json:{ok:false, error:String(e.message||e).slice(0,200)}}]; }"
-   }
   }
- ],
- "connections": {
-  "Webhook redactar informe": {
-   "main": [
-    [
-     {
-      "node": "Armar petición",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Armar petición": {
-   "main": [
-    [
-     {
-      "node": "Nova Lite redacta",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Nova Lite redacta": {
-   "main": [
-    [
-     {
-      "node": "Validar respuesta",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  }
- }
 }

@@ -22,6 +22,5 @@ if ROOT not in sys.path:
 
 os.environ.setdefault('ENVIRONMENT', 'staging')
 
-from backend.production.api import create_app
-
-app = create_app()
+# Se reutiliza la app que ya crea el módulo: crear otra abría un segundo conjunto de conexiones a la base.
+from backend.production.api import app  # noqa: E402

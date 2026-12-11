@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -29,6 +30,7 @@ class UserCreate(BaseModel):
     curso: str|None=Field(default=None,max_length=40)
     paralelo: str|None=Field(default=None,max_length=4)
     clave: str|None=Field(default=None,min_length=10,max_length=200)   # si se omite, se genera una temporal
+    colegio: str|None=Field(default=None,pattern=r'^[A-Za-z0-9-]{3,60}$')   # si se omite, el colegio del servidor
 
 class UserPatch(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -84,7 +86,7 @@ class Onboard(BaseModel):
 class BatchSync(BaseModel):
     """EP-02: los seis cuadros del colegio en JSON (lo que enviaría un ERP o n8n)."""
     model_config=ConfigDict(extra='forbid')
-    synthetic_declaration: Literal[True]
+    synthetic_declaration: bool=False   # obligatorio (True) solo si el colegio trabaja con datos sintéticos
     tablas: dict[Literal['estudiantes','docentes','asistencia','notas','pensiones','horarios'],list[dict[str,str|int|float|None]]]
 
 class ContactLead(BaseModel):
@@ -113,10 +115,18 @@ class WorkflowError(BaseModel):
     node: str=Field(max_length=120)
     code: str=Field(max_length=80,pattern=r'^[A-Za-z0-9_.-]+$')
 
+# Un borrador pedagógico (tutor o DECE) nunca habla de dinero; uno de Colecturía nunca habla de NEE ni de diagnósticos.
+_ECONOMICAS=re.compile(r'pensi|deuda|morosid|financ|cobro|\bpago|\bmora\b|beca|cuota|cartera|colectur|matr[ií]cula|dinero|\busd\b|d[óo]lar|\$',re.I)
+_CLINICAS=re.compile(r'\bnee\b|necesidad(es)? educativa|diagn[óo]stic|discapacidad|trastorno|tdah|autis|psicopedag',re.I)
+
 def enforce_draft(draft: AgentDraft, student: dict):
     value=draft.model_dump()
+    texto=' '.join([value['mensaje_representante'],value['accion_interna_colegio'],*value['plan_3_pasos']])
+    if student['driver_principal']=='FINANCIERO':
+        if _CLINICAS.search(texto): raise ValueError('El borrador de Colecturía menciona temas de inclusión o salud')
+    elif _ECONOMICAS.search(texto): raise ValueError('El borrador pedagógico menciona temas económicos')
     value['responsable_asignado']={'FINANCIERO':'Colecturía','ACADEMICO':'Docente Tutor','SOCIOEMOCIONAL_CONDUCTUAL':'DECE'}[student['driver_principal']]
-    if student.get('tiene_nee')==1:
+    if student.get('tiene_nee')==1 and student['driver_principal']!='FINANCIERO':   # Colecturía no sabe de NEE
         value['accion_interna_colegio']+=' Aplicar adaptación curricular definida por la institución y notificar al especialista psicopedagógico del DECE.'
     value['human_review_required']=True
     return value
@@ -152,6 +162,7 @@ class ResultadoExamen(BaseModel):
     model_config=ConfigDict(extra='forbid')
     hojas: list[HojaExamen]=Field(default_factory=list,max_length=60)
     error: str|None=Field(default=None,max_length=300)
+    fallas: list[str]=Field(default_factory=list,max_length=60)   # fotos que no se pudieron leer: se avisan, no se descartan en silencio
 
 class TemasExamen(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
@@ -164,3 +175,24 @@ class EtapaUpdate(BaseModel):
     etapa: Literal['IDENTIFICADO','DOCENTE_AVISADO','REUNION_FAMILIA','CERRADO']
     docente_nombre: str|None=Field(default=None,min_length=2,max_length=120)
     docente_correo: str|None=Field(default=None,max_length=254,pattern=r'^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$')
+
+
+class ColegioCreate(BaseModel):
+    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
+    nombre: str=Field(min_length=3,max_length=120)
+    provincia: str|None=Field(default=None,max_length=60)
+    plan: str=Field(default='PILOTO',max_length=30)
+    grupo: str|None=Field(default=None,max_length=60)
+    logo_url: str|None=Field(default=None,max_length=500,pattern=r'^https://\S+$')
+
+class ColegioPatch(BaseModel):
+    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
+    nombre: str|None=Field(default=None,min_length=3,max_length=120)
+    provincia: str|None=Field(default=None,max_length=60)
+    plan: str|None=Field(default=None,max_length=30)
+    grupo: str|None=Field(default=None,max_length=60)
+    logo_url: str|None=Field(default=None,max_length=500)
+    activo: bool|None=None
+    modo_datos: Literal['synthetic_official','pilot_authorized','production']|None=None
+    autorizacion_ref: str|None=Field(default=None,min_length=3,max_length=200)
+    school_id_motor: str|None=Field(default=None,pattern=r'^[A-Za-z0-9_-]{3,60}$')   # código del colegio en el motor

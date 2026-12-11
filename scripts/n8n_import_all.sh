@@ -10,7 +10,8 @@ else C="$(docker compose ps -q n8n)"; RUN=(docker exec "$C"); CP=(docker cp); fi
 [ -n "$C" ] || { echo "No encuentro el contenedor de n8n"; exit 1; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 # Flujo -> id estable en n8n (para actualizar sin duplicar)
-for f in paktai_borrador_bedrock_local epakti_entrega_correo epakti_contacto_lead epakti_errores epakti_alerta_360_firmado; do
+# Todos los flujos de n8n/ (los «sandbox» y «local» comparten ruta con su versión real: activar solo uno de cada par).
+for f in $(ls n8n/*.json | xargs -n1 basename | sed 's/\.json$//'); do
   sed "s#http://host.docker.internal:8000#${API_URL}#g" "n8n/${f}.json" > "$TMP/${f}.json"
   "${CP[@]}" "$TMP/${f}.json" "$C:/tmp/${f}.json"
   "${RUN[@]}" n8n import:workflow --input="/tmp/${f}.json" 2>&1 | grep -v "license" | tail -1 || true
@@ -19,5 +20,6 @@ for f in paktai_borrador_bedrock_local epakti_entrega_correo epakti_contacto_lea
 done
 echo
 echo "Importados. Pasos manuales en n8n (el editor, por túnel SSH):"
+echo "  0) Variables: N8N_WEBHOOK_HMAC_SECRET (igual que en la API), EPAKTI_RECIPIENT_PEDAGOGICO y EPAKTI_RECIPIENT_COLECTURIA."
 echo "  1) Credenciales: «Header Auth» X-Epakti-Webhook-Token = N8N_WEBHOOK_TOKEN; «Header Auth» Authorization = Bearer <token rol worker>; AWS (Bedrock); SMTP."
 echo "  2) Asignarlas a los nodos de cada flujo y activar los flujos (los de entrega/contacto/errores comparten ruta con su versión sandbox: no activar ambas)."

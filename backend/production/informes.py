@@ -85,12 +85,23 @@ def informe_estudiante(model, row, cohort, etapa=None, eventos=None, entorno='st
         s = models.simulate(model, row, cohort, claves, 'dece')
         juntas = {'acciones': [a['accion'] for a in acciones if a['tiene_efecto']], 'antes': round(s['antes']['probabilidad'] * 100, 1), 'despues': round(s['despues']['probabilidad'] * 100, 1)}
     sem = ex['semaforo']
-    if problemas:
-        resumen = (f'{row.get("name") or row["id"]} ({row["course"]} {row["parallel"]}) está en {ex["semaforo_etiqueta"].lower()} ({sem}). '
-                   f'Su riesgo es {_f(p)} %; el de un estudiante promedio del colegio es {_f(base)} %. '
-                   f'Lo principal: {problemas[0]["titulo"].lower()}.')
+    q = {'ROJO': 'con urgencia', 'NARANJA': 'pronto', 'AMARILLO': 'de cerca'}.get(sem, '')
+    quien = f'{row.get("name") or row["id"]} ({row["course"]} {row["parallel"]})'
+    cab = f'{quien} necesita acompañamiento {q}.' if q else f'{quien} va bien por ahora.'
+    r = (p / base) if base else None
+    if r is None:
+        cmp = f'Su probabilidad estimada de dejar el colegio es {_f(p)} %.'
+    elif r >= 1.5:
+        cmp = f'Tiene {_f(r)} veces más probabilidad de dejar el colegio que un estudiante promedio ({_f(p)} % frente a {_f(base)} %).'
+    elif r >= 0.8:
+        cmp = f'Su probabilidad de dejar el colegio ({_f(p)} %) es parecida a la de un estudiante promedio ({_f(base)} %).'
     else:
-        resumen = f'{row.get("name") or row["id"]} ({row["course"]} {row["parallel"]}) está en {sem}. No se ven factores de riesgo destacados.'
+        cmp = f'Su probabilidad de dejar el colegio ({_f(p)} %) es menor que la de un estudiante promedio ({_f(base)} %).'
+    if problemas:
+        motivo = problemas[0]['titulo']
+        resumen = f'{cab} {cmp} Lo que más pesa: {motivo[:1].lower() + motivo[1:].rstrip(".")}.'
+    else:
+        resumen = f'{cab} {cmp}' + (' No se ven motivos destacados.' if q else '')
     return {'generado': datetime.now(timezone.utc).isoformat(), 'entorno': entorno,
             'estudiante': {'id': row['id'], 'nombre': row.get('name'), 'curso': row['course'], 'paralelo': row['parallel'],
                            'promedio': row.get('average'), 'asistencia_pct': row.get('attendance'), 'faltas_injustificadas_pct': row.get('unjustifiedAbsence'),
@@ -100,13 +111,57 @@ def informe_estudiante(model, row, cohort, etapa=None, eventos=None, entorno='st
             'resumen': resumen, 'problemas': problemas, 'fortalezas': fortalezas, 'que_hacer': acciones, 'todas_juntas': juntas,
             'seguimiento': {'etapa': (etapa or {}).get('etapa', 'IDENTIFICADO'), 'docente': (etapa or {}).get('docente_nombre'),
                             'identificado_at': (etapa or {}).get('identificado_at'), 'eventos': eventos or []},
-            'como_leerlo': 'El porcentaje es una señal de alerta, no un pronóstico de que el estudiante se va a retirar: compara a este estudiante con el promedio de su colegio. '
-                           'Los porcentajes de «Cómo mitigarlo» son escenarios, no promesas: solo el acompañamiento real dirá si funcionó. '
-                           'Este informe es pedagógico y no incluye datos económicos.'}
+            'como_leerlo': 'El porcentaje es una señal de alerta, no un pronóstico de que el estudiante se va a retirar: compara a este estudiante con el promedio de su colegio.'}
+
+
+# ---- Una sola fuente de riesgo: el informe usa las cifras del motor (EP-06) cuando el motor responde ----
+_SEM_TXT = {'ROJO': 'Intervención prioritaria', 'NARANJA': 'Apoyo focalizado', 'AMARILLO': 'Observación preventiva', 'VERDE': 'Acompañamiento regular'}
+_MOTOR_ACC = (('seguimiento_asistencia', 'delta_sensibilidad_asistencia_pp'), ('tutoria_academica', 'delta_sensibilidad_tutoria_nee_pp'))
+
+
+def _num(x):
+    try: return None if x is None or x == '' else float(x)
+    except (TypeError, ValueError): return None
+
+
+def con_motor(inf, ficha, media_pct=None):
+    """Reemplaza riesgo, semáforo y acciones del informe por los del motor. Sin ficha del motor, el informe no cambia."""
+    p = _num((ficha or {}).get('prob_operativa_permanencia_pct'))
+    if p is None: return inf
+    sem = ficha.get('semaforo_docente_operativo_color') or inf['semaforo']
+    p = round(p, 1); base = round(media_pct, 1) if media_pct is not None else inf['riesgo_promedio_colegio_pct']
+    acciones = []
+    for clave, campo in _MOTOR_ACC:
+        d = _num(ficha.get(campo))
+        if d is None or clave not in PASOS: continue
+        nombre, quien, cuando, como = PASOS[clave]
+        mat = f' (sobre todo {inf["estudiante"]["materia_critica"]})' if clave == 'tutoria_academica' and inf['estudiante'].get('materia_critica') else ''
+        despues = round(max(0.0, p + d), 1)
+        acciones.append({'clave': clave, 'accion': nombre, 'responsable': quien, 'cuando': cuando, 'como': como.format(mat=mat),
+                         'antes': p, 'despues': despues, 'baja_puntos': round(p - despues, 1), 'tiene_efecto': p - despues >= 0.1})
+    acciones.sort(key=lambda x: x['baja_puntos'], reverse=True)
+    comb = _num(ficha.get('delta_sensibilidad_combinada_pp'))
+    juntas = ({'acciones': [a['accion'] for a in acciones if a['tiene_efecto']], 'antes': p, 'despues': round(max(0.0, p + comb), 1)}
+              if comb is not None and sum(a['tiene_efecto'] for a in acciones) > 1 else None)
+    out = {**inf, 'semaforo': sem, 'semaforo_etiqueta': _SEM_TXT.get(sem, sem), 'riesgo_pct': p, 'riesgo_promedio_colegio_pct': base,
+           'que_hacer': acciones or inf['que_hacer'], 'todas_juntas': juntas if acciones else inf['todas_juntas'], 'fuente': 'motor'}
+    e = inf['estudiante']
+    q = {'ROJO': 'con urgencia', 'NARANJA': 'pronto', 'AMARILLO': 'de cerca'}.get(sem, '')
+    quien = f'{e.get("nombre") or e["id"]} ({e["curso"]} {e["paralelo"]})'
+    cab = f'{quien} necesita acompañamiento {q}.' if q else f'{quien} va bien por ahora.'
+    r = (p / base) if base else None
+    if r is None: cmp = f'Su probabilidad estimada de dejar el colegio es {_f(p)} %.'
+    elif r >= 1.5: cmp = f'Tiene {_f(r)} veces más probabilidad de dejar el colegio que un estudiante promedio ({_f(p)} % frente a {_f(base)} %).'
+    elif r >= 0.8: cmp = f'Su probabilidad de dejar el colegio ({_f(p)} %) es parecida a la de un estudiante promedio ({_f(base)} %).'
+    else: cmp = f'Su probabilidad de dejar el colegio ({_f(p)} %) es menor que la de un estudiante promedio ({_f(base)} %).'
+    motivo = inf['problemas'][0]['titulo'] if inf['problemas'] else ''
+    out['resumen'] = f'{cab} {cmp}' + (f' Lo que más pesa: {motivo[:1].lower() + motivo[1:].rstrip(".")}.' if motivo else '')
+    return out
 
 
 # ---- Redacción con IA: la IA solo reescribe; estos dos pasos limitan lo que puede entrar y salir ----
-_PROHIBIDAS = ('pensi', 'deuda', 'morosid', 'financ', 'cobro', 'pago')
+_PROHIBIDAS = ('pensi', 'deuda', 'morosid', 'financ', 'cobro', 'pago', 'mora ', 'beca', 'cuota', 'cartera', 'colectur',
+               'matrícula', 'matricula', 'dinero', 'usd', 'dólar', 'dolar', '$')
 
 
 def entrada_para_ia(inf):

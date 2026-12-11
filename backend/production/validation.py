@@ -12,6 +12,64 @@ TABLES = {
     'pensiones': ('codigo_estudiante mes valor estado fecha_pago', ('codigo_estudiante', 'mes')),
     'horarios': ('curso paralelo dia hora_inicio hora_fin materia docente_codigo', ('curso', 'paralelo', 'dia', 'hora_inicio')),
 }
+# LOPDP: solo se conservan las columnas del contrato. Si un colegio sube cédula, apellidos, correo o teléfono,
+# esas columnas se descartan antes de guardar nada o enviarlo al motor.
+ALLOWED = {**{t: set(cols.split()) for t, (cols, _) in TABLES.items()},
+           'bienestar': {'codigo_estudiante', 'score_bienestar'}}
+ALLOWED['estudiantes'] |= {'tiene_nee'}
+
+
+def allowed_rows(table: str, rows: list) -> tuple:
+    """Filas de una tabla JSON solo con columnas permitidas, y las columnas descartadas."""
+    allowed = ALLOWED.get(table, set())
+    extra = sorted({k for r in rows for k in r} - allowed)
+    return ([{k: v for k, v in r.items() if k in allowed} for r in rows] if extra else rows), extra
+
+
+def allowed_csv(table: str, text: str) -> tuple:
+    """Texto CSV solo con columnas permitidas, y las columnas descartadas."""
+    import io
+    try:
+        reader = csv.DictReader(io.StringIO(text))
+        header = list(reader.fieldnames or [])
+        allowed = ALLOWED.get(table, set())
+        extra = [c for c in header if c not in allowed]
+        if not extra:
+            return text, []
+        out = io.StringIO()
+        writer = csv.DictWriter(out, fieldnames=[c for c in header if c in allowed], extrasaction='ignore', lineterminator='\n')
+        writer.writeheader(); writer.writerows(reader)
+        return out.getvalue(), extra
+    except csv.Error:
+        return text, []
+
+
+def keep_allowed(source: Path) -> dict:
+    """Reescribe cada CSV de `source` solo con las columnas permitidas y borra archivos desconocidos.
+    Devuelve, por tabla, las columnas que se descartaron."""
+    dropped = {}
+    for path in source.glob('*'):
+        allowed = ALLOWED.get(path.stem) if path.suffix == '.csv' else None
+        if allowed is None:
+            path.unlink(); dropped[path.name] = ['archivo completo']; continue
+        try:
+            with path.open(encoding='utf-8-sig', newline='') as stream:
+                reader = csv.DictReader(stream)
+                header = [c for c in (reader.fieldnames or [])]
+                rows = list(reader)
+        except (UnicodeError, csv.Error):
+            continue   # validate_source lo rechaza con un mensaje claro
+        extra = [c for c in header if c not in allowed]
+        if not extra:
+            continue
+        keep = [c for c in header if c in allowed]
+        with path.open('w', encoding='utf-8', newline='') as stream:
+            writer = csv.DictWriter(stream, fieldnames=keep, extrasaction='ignore', lineterminator='\n')
+            writer.writeheader(); writer.writerows(rows)
+        dropped[path.stem] = extra
+    return dropped
+
+
 class DataValidationError(ValueError):
     pass
 

@@ -81,4 +81,4 @@ def read_session(secret: str, token: str, now: float | None = None):
         return None
     if not isinstance(data, dict) or data.get('exp', 0) < (now or time.time()) or data.get('role') not in LOGIN_ROLES:
         return None
-    return {k: data.get(k) for k in ('user', 'role', 'name', 'course', 'parallel')}
+    return {k: data.get(k) for k in ('user', 'role', 'name', 'course', 'parallel', 'colegio', 'src')}

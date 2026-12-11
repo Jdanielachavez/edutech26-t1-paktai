@@ -14,6 +14,7 @@
   "routes": [
     { "src": "/api/(.*)", "dest": "/api/index.py" },
     { "src": "/health", "dest": "/api/index.py" },
+    { "src": "/favicon.ico", "dest": "/frontend-v2/epakty-logo.png" },
     { "src": "/(.*)", "dest": "/frontend-v2/$1" }
   ]
 }

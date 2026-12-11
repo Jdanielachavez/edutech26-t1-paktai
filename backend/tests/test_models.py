@@ -27,12 +27,13 @@ def test_shap_is_exactly_additive():
     assert 1 / (1 + math.exp(-out['log_odds'])) == pytest.approx(out['probabilidad'])
 
 
-def test_non_financial_roles_never_see_money_factors_but_total_still_adds_up():
+def test_non_financial_roles_never_see_money_factors_but_probability_is_the_same():
     row = max(COHORT, key=lambda r: r.get('overdueMonths') or 0)
     out = models.explain(MODEL, row, COHORT, 'tutor')
     text = json.dumps(out, ensure_ascii=False).lower()
     assert 'pensión' not in text and 'financiero' not in text and 'vencid' not in text
-    assert out['base_log_odds'] + sum(a['valor_log_odds'] for a in out['aportes']) == pytest.approx(out['log_odds'])
+    assert all(a['clave'] != 'reservado' for a in out['aportes'])          # ni siquiera agrupados
+    assert out['probabilidad'] == pytest.approx(models.explain(MODEL, row, COHORT, 'colecturia')['probabilidad'])
     assert 'convenio_pago' not in models.allowed_actions('tutor')
     with pytest.raises(ValueError):
         models.simulate(MODEL, row, COHORT, ['convenio_pago'], 'tutor')

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Demo en vivo** | https://ed.paktai-ec.com |
-| **Documentación del sistema** | https://ed.paktai-ec.com/docs.html |
+| **Documentación del sistema** | `docs/documentacion_interna.html` (solo en el repositorio, no se publica) |
 | **Repositorio** | https://github.com/Jdanielachavez/edutech26-t1-paktai |
 
 > E-Pakty existía antes del hackathon. Lo que ya estaba hecho está declarado en [`PRIOR_WORK.md`](PRIOR_WORK.md) y el uso de inteligencia artificial en [`AI_USAGE.md`](AI_USAGE.md).
