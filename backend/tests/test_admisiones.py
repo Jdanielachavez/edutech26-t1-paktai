@@ -24,6 +24,14 @@ def test_payroll_data_never_leaves_without_consent(consentimiento):
     assert 'sueldo' in json.dumps(adm.limpiar_pedido('colecturia', EVAL, PEDIDO))
 
 
+def test_explicit_refusal_also_drops_declared_income():
+    body = {'codigo_postulante': 'POST-1', 'ingreso_hogar_mensual_usd': 900}
+    assert 'ingreso_hogar' in json.dumps(adm.limpiar_pedido('colecturia', EVAL, body))
+    for no in (0, False):
+        out = adm.limpiar_pedido('colecturia', EVAL, {**body, 'consentimiento_lopdp_rol_pagos': no})
+        assert 'ingreso_hogar' not in json.dumps(out)
+
+
 def test_names_and_ids_are_never_forwarded():
     out = adm.limpiar_pedido('rectoria', EVAL, {**PEDIDO, 'nombre': 'Ana Pérez', 'cedula': '0102030405', 'correo': 'a@b.com',
                                                 'perfil_postulante_y_hogar_educativo': {'nombre_completo': 'Ana Pérez'}})

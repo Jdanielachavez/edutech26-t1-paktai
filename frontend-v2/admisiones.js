@@ -63,8 +63,9 @@ function admLeer(form,campos){
 const admConFinanzas=b=>[ADM_B.pago,ADM_B.matricula,ADM_B.rol].some(k=>b[k]);
 
 // ---------------------------------------------------------------- Resultado
-const admBanda=s=>s>=780?['Muy sólida','var(--VERDE)']:s>=700?['Sólida','var(--low)']:s>=610?['Media','var(--AMARILLO)']:s>=510?['Frágil','var(--NARANJA)']:['Muy frágil','var(--ROJO)'];
-function admMedidor(s){const [etq,col]=admBanda(s),f=Math.min(1,Math.max(0,(s-300)/650));
+// La palabra y el color salen del semáforo del motor, para que el medidor nunca lo contradiga.
+const ADM_SOLIDEZ={VERDE:'Sólida',AMARILLO:'Media',NARANJA:'Frágil',ROJO:'Muy frágil'};
+function admMedidor(s,c){const etq=c==='VERDE'&&s>=830?'Muy sólida':ADM_SOLIDEZ[c]||'',col=ADM_SOLIDEZ[c]?`var(--${c})`:'var(--teal)',f=Math.min(1,Math.max(0,(s-300)/650));
  return `<figure class="adm-gauge"><svg viewBox="0 0 200 112" role="img" aria-label="Índice de solidez de pago ${s} de 950: ${etq}"><path d="M16 100a84 84 0 0 1 168 0" fill="none" stroke="var(--line)" stroke-width="16" stroke-linecap="round"/><path d="M16 100a84 84 0 0 1 168 0" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="${f*100} 100"/><text x="100" y="92" text-anchor="middle" font-size="34" font-weight="700" fill="var(--ink)">${Math.round(s)}</text></svg><figcaption><b style="color:${col}">${etq}</b><br><span class="mini2">Índice de solidez de pago (300 a 950)</span></figcaption></figure>`}
 const admDato=(rotulo,valor,color)=>`<div class="adm-dato"><span class="mini2">${rotulo}</span><b${color?` style="color:var(--${color})"`:''}>${valor}</b></div>`;
 const admPct=v=>N(v)==null?'—':Math.round(N(v))+' %';
@@ -77,7 +78,7 @@ function admTarjetaPago(F,body){
  const opciones=F.opciones_mitigacion_colecturia?.length?F.opciones_mitigacion_colecturia:F.protocolo_matricula?[F.protocolo_matricula]:[];
  const pti=N(r.pti_educacion_pct),cfb=N(r.cobertura_canasta_basica_x),alertas=m9?m.alertas_patrones_ocultos_detectados||[]:[],docs=m9?m.checklist_documentos_matriculacion_lopdp||[]:[];
  return `<div class="card adm-r"><div class="adm-cab"><h3>Pagos de la familia</h3>${sem(F.semaforo_ingreso_financiero,PRIORIDAD[F.semaforo_ingreso_financiero])}</div>
- ${m9&&N(m.score_bancario_m9_300_950)!=null?admMedidor(N(m.score_bancario_m9_300_950)):''}
+ ${m9&&N(m.score_bancario_m9_300_950)!=null?admMedidor(N(m.score_bancario_m9_300_950),F.semaforo_ingreso_financiero):''}
  <div class="adm-datos">${admDato('Riesgo de atraso ocasional (1 mes)',admPct(F.prob_incumplimiento_pago_pct),F.semaforo_ingreso_financiero)}${admDato('Riesgo de deber 2 meses o más',admPct(F.prob_morosidad_cronica_2m_pct))}
  ${pti!=null?admDato('Pensión sobre el ingreso',pct(pti),pti<=15?'VERDE':pti<=22?'AMARILLO':pti<=30?'NARANJA':'ROJO'):''}${cfb!=null?admDato('Cubre la canasta básica',cfb.toLocaleString('es',{maximumFractionDigits:2})+' veces',cfb>=1.5?'VERDE':cfb>=1?'AMARILLO':'ROJO'):''}
  ${N(rol.sueldo_liquido_real_usd)!=null?admDato(`Sueldo líquido${N(rol.tasa_compromiso_rol_pct)!=null?` · ${pct(rol.tasa_compromiso_rol_pct)} descontado`:''}`,admUSD(rol.sueldo_liquido_real_usd),N(rol.tasa_compromiso_rol_pct)>=25?'NARANJA':null):''}</div>
@@ -105,11 +106,11 @@ function admSimulador(body,campos,abierto){
  if(ped)palancas.push({name:'mejora_notas_nivelacion_pts',label:'Puntos que subiría con nivelación',type:'number',max:3});
  if(!palancas.length)return'';
  return `<details class="card adm-sim" id="adSim" ${abierto?'open':''}><summary>Probar un apoyo antes de decidir</summary><form id="adSimF" novalidate><div class="grid2">${palancas.map(c=>admCampo(c,'sim')).join('')}</div><button class="btn" type="submit">Comparar</button></form><div id="adSimR"></div></details>`}
-function admComparar(r,apoyo={}){
+function admComparar(r){
  const A=r.antes||{},D=r.despues||{},F=x=>x.vista_admision_financiera_solo_colecturia||{},E=x=>x.vista_admision_pedagogica_dece||{};
  const filas=[['Riesgo académico',x=>E(x).prob_riesgo_academico_pct,admPct],['Riesgo de no terminar el año',x=>E(x).prob_riesgo_permanencia_anio1_pct,admPct],['Riesgo de atraso (1 mes)',x=>F(x).prob_incumplimiento_pago_pct,admPct],['Riesgo de deber 2 meses o más',x=>F(x).prob_morosidad_cronica_2m_pct,admPct],
   ['Solidez de pago',x=>F(x).score_bancario_sostenibilidad_0_1000,v=>N(v)==null?'—':Math.round(N(v))],['Pensión sobre el ingreso',x=>F(x).ratios_bancarios_hogar?.pti_educacion_pct,pct]].filter(([,g])=>g(A)!=null);
- return `<table class="tt"><tr><th></th><th>Hoy</th><th>Con el apoyo</th></tr>${filas.map(([t,g,f])=>`<tr><td>${t}</td><td>${f(g(A))}</td><td><b>${f(g(D))}</b></td></tr>`).join('')}</table>${('beca_porcentaje' in apoyo||'pension_mensual_usd' in apoyo)&&F(A).prob_incumplimiento_pago_pct!=null&&F(A).ratios_bancarios_hogar?.pti_educacion_pct==null?'<p class="mini2">Para ver cuánto ayuda una beca, completa el tramo de ingresos del hogar y vuelve a evaluar.</p>':''}${r.nota_metodologica?`<details><summary>Ver detalle</summary><p class="mini2">${esc(r.nota_metodologica)}</p></details>`:''}`}
+ return `<table class="tt"><tr><th></th><th>Hoy</th><th>Con el apoyo</th></tr>${filas.map(([t,g,f])=>`<tr><td>${t}</td><td>${f(g(A))}</td><td><b>${f(g(D))}</b></td></tr>`).join('')}</table>${r.nota_metodologica?`<details><summary>Ver detalle</summary><p class="mini2">${esc(r.nota_metodologica)}</p></details>`:''}`}
 
 // ---------------------------------------------------------------- Lista completa (CSV)
 function admCSV(texto){
@@ -126,6 +127,7 @@ function admFilas(texto,campos){
  const filas=resto.map(r=>{const o={};cols.forEach((n,i)=>{const c=campos.get(n);let v=(r[i]??'').trim();if(!c||v==='')return;
    if(admNumerico(c)){if(/^s[ií]$/i.test(v))v=1;else if(/^no$/i.test(v))v=0;else v=Number(v.replace(',','.'));if(Number.isNaN(v))return}
    o[n]=v});
+  if(String(o.consentimiento_lopdp_rol_pagos)==='0')delete o.ingreso_hogar_mensual_usd;
   if(String(o.consentimiento_lopdp_rol_pagos)!=='1')campos.forEach((c,n)=>{if(c.bloque===ADM_B.rol)delete o[n]});
   return o}).filter(o=>Object.keys(o).length);
  return{filas,ignoradas}}
@@ -228,7 +230,7 @@ async function admisiones(){
    if($('#adSimF'))$('#adSimF').onsubmit=guard(async ev=>{ev.preventDefault();const apoyo={};
     ev.target.querySelectorAll('[data-n]').forEach(el=>{if(el.value==='')return;const c=campos.get(el.dataset.n)||{type:'number'};apoyo[el.dataset.n]=admNumerico(c)?Number(el.value):el.value});
     if(!Object.keys(apoyo).length)throw new Error('Elige al menos un apoyo para comparar');
-    $('#adSimR').innerHTML=admComparar(await api('POST','/api/v1/admissions/simulate-support',{postulante:body,escenario_apoyo:apoyo}),apoyo)})}
+    $('#adSimR').innerHTML=admComparar(await api('POST','/api/v1/admissions/simulate-support',{postulante:body,escenario_apoyo:apoyo}))})}
   finally{b.disabled=false;b.textContent='Evaluar postulante'}});
  form.onsubmit=ev=>{ev.preventDefault();evaluar(admLeer(form,campos))};
 

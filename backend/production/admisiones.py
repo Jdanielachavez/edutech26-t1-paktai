@@ -85,6 +85,9 @@ def _plano(role, datos):
                      for d in (datos, datos.get(BLOQUE_ROL)) if isinstance(d, dict))
     if not consentido:
         ok = ok - CAMPOS[BLOQUE_ROL]
+    # Un «no» explícito descarta también el ingreso exacto declarado, igual que hace el motor.
+    if any(str(d.get(CONSENTIMIENTO)) in ('0', 'False') for d in (datos, datos.get(BLOQUE_ROL)) if isinstance(d, dict)):
+        ok = ok - {'ingreso_hogar_mensual_usd'}
     out = {}
     for clave, valor in datos.items():
         if clave in CAMPOS:
