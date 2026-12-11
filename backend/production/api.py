@@ -37,7 +37,7 @@ from .contracts import (EtapaUpdate, SeguimientoCreate, ResultadoExamen, TemasEx
 from .delivery import recipient_for, DeliveryConfigurationError
 from .engine import EngineClient, EngineUnavailable
 from .privacy import for_role, scope_students, norm_course, timeline_for_role, FINANCIAL_ROLES
-from . import accounts, models, informes, integraciones
+from . import accounts, models, informes, integraciones, admisiones
 import httpx
 from urllib.parse import urlparse
 
@@ -56,6 +56,11 @@ ENGINE_ROUTES = [
     ('GET', '/api/v1/dashboard/colecturia/cartera-hogares', ('colecturia', 'admin', 'rectoria')),             # EP-08
     ('GET', '/api/v1/dashboard/vicerrectorado/docentes-horarios', ('admin', 'rectoria', 'inspeccion')),       # EP-09
     ('POST', '/api/v1/admissions/evaluate-applicant', ('admisiones', 'dece', 'colecturia', 'admin', 'rectoria')),  # EP-03
+    # Admisiones v2.6: qué datos salen y qué vuelve lo decide admisiones.py según el rol.
+    ('GET', '/api/v1/admissions/calculator-schema', ('admisiones', 'dece', 'colecturia', 'admin', 'rectoria')),    # EP-03A
+    ('POST', '/api/v1/admissions/simulate-support', ('admisiones', 'dece', 'colecturia', 'admin', 'rectoria')),    # EP-03B
+    ('POST', '/api/v1/admissions/evaluate-batch', ('admisiones', 'dece', 'colecturia', 'admin', 'rectoria')),      # EP-03C
+    ('GET', '/api/v1/admissions/models-evidence', ('colecturia', 'admin', 'rectoria')),                            # EP-03D
     ('POST', '/api/v1/tenants/onboard', ('rectoria', 'admin', 'epakti_ceo', 'epakti_cs')),                    # EP-01
     ('GET', '/api/v1/admin/mlops/overview-and-drift', ('admin', 'epakti_ceo', 'epakti_mlops', 'epakti_ds')),           # EP-12
     ('GET', '/api/v1/admin/mlops/models/{modelo_id}', ('admin', 'epakti_ceo', 'epakti_mlops', 'epakti_ds')),          # EP-12B
@@ -991,7 +996,7 @@ def create_app(settings=None, repository=None, engine=None):
         return {'recibido': True, 'lead_id': repo.contact_lead(body)}
 
     # ================= Motor predictivo (contrato v2.1) =================
-    async def call_engine(method, path, identity, *, json=None, params=None):
+    async def call_engine(method, path, identity, *, json=None, params=None, extra={}):
         if engine is None:
             raise HTTPException(503, 'Motor no configurado (EPAKTI_ENGINE_BASE_URL)')
         role = identity['role']
@@ -999,7 +1004,7 @@ def create_app(settings=None, repository=None, engine=None):
         if role == 'admin' and method == 'GET' and path.startswith('/admin/'): role = 'epakti_ceo'
         try:
             school = await run_in_threadpool(repo.colegio_motor) if repo.settings.database_url else None
-            status, body = await run_in_threadpool(lambda: engine.request(method, path, role, json=json, params=params, school_id=school))
+            status, body = await run_in_threadpool(lambda: engine.request(method, path, role, json=json, params=params, school_id=school, **extra))
         except EngineUnavailable:
             raise HTTPException(503, 'El motor no está disponible en este momento') from None
         if status >= 400:
@@ -1010,9 +1015,9 @@ def create_app(settings=None, repository=None, engine=None):
         return status, body
 
     def shape(identity, body, path):
+        if '/admissions/' in path:
+            body = admisiones.recortar_respuesta(identity['role'], path, body)
         body = for_role(identity['role'], body)
-        if identity['role'] == 'colecturia' and 'admissions' in path and isinstance(body, dict):
-            body = {k: v for k, v in body.items() if 'pedagog' not in k}   # colecturía no ve lo pedagógico
         if identity['role'] == 'tutor':
             body = scope_students(body, identity['course'], identity['parallel'])
         return body
@@ -1032,17 +1037,21 @@ def create_app(settings=None, repository=None, engine=None):
             payload = None
             if method in ('POST', 'PATCH'):
                 raw = await request.body()
-                if len(raw) > MAX_ENGINE_BODY: raise HTTPException(413, 'Solicitud demasiado grande')
+                limite_cuerpo = admisiones.MAX_CUERPO_LOTE if route.endswith('/evaluate-batch') else MAX_ENGINE_BODY
+                if len(raw) > limite_cuerpo: raise HTTPException(413, 'Solicitud demasiado grande')
                 try: payload = (await request.json()) if raw else {}
                 except ValueError: raise HTTPException(422, 'JSON inválido') from None
                 if route.endswith('/onboard'):
                     try: payload = Onboard.model_validate(payload).model_dump()
                     except ValidationError as error:
                         raise HTTPException(422, [{'campo': '.'.join(map(str, e['loc'])), 'error': e['msg']} for e in error.errors()]) from None
+                if '/admissions/' in route:
+                    payload = admisiones.limpiar_pedido(identity['role'], route, payload)
             params = {k: v for k, v in request.query_params.items() if k in QUERY_PASSTHROUGH}
             if identity['role'] == 'tutor':   # el tutor no elige curso: se descarta el filtro del navegador y abajo se recorta a su paralelo
                 params.pop('curso', None); params.pop('paralelo', None)
-            status, body = await call_engine(method, path, identity, json=payload, params=params)
+            extra = {'timeout': admisiones.TIEMPO_MOTOR_S} if '/admissions/' in route else {}
+            status, body = await call_engine(method, path, identity, json=payload, params=params, extra=extra)
             if method != 'GET':
                 with repo.transaction() as c: repo.audit(c, 'engine_' + method.lower(), {'route': route, 'role': identity['role'], 'status': status})
             return shape(identity, body, route)
@@ -1051,6 +1060,20 @@ def create_app(settings=None, repository=None, engine=None):
 
     for method, route, allowed in ENGINE_ROUTES:
         make_proxy(method, route, allowed)
+
+    @app.post('/api/v1/admissions/ocr')   # lectura de rol de pagos, planilla o RUC; el archivo no se guarda
+    async def admision_ocr(tipo: str = Form(...), consentimiento: str = Form(''), file: UploadFile = File(...),
+                           identity=Depends(roles('admin', 'rectoria', 'colecturia'))):
+        if consentimiento != '1':
+            raise HTTPException(422, 'Primero marca el consentimiento firmado por el representante')
+        contenido = await file.read(admisiones.MAX_DOCUMENTO + 1)
+        if len(contenido) > admisiones.MAX_DOCUMENTO:
+            raise HTTPException(413, 'El archivo no puede pasar de 4 MB')
+        _rate_limit('ocr', identity.get('user') or identity['role'], 20, 'Demasiadas lecturas seguidas; espera un minuto')
+        leido = await run_in_threadpool(admisiones.leer_documento, tipo, contenido)
+        with repo.transaction() as c:
+            repo.audit(c, 'admision_ocr', {'tipo': tipo, 'role': identity['role'], 'campos': len(leido['campos'])})
+        return leido
 
     @app.post('/api/v1/n8n/dispatch-alerts', status_code=202)                                           # EP-10
     async def dispatch(body: DispatchRequest, identity=Depends(roles('admin', 'rectoria', 'dece', 'colecturia'))):

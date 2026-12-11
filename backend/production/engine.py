@@ -76,7 +76,7 @@ class EngineClient:
     def _mark_down(self):
         self._down_until = time.monotonic() + self.DOWN_S
 
-    def request(self, method: str, path: str, role: str, *, json=None, params=None, headers=None, school_id=None):
+    def request(self, method: str, path: str, role: str, *, json=None, params=None, headers=None, school_id=None, timeout=None):
         self._check_down()
         contract_role = CONTRACT_ROLE[role]
         sid = school_id or self.school_id   # cada colegio usa su código en el motor; sin código, el del servidor
@@ -84,7 +84,8 @@ class EngineClient:
              # El stub de Wilo lee el rol de esta cabecera; el motor productivo usa la clave + X-Epakti-Role.
              'Authorization': self._bearer(contract_role, sid), **({'X-School-Id': sid} if sid else {}), **(headers or {})}
         try:
-            response = self.http.request(method, self.base + path, json=json, params=params, headers=h)
+            response = self.http.request(method, self.base + path, json=json, params=params, headers=h,
+                                         **({'timeout': timeout} if timeout else {}))
         except httpx.HTTPError as error:
             self._mark_down()
             raise EngineUnavailable(type(error).__name__) from None

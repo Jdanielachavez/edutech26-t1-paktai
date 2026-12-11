@@ -265,6 +265,7 @@ textarea.dm{width:100%;min-height:130px;border:1.5px solid var(--line);border-ra
 .filt{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 14px}.filt select{padding:9px 12px}.filt .chipf{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font:600 12px var(--sans);cursor:pointer}.filt .chipf.on{border-color:var(--ink);background:var(--ink);color:#fff}
 table.tt{width:100%;border-collapse:collapse;font-size:14px}table.tt th{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px;border-bottom:2px solid var(--sun)}table.tt td{padding:11px 10px;border-top:1px solid var(--line);vertical-align:top}
 table.tt tr.go{cursor:pointer}table.tt tr.go:hover td{background:var(--wash)}.mini2{font-size:12px;color:var(--muted)}
+@media (max-width:600px){#app #cobTb table.tt{display:table;width:100%}#app #cobTb table.tt>*{min-width:0}#cobTb tr>th:nth-child(n+4),#cobTb tr.go>td:nth-child(n+4){display:none}#cobTb td{overflow-wrap:anywhere}#cobTb .cdet-g{grid-template-columns:1fr 1fr}}
 .shap{margin:10px 0 4px}.shap .r{display:grid;grid-template-columns:minmax(150px,1fr) minmax(90px,1.1fr) 96px;gap:10px;align-items:center;font-size:13px;margin:7px 0}.shap .bx{height:12px;background:var(--paper2);border-radius:99px;position:relative}.shap .bx i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:var(--teal)}.shap .r b{text-align:right;font-weight:600}
 .wf{font-size:13px;color:var(--ink2);background:var(--paper);border-radius:12px;padding:10px 12px;margin-top:6px}
 .wi{display:grid;gap:8px;margin:8px 0}.wi button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 14px;font:500 14px var(--sans);cursor:pointer}.wi button.on{border-color:var(--teal);background:var(--wash)}.wi button b{color:var(--VERDE)}
@@ -315,6 +316,16 @@ table.tt tr.go{cursor:pointer}table.tt tr.go:hover td{background:var(--wash)}.mi
 
 
 .adm label{display:block;font:500 13px var(--sans);color:var(--ink2)}.adm label input,.adm label select{display:block;width:100%;margin-top:6px}.adm .grid2{gap:12px 18px}
+.adm-bl{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}.adm summary,.adm-sim summary,.adm-ev summary,.adm-r summary{cursor:pointer;font:600 14px var(--sans);color:var(--ink)}.adm-bl>summary{font-size:15px;margin-bottom:6px}
+.adm-bl fieldset{border:0;padding:0;margin:10px 0 0;min-width:0}.adm-bl fieldset:disabled{opacity:.5}.adm-mas{margin-top:12px}.adm-mas>summary{color:var(--teal)}.adm-mas .grid2{margin-top:10px}.adm>.btn{margin-top:16px}
+.adm label.ia input,.adm label.ia select{background:var(--wash);border-color:var(--teal)}.adm label.ia.duda input,.adm label.ia.duda select{background:var(--AMARILLOb);border-color:var(--AMARILLO)}.adm label.ia::after{content:'Leído por IA';font:600 11px var(--sans);color:var(--teal)}.adm label.duda::after{content:'Leído por IA: revisar';color:var(--AMARILLO)}
+.adm-ocr{border:1.5px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.adm-res .card+.card{margin-top:14px}.adm-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.adm-cab h3{margin:0}
+.adm-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.adm-dato{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.adm-dato b{font:700 24px var(--sans);font-variant-numeric:tabular-nums}
+.adm-gauge{margin:10px auto 0;max-width:230px;text-align:center}.adm-gauge svg{display:block;width:100%}
+.adm-aviso{border:1.5px solid var(--NARANJA);background:var(--NARANJAb);color:var(--NARANJA);border-radius:12px;padding:10px 12px;font-weight:600}
+.adm-ul{margin:8px 0;padding-left:18px;display:grid;gap:6px}.adm-r h4,.adm-ev h4{margin:16px 0 4px}.adm-r details{margin-top:12px}.adm-nota{margin:12px 4px}
+.adm-sim,.adm-ev{margin-top:14px}.adm-sim .grid2{margin:12px 0}.adm-tabla{overflow-x:auto;margin-top:8px}
 .vh{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
 .how{margin:14px 0 4px;font-size:14px;line-height:1.55}.how summary{cursor:pointer;font-weight:700;color:var(--teal)}.how p{margin:8px 0 0}
 .svintro{background:#fff;border:1px solid var(--line);border-left:5px solid var(--sun);border-radius:18px;padding:22px 24px;margin:0 0 22px;box-shadow:0 10px 30px #5a3de614}
@@ -1734,6 +1745,9 @@ body.appmode header.top.top{background:rgba(246,243,238,.85)!important}
  .ck p{font-size:13px;line-height:1.45}
  .ck .bts{flex-wrap:nowrap;gap:6px}.ck button{flex:1;padding:9px 8px;font-size:12.5px}
 }
+
+.adm [hidden]{display:none}#app .adm .lk,#app .adm-res .lk,#app #adLr .lk{background:none;border:0;padding:4px 0;color:var(--teal);font:600 13px var(--sans);cursor:pointer;text-align:left}#app .lk:focus-visible{outline:2px solid var(--teal);outline-offset:2px}.adm label.chk,.adm-res label.chk{display:flex;align-items:flex-start;gap:10px;font-weight:500;text-transform:none;letter-spacing:0}.adm label.chk input,.adm-res label.chk input{display:inline-block;width:18px;height:18px;flex:none;margin:2px 0 0;padding:0}.adm-res,.adm-res>*{grid-template-columns:minmax(0,1fr);min-width:0}.adm-res .sem{white-space:normal}.adm-res .chk{margin-top:10px}.adm-r p,.adm-ul{overflow-wrap:anywhere}
+@media(max-width:1180px){.adm-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -1785,6 +1799,8 @@ body.appmode header.top.top{background:rgba(246,243,238,.85)!important}
 <script src="sonidos.js" defer></script>
 <script src="mlops-fichas.js"></script>
 <script src="mlops-flujo.js"></script>
+<script src="cobranza.js"></script>
+<script src="admisiones.js"></script>
 <script>
 // ================= Configuración pública (config.js, generado desde env/frontend.env) =================
 const CFG=window.EPAKTI_CONFIG||{};
@@ -2001,7 +2017,7 @@ const DEMO_ROLES=['rectoria','dece','tutor','inspeccion','colecturia','admisione
 const INTERNOS=['epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'];
 const VIEWERS=['admin','rectoria','dece','tutor','inspeccion'],OPERATORS=['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'];
 const LIVE_ONLY=['estado','panel','usuarios','cuenta']
-let MUST_CHANGE=false,STUB=['resumen','estudiantes','dece','colecturia','vice','territorios','admisiones'];
+let MUST_CHANGE=false,STUB=['resumen','estudiantes','dece','colecturia','cobranza','vice','territorios','admisiones'];
 const stubHidden=()=>live()&&!(ME&&ME.motor_vivo);   // con el motor de Wilo en vivo, los tableros dejan de ser demo
 // Cada rol entra directo a su pantalla de trabajo (no a una lista de servicios).
 const HOME_ROL={tutor:'aula',dece:'dece',rectoria:'resumen',inspeccion:'vice',colecturia:'colecturia',admisiones:'admisiones'};
@@ -2010,7 +2026,7 @@ const home=()=>HOME_ROL[ROLE]||'servicios';
 const VER_COMO_ROLES=['tutor','dece','rectoria','inspeccion','colecturia','admisiones'];
 let VER_COMO=safeStore(sessionStorage,'ver_como');
 const ACCESS={modelos:['admin','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],territorio:['admin','rectoria','dece'],territorios:['admin','rectoria'],aula:['tutor','admin','rectoria'],informe:['admin','rectoria','dece','tutor','inspeccion'],informecurso:['admin','rectoria','dece'],evaluaciones:['admin','rectoria','dece','tutor'],seguimiento:['admin','rectoria','dece','tutor','inspeccion'],servicios:'*',usuarios:['admin'],cuenta:['admin','rectoria','dece','tutor','inspeccion','colecturia','admisiones','epakti_ceo','epakti_mlops','epakti_ds','epakti_cs'],panel:['admin'],resultados:VIEWERS,estado:OPERATORS,demo:'*',resumen:['admin','rectoria'],estudiantes:R.PED,dece:['dece','admin','rectoria'],colecturia:['colecturia','admin','rectoria'],
- vice:['admin','rectoria','inspeccion'],casos:['admin','rectoria','dece','colecturia'],admisiones:['admisiones','dece','colecturia','admin','rectoria'],
+ vice:['admin','rectoria','inspeccion'],casos:['admin','rectoria','dece','colecturia'],admisiones:['admisiones','dece','colecturia','admin','rectoria'],cobranza:['admin','rectoria','colecturia'],
  carga:['admin','rectoria'],mlops:['admin','epakti_ceo','epakti_mlops','epakti_ds'],tenants:['admin','epakti_ceo','epakti_cs','epakti_mlops'],datalake:['admin','epakti_ds','epakti_mlops','epakti_ceo'],n8nobs:['admin','epakti_mlops','epakti_cs','epakti_ceo'],ceodash:['admin','epakti_ceo']};
 const can=v=>ACCESS[v]==='*'||(ACCESS[v]||[]).includes(ROLE);
 const SEMS=['ROJO','NARANJA','AMARILLO','VERDE'];
@@ -2949,6 +2965,7 @@ async function colecturia(){
  const L=E.filter(e=>COL_F.color?e.semaforo_pagos_color===COL_F.color:e.semaforo_pagos_color!=='VERDE').sort((a,b)=>order[a.semaforo_pagos_color]-order[b.semaforo_pagos_color]||(pTarde(b)??0)-(pTarde(a)??0));
  $('#app').innerHTML=`<span class="badge">Colecturía · uso exclusivo</span><h1>Pensiones y <em>cartera</em></h1>
  <p class="sub">Familias con riesgo de atraso, el motivo y la intervención recomendada.</p>
+ <button class="btn" data-ircob style="margin-top:12px">Ver el plan de cobranza</button>
  <p class="mini2" style="margin:12px 0 0;max-width:62ch">Solo la ven Colecturía y Rectoría. Docentes, Inspección y DECE no ven nada de dinero.</p>
  <div class="k4b"><div class="kc"><span>Familias</span><b>${H.length}</b></div><div class="kc"><span>Con pagos atrasados ${ayuda('Familias que hoy tienen al menos una pensión vencida.')}</span><b style="color:var(--ROJO)">${mora.length}</b><small>${cuotas} pensiones vencidas en total</small></div><div class="kc"><span>Dinero atrasado hoy ${ayuda('Suma de todas las pensiones vencidas. Es lo que se puede recuperar si se interviene a tiempo.')}</span><b style="color:var(--ROJO)">${usd(vencido)}</b><small>se puede recuperar a tiempo</small></div><div class="kc"><span>En alerta ${ayuda(AYUDA_PRIO)}</span><b>${(S.ROJO||0)+(S.NARANJA||0)}</b><small>estudiantes en Urgente o Pronto</small></div></div>
  <div class="filt" style="margin-top:16px"><button class="chipf ${!COL_F.color?'on':''}" data-cf="">Urgente, Pronto y Observar</button>${SEMS.map(s=>`<button class="chipf ${COL_F.color===s?'on':''}" data-cf="${s}">${PRIORIDAD[s]} · ${S[s]||0}</button>`).join('')}</div>
@@ -2957,6 +2974,7 @@ async function colecturia(){
  const draw=()=>{const l=L.filter(e=>coincide(Q,nombreDe(NOM,e),e.codigo_estudiante,e.representante_codigo,e.curso,e.paralelo)).slice(0,80);
   $('#ctb').innerHTML=`<table class="tt"><tr><th>Prioridad ${ayuda(AYUDA_PRIO)}</th><th>Estudiante</th><th>Riesgo de pagar tarde ${ayuda('Qué tan probable es que la familia pague tarde la pensión 2 veces o más. Debajo: qué tan probable es que llegue a deber 2 meses o más.')}</th><th>Por qué ${ayuda('Lo que más explica el atraso de esta familia, según sus pagos anteriores.')}</th><th>Qué hacer ${ayuda('La intervención que recomienda el sistema para esta familia.')}</th></tr>
   ${l.map(e=>{const n=nombreDe(NOM,e),pt=pTarde(e),pm=p2m(e);return `<tr class="go" data-rep="${esc(e.codigo_estudiante)}" tabindex="0"><td>${sem(e.semaforo_pagos_color,PRIORIDAD[e.semaforo_pagos_color])}</td><td><b>${esc(n)}</b><div class="mini2">${esc(e.curso)} ${esc(e.paralelo)}${n!==e.codigo_estudiante?' · '+esc(e.codigo_estudiante):''} · representante ${esc(e.representante_codigo)}</div></td><td>${pt==null?'<span class="mini2">—</span>':`<b>${Math.round(pt)} %</b>`}${pm==null?'':`<div class="mini2">${Math.round(pm)} % de llegar a deber 2 meses o más</div>`}</td><td class="mini2"><b>${esc(tipoMora(e.tipologia_morosidad))}</b>${porQueMora(e.por_que_morosidad_shap)?`<br>${esc(porQueMora(e.por_que_morosidad_shap))}`:''}</td><td class="mini2">${esc(accionPago(e.accion_recomendada_colecturia))}</td></tr>`}).join('')||'<tr><td colspan="5" class="mini2">Ninguna familia coincide con la búsqueda.</td></tr>'}</table>`};
+ document.querySelector('[data-ircob]').onclick=guard(()=>show('cobranza'));
  $('#qc').oninput=e=>{Q=normq(e.target.value);draw()};
  document.querySelectorAll('[data-cf]').forEach(b=>b.onclick=guard(()=>{COL_F.color=b.dataset.cf;return show('colecturia')}));
  // Detalle de la familia debajo de su fila.
@@ -2991,63 +3009,6 @@ async function territorios(){
  <p class="sub">Calculamos a los mismos estudiantes como si el colegio estuviera en ${T.length} zonas distintas del país, para ver cuánto pesa el lugar. No cambia a nadie de color: sirve para entender, no para predecir.</p>
  <div class="card terr2" style="margin-top:24px">${T.map(t=>{const v=N(t.sesgo_en_familias_con_mora_pp)||0,w=Math.abs(v)/mx*50;return `<div class="t"><div><b>${esc(t.escenario_territorial)}</b><small>hogares con carencias ${pct(frac(t.tasa_nbi_parroquia))} · con internet en casa ${pct(frac(t.tasa_internet_fijo_parroquia))} · pobreza en la provincia ${pct(frac(t.tasa_pobreza_ingresos_prov))} · dejan el colegio ${pct(frac(t.tasa_abandono_amie_canton))}</small></div>
  <div class="div"><i style="${v<0?`right:50%;width:${w}%;background:var(--mint)`:`left:50%;width:${w}%;background:var(--crit)`}"></i></div><div class="v ${v<0?'neg':'posv'}">${v>0?'+':''}${v.toLocaleString('es',{useGrouping:'always',maximumFractionDigits:1})}<small>cambiarían de puesto ${N(t.alumnos_repriorizados_en_cupo_40)??'—'} de cada 40</small></div></div>`}).join('')}</div>`}
-
-async function admisiones(){
- const fin=['colecturia','rectoria','admin'].includes(ROLE);
- const f=(id,label,attrs='',tip='')=>`<label>${label}${tip?' '+ayuda(tip):''}<input id="${id}" ${attrs}></label>`;
- $('#app').innerHTML=`<span class="badge">Admisiones</span><h1>Evaluación de <em>postulantes</em></h1><p class="sub">Antes de que entre, anticipa si el estudiante necesitará apoyo académico${fin?' y si la familia podría atrasarse con la matrícula':''}. Los datos viajan al motor sin nombres.</p>
- <div class="adm-wrap"><form class="card adm" id="admF" novalidate>
-  <fieldset><legend><span>1</span>Datos del postulante</legend><div class="grid2">
-   ${f('a_cod','Código del postulante','value="POST-2026-001"','Un código interno, nunca el nombre ni la cédula.')}<label>Curso al que postula<select id="a_cur">${['8 EGB','9 EGB','10 EGB','1 BGU','2 BGU','3 BGU'].map(x=>`<option>${x}</option>`).join('')}</select></label>
-   ${f('a_nac','Año de nacimiento','type="number" value="2013" min="2000" max="2020"')}<label>Necesidad educativa especial (NEE) ${ayuda(AYUDA_NEE)}<select id="a_nee">${['ninguna','TDAH','TEA','discalculia','dislexia','discapacidad visual'].map(x=>`<option>${x}</option>`).join('')}</select></label>
-   ${f('a_hij','Hermanos que ya estudian aquí','type="number" min="0" value="0"')}
-  </div></fieldset>
-  <fieldset><legend><span>2</span>Dónde vive ${ayuda('Sirve para ajustar el riesgo según la zona (código DPA del INEC).')}</legend><div class="grid2">
-   <label>Provincia<select id="a_prov"></select></label><label>Cantón<select id="a_can"></select></label>
-   <label>Parroquia<select id="a_par"></select></label><label id="a_dpaL" hidden>Código de la parroquia (6 dígitos)<input id="a_dpa" maxlength="6" inputmode="numeric" value="010150"></label>
-  </div></fieldset>
-  <fieldset><legend><span>3</span>Rendimiento en su colegio anterior</legend><div class="grid2">
-   ${f('a_mat','Nota de Matemática','type="number" step="0.1" min="0" max="10" value="7"','Sobre 10, de la libreta o de la evaluación diagnóstica.')}${f('a_len','Nota de Lengua','type="number" step="0.1" min="0" max="10" value="7"','Sobre 10.')}
-   ${f('a_bajo','Áreas con nota menor a 7 (%)','type="number" step="1" min="0" max="100" value="20"','De todas sus materias, qué porcentaje tuvo nota menor a 7.')}${f('a_crit','Áreas con nota menor a 6','type="number" min="0" value="0"','Cuántas materias tuvo con nota menor a 6.')}
-  </div></fieldset>
-  ${fin?`<fieldset><legend><span>4</span>Matrícula <small>solo Colecturía y Rectoría</small></legend><div class="grid2">
-   ${f('a_beca','Beca (%)','type="number" min="0" max="100" value="0"')}${f('a_dia','Día del mes en que pagó la matrícula','type="number" min="1" max="31" value="5"')}
-   <label class="chk"><input type="checkbox" id="a_venc"><span>La cuota de matrícula está vencida</span></label><label class="chk"><input type="checkbox" id="a_herm"><span>Un hermano tiene atraso en la matrícula</span></label>
-  </div></fieldset>`:''}
-  <div style="margin-top:6px"><button class="btn" id="ab" type="submit">Evaluar postulante</button></div>
- </form><div class="adm-res"><div id="ar"><div class="card adm-vacio"><b>El resultado aparece aquí</b><p class="mini2">Completa los datos y pulsa Evaluar.</p></div></div><div id="ah"></div></div></div>`;
- const v=id=>$('#'+id)?.value;
- const DPA=await dpaCatalogo(),opt=(val,txt,sel)=>`<option value="${esc(val)}" ${sel?'selected':''}>${esc(txt)}</option>`;
- const pinta=(nivel)=>{const pp=v('a_prov')||'01';
-  if(nivel<1){const cs=[...new Set(DPA.filter(x=>x.pp===pp).map(x=>x.canton))];$('#a_can').innerHTML=cs.map((c,i)=>opt(c,c,!i)).join('')+opt('__otro','Otro cantón')}
-  const ca=v('a_can'),ps=DPA.filter(x=>x.pp===pp&&x.canton===ca);
-  if(nivel<2)$('#a_par').innerHTML=ps.map((x,i)=>opt(x.dpa,x.parroquia,!i)).join('')+opt('__otro','Otra parroquia (escribir código)');
-  const otro=v('a_par')==='__otro';$('#a_dpaL').hidden=!otro;
-  if(otro){if(!/^\d{6}$/.test(v('a_dpa'))||v('a_dpa').slice(0,2)!==pp)$('#a_dpa').value=pp}else $('#a_dpa').value=v('a_par')};
- $('#a_prov').innerHTML=DPA_PROV.map(([pp,n])=>opt(pp,n,pp==='01')).join('');
- $('#a_prov').onchange=()=>pinta(0);$('#a_can').onchange=()=>pinta(1);$('#a_par').onchange=()=>pinta(2);pinta(0);
- const lugar=d=>{const x=DPA.find(y=>y.dpa===d);return x?`${x.parroquia} · ${x.prov}`:'Parroquia '+d};
- const dibujaHist=()=>{const H=admHist();$('#ah').innerHTML=H.length?`<div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Evaluados en este equipo</h3><button class="lk" id="ahDel" type="button">Borrar historial</button></div><table class="tt" style="margin-top:8px"><tr><th>Fecha</th><th>Código</th><th>Curso</th><th>Zona</th><th>Académico</th>${fin?'<th>Matrícula</th>':''}</tr>${H.map(h=>`<tr><td class="mini2">${esc(fmtF(h.cuando))}</td><td><b>${esc(h.cod)}</b></td><td>${esc(h.curso)}</td><td class="mini2">${esc(lugar(h.dpa))}</td><td>${h.aca==null?'—':chip(h.acaC)+' '+Math.round(h.aca)+' %'}</td>${fin?`<td>${h.fin==null?'—':chip(h.finC)+' '+Math.round(h.fin)+' %'}</td>`:''}</tr>`).join('')}</table></div>`:'';
-  $('#ahDel')&&($('#ahDel').onclick=()=>{localStorage.removeItem(ADM_HIST_K);dibujaHist()})};
- dibujaHist();
- const tarjeta=(titulo,color,etq,pctv,pctTxt,extra,proto)=>`<div class="card adm-r"><span class="mini2">${titulo}</span><div class="adm-big" style="color:var(--${color||'AMARILLO'})">${pctv==null?'—':Math.round(pctv)+' %'}</div><p class="mini2" style="margin:0 0 8px">${pctTxt}</p>${sem(color,PRIORIDAD[color]||etq||color)}${extra?`<p class="mini2" style="margin-top:8px">${extra}</p>`:''}${proto?`<div class="rk-reco"><b>Qué hacer</b><p>${esc(proto)}</p></div>`:''}</div>`;
- $('#admF').onsubmit=guard(async ev=>{ev.preventDefault();
-  if(!/^\d{6}$/.test(v('a_dpa')||''))throw new Error('El código de la parroquia debe tener 6 dígitos');
-  const body={codigo_postulante:v('a_cod'),curso_postulado:v('a_cur'),anio_nacimiento:+v('a_nac'),necesidad_educativa:v('a_nee'),dpa_parroquia_residencia:v('a_dpa'),
-   n_hijos_representante:Math.max(1,+v('a_hij')+1),evaluacion_diagnostica_o_libreta_previa:{prop_areas_bajo_7:Math.min(1,Math.max(0,+v('a_bajo')/100)),n_areas_criticas_bajo_6:+v('a_crit'),nota_matematica_0_10:+v('a_mat'),nota_lengua_0_10:+v('a_len')}};
-  if(fin)Object.assign(body,{beca_porcentaje:+v('a_beca'),comportamiento_matricula_mes1:{cuota_matricula_vencida:$('#a_venc').checked?1:0,pago_posterior_dia_10:+v('a_dia')>10?1:0,dia_pago_matricula:+v('a_dia'),hermano_con_atraso_matricula:$('#a_herm').checked?1:0}});
-  const b=$('#ab');b.disabled=true;b.textContent='Evaluando…';
-  try{const a=await api('POST','/api/v1/admissions/evaluate-applicant',body),E=a.vista_admision_pedagogica_dece,Fn=a.vista_admision_financiera_solo_colecturia;
-   // Historial local (solo códigos, sin nombres): las últimas 20 evaluaciones hechas desde este equipo.
-   safeSet(localStorage,ADM_HIST_K,JSON.stringify([{cuando:new Date().toISOString(),cod:body.codigo_postulante,curso:body.curso_postulado,dpa:body.dpa_parroquia_residencia,
-    aca:E?N(E.prob_riesgo_academico_pct):null,acaC:E?.semaforo_ingreso_educativo,fin:Fn&&fin?N(Fn.prob_incumplimiento_pago_pct):null,finC:Fn?.semaforo_ingreso_financiero},...admHist().filter(h=>h.cod!==body.codigo_postulante)].slice(0,20)));dibujaHist();
-   $('#ar').innerHTML=`${E?tarjeta('Riesgo académico desde el día 1',E.semaforo_ingreso_educativo,E.etiqueta,N(E.prob_riesgo_academico_pct),'probabilidad de que le cueste alcanzar las notas',N(E.indice_estabilidad_educativa_0_100)!=null?`Estabilidad educativa: <b>${N(E.indice_estabilidad_educativa_0_100)} de 100</b> ${ayuda('Qué tan estable viene su trayectoria escolar: más alto es mejor.')}`:'',E.protocolo_dia_1):''}
-    ${Fn&&FIN_ROLES.includes(ROLE)?tarjeta('Riesgo de atraso en la matrícula',Fn.semaforo_ingreso_financiero,Fn.etiqueta,N(Fn.prob_incumplimiento_pago_pct),'probabilidad de que la familia pague tarde',N(Fn.prob_morosidad_cronica_2m_pct)!=null?`Llegar a deber 2 meses o más: <b>${Math.round(N(Fn.prob_morosidad_cronica_2m_pct))} %</b>`:'',Fn.protocolo_matricula):''}`}
-  finally{b.disabled=false;b.textContent='Evaluar postulante'}})}
-
-
-
-
 
 // DPA del INEC: provincia (2 dígitos) → cantón → parroquia. La capital de cada provincia es PP0150.
 const DPA_PROV=[['01','Azuay','Cuenca'],['02','Bolívar','Guaranda'],['03','Cañar','Azogues'],['04','Carchi','Tulcán'],['05','Cotopaxi','Latacunga'],['06','Chimborazo','Riobamba'],['07','El Oro','Machala'],['08','Esmeraldas','Esmeraldas'],['09','Guayas','Guayaquil'],['10','Imbabura','Ibarra'],['11','Loja','Loja'],['12','Los Ríos','Babahoyo'],['13','Manabí','Portoviejo'],['14','Morona Santiago','Morona'],['15','Napo','Tena'],['16','Pastaza','Pastaza'],['17','Pichincha','Quito'],['18','Tungurahua','Ambato'],['19','Zamora Chinchipe','Zamora'],['20','Galápagos','San Cristóbal'],['21','Sucumbíos','Lago Agrio'],['22','Orellana','Francisco de Orellana'],['23','Santo Domingo de los Tsáchilas','Santo Domingo'],['24','Santa Elena','Santa Elena']];
@@ -3134,7 +3095,7 @@ async function ceodash(){
  catch(e){if(e.message===STALE)throw e;body=`<div class="errbox">${esc(e.message)}</div>`}
  $('#app').innerHTML=`<div class="planeb"><span class="badge">CEO · Dirección</span><h1>Cómo va <em>el negocio</em></h1><p class="sub">Lo esencial en una pantalla: si el motor está sano, cuántos colegios y estudiantes hay, y si los avisos están funcionando.</p>${body}</div>`}
 
-const views={informe,informecurso,evaluaciones,aula,seguimiento,servicios,detalle:detalle_pg,plataforma,usuarios,cuenta,panel,resultados,territorio,modelos,estado,demo,resumen,estudiantes,dece,colecturia,vice,territorios,admisiones,casos,carga,mlops,tenants,datalake,n8nobs,ceodash};
+const views={cobranza,informe,informecurso,evaluaciones,aula,seguimiento,servicios,detalle:detalle_pg,plataforma,usuarios,cuenta,panel,resultados,territorio,modelos,estado,demo,resumen,estudiantes,dece,colecturia,vice,territorios,admisiones,casos,carga,mlops,tenants,datalake,n8nobs,ceodash};
 
 // ================= Servicios calculados de verdad (backend /api/v1/models/*) =================
 // Solo con sesión iniciada: todo sale de los datos que el administrador cargó, sin cifras de ejemplo.
@@ -3256,7 +3217,7 @@ const SERVICIOS=[
  {id:'bienestar',ic:'users',n:'Bienestar e inclusión',d:'Estudiantes con necesidades educativas especiales (NEE) o con bienestar bajo, y la materia donde más apoyo necesitan.',vistas:['dece'],ep:['EP-07'],fuente:'TabM mini‑FiLM v2.4'},
  {id:'pagos',ic:'chart',n:'Pensiones y cartera',d:'Qué familias podrían atrasarse y qué intervención de pago conviene hacer.',vistas:['colecturia'],ep:['EP-08'],fuente:'TabM mini‑FiLM v2.4'},
  {id:'rendimiento',ic:'grid',n:'Rendimiento y horarios',d:'Dónde se concentran las notas bajas y qué primer bloque acumula más faltas.',vistas:['vice'],ep:['EP-09'],fuente:'TabM mini‑FiLM v2.4'},
- {id:'admisiones',ic:'users',n:'Admisiones',d:'Riesgo educativo de un postulante desde el primer día.',vistas:['admisiones'],ep:['EP-03'],fuente:'TabM mini‑FiLM v2.4'},
+ {id:'admisiones',ic:'users',n:'Admisiones',d:'Apoyo académico y de pagos para cada postulante desde el primer día.',vistas:['admisiones'],ep:['EP-03'],fuente:'Admisiones v2.6 · datos de Ecuador'},
  {id:'evaluaciones',ic:'chart',n:'Análisis de evaluaciones',d:'Sube fotos de exámenes calificados y mira en qué preguntas y temas hay más dificultad, para saber qué reforzar.',vistas:['evaluaciones'],ep:[],fuente:'Amazon Nova Lite vía n8n',chip:'Lector con IA'},
  {id:'seguimiento',ic:'users',n:'Seguimiento de estudiantes',d:'Línea de tiempo de cada estudiante: alertas, llamadas, reuniones, tutorías y notas de quien lo acompaña.',vistas:['seguimiento','informecurso','informe'],ep:[],fuente:'Registro propio de E-Pakty'},
  {id:'familias',ic:'chat',n:'Casos y mensajes a familias',d:'Casos con responsable y borradores de IA que una persona revisa y aprueba.',vistas:['casos'],ep:['EP-10','EP-11','EP-18'],fuente:'n8n + Amazon Nova Lite'},
@@ -3858,11 +3819,11 @@ async function openService(id){SVC=id;const t=SERV.find(x=>x[0]===id)[5],[v,extr
  await show(v);
  if(extra==='ficha'){const r=document.querySelector('tr.go');if(r)await detalle(r.dataset.c)}}
 function injectIntro(v){const h=svcIntro(v);if(!h)return;$('#app').insertAdjacentHTML('afterbegin',h);$('#svx')?.addEventListener('click',()=>{SVC=null;document.querySelector('.svintro')?.remove()})}
-const APP=['aula','informe','informecurso','evaluaciones','seguimiento','servicios','usuarios','cuenta','panel','resultados','modelos','territorio','territorios','estado','demo','resumen','estudiantes','dece','colecturia','vice','admisiones','casos','carga','mlops','tenants','datalake','n8nobs','ceodash'];
+const APP=['aula','informe','informecurso','evaluaciones','seguimiento','servicios','usuarios','cuenta','panel','resultados','modelos','territorio','territorios','estado','demo','resumen','estudiantes','dece','colecturia','cobranza','vice','admisiones','casos','carga','mlops','tenants','datalake','n8nobs','ceodash'];
 // Menú por grupos. Las pantallas internas de E-Pakty viven en una sola entrada con pestañas (MOD_TABS).
 const SIDE=[['Inicio'],['grid','Servicios','servicios'],['home','Resumen','demo'],
  ['Estudiantes'],['home','Mi aula','aula'],['bell','A quién acompañar','resultados'],['users','Semáforo pedagógico','estudiantes'],['grid','DECE e inclusión','dece'],['chat','Intervenciones','casos'],['users','Seguimiento','seguimiento'],['chart','Evaluaciones','evaluaciones'],['grid','Informe del curso','informecurso'],
- ['Colegio'],['bell','Resumen de Rectoría','resumen'],['chart','Colecturía','colecturia'],['chart','Docentes y horarios','vice'],['users','Admisiones','admisiones'],
+ ['Colegio'],['bell','Resumen de Rectoría','resumen'],['chart','Colecturía','colecturia'],['chart','Plan de cobranza','cobranza'],['chart','Docentes y horarios','vice'],['users','Admisiones','admisiones'],
  ['@modgrp'],['chart','@modlbl','@mod'],
  ['Administración'],['upload','Carga de datos','carga'],['grid','Integraciones','estado'],['users','Colegios y usuarios','usuarios'],
  ['Cuenta'],['grid','Mi cuenta','cuenta']];

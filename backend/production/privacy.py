@@ -16,7 +16,8 @@ FINANCIAL_KEY = re.compile(r'debt|family.?spend|\bspend|payment|overdue|scholars
 # Claves que guardan nombres propios: hay apellidos como «Mora» que no son datos financieros.
 NAME_KEYS = re.compile(r'^(nombre|name)', re.I)
 # Etiquetas de política que el propio motor usa («CERO_DATOS_FINANCIEROS_EXPUESTOS»).
-POLICY_KEYS = {'politica_rbac', 'acceso_rbac', 'politica_privacidad_rbac'}
+POLICY_KEYS = {'politica_rbac', 'acceso_rbac', 'politica_privacidad_rbac',
+               'nota_uso_etico_lopdp', 'nota_uso_etico_lopdp_loei'}   # el aviso legal de admisiones menciona «convenios»
 REDACTED = '[reservado a Colecturía]'
 FINANCIAL_ROLES = {'admin', 'rectoria', 'colecturia', 'epakti_ceo', 'epakti_mlops', 'epakti_ds', 'epakti_cs'}
 
